@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Dúvida de uso
+    url: https://github.com/eliel2107/UpaBuild#se-algo-não-for-encontrado
+    about: Veja antes os problemas comuns e as perguntas frequentes no README.

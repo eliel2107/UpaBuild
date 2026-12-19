@@ -1,0 +1,31 @@
+name: Tenho uma ideia
+description: Sugestão de recurso novo ou de melhoria
+labels: ["ideia"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Que problema isso resolve para você?
+      description: Conte a situação no jogo em que você sentiu falta disso.
+    validations:
+      required: true
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Como você imagina que funcionaria?
+    validations:
+      required: true
+  - type: checkboxes
+    id: regras
+    attributes:
+      label: Regras do projeto
+      description: O UpaBuild só lê arquivos e monta links. Veja o CONTRIBUTING.md.
+      options:
+        - label: A ideia não precisa ler a memória do jogo, automatizar teclas nem consultar o trade pelo programa
+          required: true
+  - type: checkboxes
+    id: ajuda
+    attributes:
+      label: Você quer ajudar a fazer?
+      options:
+        - label: Posso mandar um Pull Request

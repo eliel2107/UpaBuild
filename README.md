@@ -182,6 +182,10 @@ Feiticeira e Druida.
 - Pesa pouco durante o jogo: quando a janela do painel não está em foco, as animações param e ele quase não usa
   processador. O motor do PoB2 sai da memória depois de 3 minutos sem uso e volta sozinho (uns 4 segundos) quando precisa.
 
+## Contribuir
+
+Ideias, avisos de erro e código são bem-vindos. Veja [como contribuir](CONTRIBUTING.md).
+
 ## Desenvolver
 
 Precisa de Python 3.12, Node.js e Git. Como o projeto é organizado está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).

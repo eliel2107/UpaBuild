@@ -1,0 +1,51 @@
+name: Achei um erro
+description: Algo não funciona como deveria
+labels: ["erro"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar. **Não cole aqui** o `Settings.xml` do Path of Building 2 nem dados da sua conta.
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do UpaBuild
+      description: Aparece em "Sobre e privacidade", no menu.
+      placeholder: "1.1.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Como você usa
+      options:
+        - Instalado (UpaBuild-Setup.exe)
+        - Portátil (UpaBuild-Portable.zip)
+        - Pelo código-fonte
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: O que você fez
+      description: Os passos até o erro aparecer, e em qual tela.
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que você esperava e o que aconteceu
+      description: Se houver mensagem de erro, copie o texto. Imagem da tela ajuda (cubra o nome do personagem se quiser).
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Classe e nível do personagem
+      placeholder: "Duelista, nível 59"
+  - type: checkboxes
+    id: atualizacao
+    attributes:
+      label: Atualização automática
+      options:
+        - label: Estava ligada quando o erro aconteceu
