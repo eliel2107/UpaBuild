@@ -913,27 +913,31 @@ function MontarBusca({ build, slot, busca }: { build: string; slot: string; busc
     const { [m.id_trade]: tinha, ...resto } = marcados;
     gravar(tinha === undefined ? { ...marcados, [m.id_trade]: minimoDe(m) } : resto);
   };
-  // À vista ficam os que a peça de hoje tem, os que mais rendem e os já marcados; o resto abre no botão
-  const aVista = todos ? lista : lista.filter((m, i) => m.atual !== null || i < 6 || m.id_trade in marcados);
+  // À vista, só os recomendados e o que o jogador marcou; o resto abre e recolhe no botão
+  const { prefixos, sufixos } = busca.recomendado!;
+  const recomendados = new Set([...prefixos, ...sufixos].map((m) => m.id_trade));
+  const outros = lista.filter((m) => !recomendados.has(m.id_trade))
+    .sort((a, b) => Number(b.atual !== null) - Number(a.atual !== null));  // primeiro os que a peça de hoje já tem
+  const outrosAVista = todos ? outros : outros.filter((m) => m.id_trade in marcados);
   const exige = busca.atributos ?? {};
-  return (
-    <fieldset className="montar-busca">
-      <legend className="rotulo">Monte a sua busca</legend>
-      <p className="regra">Marque o que o item precisa ter. O trade abre com o campo "Stat Filters" preenchido só com eles, do mais barato ao mais caro.</p>
-      {n > 0 && url
-        ? <LinkTrade className="botao solido" href={url}>Buscar com {n === 1 ? "este mod" : `estes ${n} mods`} <span aria-hidden="true">↗</span></LinkTrade>
-        : <button type="button" className="botao solido" disabled>{n === 0 ? "Marque pelo menos um mod" : "Montando a busca…"}</button>}
+  const grupo = (titulo: string, mods: ModMedido[], semValor = false) => mods.length > 0 && (
+    <div>
+      <p className="rotulo">{titulo}</p>
       <ul>
-        {aVista.map((m) => {
+        {mods.map((m) => {
           const ligado = m.id_trade in marcados, nome = m.texto.replace(/[+−-]?\d+(?:[.,]\d+)?/g, "#");
+          const ganho = ganhoDoMod(m);
           return (
             <li key={m.id_trade} className={ligado ? "ligado" : undefined}>
               <label>
                 <input type="checkbox" checked={ligado} onChange={() => alternar(m)} />
-                <span>{nome}<small className="mono">{[m.atual !== null ? `na sua peça: ${num(m.atual)}` : "", ganhoDoMod(m) ? `${ganhoDoMod(m)} com ${num(m.valor)}` : "não muda dano nem vida efetiva"].filter(Boolean).join(" · ")}</small></span>
+                <span>{semValor ? nome : m.texto}<small className="mono">
+                  {ganho ? <span className="sit-ok">{ganho}{semValor && ` com ${num(m.valor)}`}</span> : "não muda dano nem vida efetiva"}
+                  {m.atual !== null && ` · na sua peça: ${num(m.atual)}`}
+                </small></span>
               </label>
               {ligado && (
-                <label className="minimo"><span className="rotulo">mínimo</span>
+                <label className="minimo" title="Valor mínimo na busca"><span className="mono" aria-hidden="true">≥</span>
                   <input inputMode="decimal" value={marcados[m.id_trade]} aria-label={`Valor mínimo de ${nome}`}
                     onChange={(e) => gravar({ ...marcados, [m.id_trade]: e.target.value })} />
                 </label>
@@ -942,7 +946,23 @@ function MontarBusca({ build, slot, busca }: { build: string; slot: string; busc
           );
         })}
       </ul>
-      {lista.length > aVista.length && <button type="button" className="botao contorno" onClick={() => setTodos(true)}>Mostrar os {lista.length} mods deste slot</button>}
+    </div>
+  );
+  return (
+    <fieldset className="montar-busca">
+      <legend className="rotulo">Monte a sua busca</legend>
+      <p className="regra">Os mods recomendados para a sua build. Marque os que o item precisa ter: o trade abre com o campo "Stat Filters" preenchido só com eles, do mais barato ao mais caro.</p>
+      {n > 0 && url
+        ? <LinkTrade className="botao solido" href={url}>Buscar com {n === 1 ? "este mod" : `estes ${n} mods`} <span aria-hidden="true">↗</span></LinkTrade>
+        : <button type="button" className="botao solido" disabled>{n === 0 ? "Marque pelo menos um mod" : "Montando a busca…"}</button>}
+      {grupo("Prefixos", prefixos)}
+      {grupo("Sufixos", sufixos)}
+      {grupo("Outros mods", outrosAVista, true)}
+      {outros.length > 0 && (
+        <button type="button" className="botao contorno" aria-expanded={todos} onClick={() => setTodos(!todos)}>
+          {todos ? "Recolher os outros mods ▴" : `Escolher outro mod (${outros.length}) ▾`}
+        </button>
+      )}
       <label className="so-equipavel">
         <input type="checkbox" checked={soEquipavel} onChange={(e) => setSoEquipavel(e.target.checked)} />
         <span>Só o que consigo equipar<small className="mono">até {num(exige.Str ?? 0)} de Força, {num(exige.Dex ?? 0)} de Destreza e {num(exige.Int ?? 0)} de Inteligência (o que você tem sem esta peça)</small></span>
@@ -982,18 +1002,9 @@ function ItemRecomendado({ build, slot, rotulo }: { build: string; slot: string;
     .filter((s, i, todas) => todas.findIndex((x) => x.nome === s.nome) === i)
     .filter((s) => s.depois > s.antes)
     .sort((a, b) => b.depois / Math.max(1, b.antes) - a.depois / Math.max(1, a.antes));
-  const lado = (titulo: string, mods: ModMedido[]) => (
-    <div>
-      <p className="rotulo">{titulo}</p>
-      {mods.length === 0 ? <p className="regra">nenhum melhora a build</p> : (
-        <ul>{mods.map((m) => <li key={m.id_trade}><span>{m.texto}</span><small className="mono sit-ok">{ganhoDoMod(m)}</small></li>)}</ul>
-      )}
-    </div>
-  );
   return (
     <div className="item-rec">
       <p className="rotulo titulo-rec">Item recomendado pelo PoB2 para {rotulo.toLowerCase()}</p>
-      <div className="rec-afixos">{lado("Prefixos", r.prefixos)}{lado("Sufixos", r.sufixos)}</div>
       <MontarBusca key={`${build}|${slot}`} build={build} slot={slot} busca={busca} />
       {(busca.conjunto ?? 1) > 1 && (
         <p className="regra" style={{ marginTop: 14 }}>

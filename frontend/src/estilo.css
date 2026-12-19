@@ -635,16 +635,12 @@ button.medida.aberta .ver-pecas { color: var(--cor-medida); }
 /* Item recomendado pelo PoB2, na ficha da peça */
 .item-rec { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--linha); }
 .item-rec .titulo-rec { color: var(--brasa); margin-bottom: 10px; }
-.rec-afixos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.rec-afixos ul, .ficha-item .rec-skills { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; color: var(--texto); }
-.rec-afixos li { display: grid; gap: 1px; font-size: 14px; color: #b9c8ff; }
-.rec-afixos small { font-size: 12px; }
+.ficha-item .rec-skills { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; color: var(--texto); }
 .rec-numeros { margin: 6px 0 0; display: grid; gap: 4px; }
 .rec-numeros div, .rec-skills li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; font-size: 14px; }
 .rec-numeros dt { color: var(--texto-2); }
 .rec-numeros dd { margin: 0; }
 .rec-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 10px; }
-@media (max-width: 520px) { .rec-afixos { grid-template-columns: minmax(0, 1fr); } }
 
 /* Orçamento por peça */
 .orcamento { display: grid; gap: 8px; }
@@ -707,13 +703,13 @@ button.medida.aberta .ver-pecas { color: var(--cor-medida); }
 /* Busca montada pelo jogador: mods obrigatórios */
 .montar-busca { margin: 18px 0 0; padding: 14px; border: 1px solid var(--linha); border-radius: var(--raio-campo); display: grid; gap: 12px; min-width: 0; }
 .montar-busca ul { list-style: none; margin: 0; padding: 0; display: grid; }
-.montar-busca li { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--linha); color: var(--texto); }
-.montar-busca li > label:first-child, .so-equipavel { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 0; cursor: pointer; font-size: 14px; flex: 1 1 220px; color: var(--texto); }
+.montar-busca li { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--linha); color: var(--texto); }
+.montar-busca li > label:first-child, .so-equipavel { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 0; cursor: pointer; font-size: 14px; flex: 1 1 0; min-width: 0; color: var(--texto); }
 .montar-busca input[type="checkbox"] { width: 20px; height: 20px; flex: none; accent-color: var(--brasa); }
 .montar-busca small { display: block; font-size: 12px; color: var(--texto-2); }
 .montar-busca li.ligado > label:first-child { color: #b9c8ff; }
 .montar-busca .minimo { display: flex; align-items: center; gap: 8px; }
-.montar-busca .minimo input { width: 84px; min-height: 44px; padding: 0 10px; text-align: right; background: rgba(5, 7, 10, 0.6); color: var(--texto); border: 1px solid var(--linha); border-radius: var(--raio-campo); font: 500 16px/1 var(--f-mono); }
+.montar-busca .minimo input { width: 68px; min-height: 44px; padding: 0 10px; text-align: right; background: rgba(5, 7, 10, 0.6); color: var(--texto); border: 1px solid var(--linha); border-radius: var(--raio-campo); font: 500 16px/1 var(--f-mono); }
 .montar-busca .botao { justify-self: start; }
 .montar-busca .botao.solido { justify-self: stretch; text-align: center; justify-content: center; }
 .montar-busca .botao:disabled { filter: saturate(0.3) brightness(0.6); cursor: default; }

@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.3.1 (19/12/2026)
+
+- "Monte a sua busca" mostra só os mods recomendados para a build; os outros abrem e recolhem num botão.
+
 ## 1.3.0 (19/12/2026)
 
 - "Monte a sua busca": marque os mods que o item precisa ter, com o valor mínimo de cada um, e o trade abre com o campo
