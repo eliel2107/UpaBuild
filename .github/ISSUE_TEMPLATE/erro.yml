@@ -11,7 +11,7 @@ body:
     attributes:
       label: Versão do UpaBuild
       description: Aparece em "Sobre e privacidade", no menu.
-      placeholder: "1.1.1"
+      placeholder: "1.1.2"
     validations:
       required: true
   - type: dropdown

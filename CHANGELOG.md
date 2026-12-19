@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.1.2 (19/12/2026)
+
+- Trocar de aba abre a tela nova no topo; antes ela ficava na rolagem da aba anterior.
+
 ## 1.1.1 (19/12/2026)
 
 - Atualização automática: na primeira conexão traz o personagem da vez e os outros da mesma liga, sem importar nada no

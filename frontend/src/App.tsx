@@ -115,6 +115,9 @@ export function App() {
     setSaindo(true);  // a tela atual apaga rápido enquanto o fundo começa a deslizar
     espera.current = window.setTimeout(() => { setTela(t); setSaindo(false); }, VIAGEM.troca);
   };
+  // As telas dividem a mesma área de rolagem: cada uma abre no topo, e não onde a anterior parou
+  const conteudo = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { conteudo.current?.scrollTo(0, 0); }, [tela]);
   // Sem foco (você está no jogo) as animações contínuas param: o painel fica aberto sem gastar processador
   useEffect(() => {
     const ver = () => document.documentElement.classList.toggle("parado", !document.hasFocus() || document.hidden);
@@ -201,7 +204,7 @@ export function App() {
       <Fundo build={arquivo} telas={TELAS} tela={destino} />
       <Lado painel={painel} builds={builds} escolha={escolha} setEscolha={setEscolha} log={registro}
         tela={destino} irPara={irPara} livres={livres} />
-      <div className={"conteudo" + (tela === "arvore" && b ? " cheio" : "") + (saindo ? " saindo" : "")}>
+      <div ref={conteudo} className={"conteudo" + (tela === "arvore" && b ? " cheio" : "") + (saindo ? " saindo" : "")}>
         {erro && <div className="avisos"><p className="aviso" role="alert"><b>Sem conexão.</b> {erro}</p></div>}
         {subiu && (
           <div className="subiu" role="status">
