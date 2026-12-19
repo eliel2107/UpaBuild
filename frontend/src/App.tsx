@@ -316,7 +316,7 @@ function Lado({ painel, builds, escolha, setEscolha, log, tela, irPara, livres }
   return (
     <header className="lado">
       <div className="marca">
-        <b>Upa<i>Build</i></b>
+        <b><img src="/icone.svg" alt="" width={44} height={44} />Upa<i>Build</i></b>
         <span className="rotulo">{painel?.liga ?? "…"}</span>
       </div>
       <nav aria-label="Telas">

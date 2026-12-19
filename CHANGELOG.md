@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.0.2 (19/12/2026)
+
+- Ícone do UpaBuild ao lado do nome, no menu.
+- Documentação: links diretos de download, passo a passo ilustrado e descrição da organização do projeto.
+
 ## 1.0.1 (19/12/2026)
 
 - Saiu a importação de personagens pelo painel: o UpaBuild não usa mais o login da conta. A importação é feita no

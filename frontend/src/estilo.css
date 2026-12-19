@@ -689,3 +689,6 @@ button.medida.aberta .ver-pecas { color: var(--cor-medida); }
 .avisos-legais { margin: 0 0 var(--e-md); padding: 0; list-style: none; display: grid; gap: 12px; font-size: 15px; }
 .avisos-legais b { color: var(--texto); }
 .avisos-legais li { color: var(--texto-2); padding-left: 14px; border-left: 2px solid var(--brasa); }
+.marca b { display: flex; align-items: center; }
+.marca b img { margin-right: 10px; flex: none; }
+.marca b img { margin-right: 12px; }

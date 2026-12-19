@@ -1,22 +1,32 @@
+<p align="center"><img src="docs/icone.png" alt="Ícone do UpaBuild" width="96" /></p>
+
 # UpaBuild
 ## Painel de apoio para Path of Exile 2, em português, para deixar aberto na segunda tela
 
-Ele lê a sua build do Path of Building 2 (PoB2), calcula tudo com o próprio motor do PoB2 e mostra o que melhorar.
+O UpaBuild lê a build que você salvou no Path of Building 2 (PoB2), calcula tudo com o próprio motor do PoB2 e
+mostra, em português, o que melhorar: onde pôr o próximo ponto, qual peça trocar e por quê.
 Projeto de fã, sem afiliação com a Grinding Gear Games.
 
-<p float="middle">
-  <img alt="Tela Equipamento" src="docs/equipamento.jpg" width="48%" />
-  <img alt="Tela Árvore" src="docs/arvore.jpg" width="48%" />
-</p>
+### ⬇ Baixar agora
+
+| | |
+|---|---|
+| **[UpaBuild-Setup.exe](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild-Setup.exe)** | Instalador. É só dar dois cliques. |
+| **[UpaBuild-Portable.zip](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild-Portable.zip)** | Versão portátil. Descompacte e abra. |
+
+Não precisa baixar o código nem montar nada: os dois arquivos já vêm prontos. Veja o [passo a passo](#passo-a-passo).
+
+<img alt="Tela Equipamento do UpaBuild" src="docs/equipamento.jpg" width="100%" />
 
 ## Download
 
-Vá à página [Releases](https://github.com/eliel2107/UpaBuild/releases/latest) e baixe o instalador ou a versão portátil:
+Os arquivos prontos ficam na página [Releases](https://github.com/eliel2107/UpaBuild/releases/latest), no lado
+direito da página do projeto. Os links abaixo baixam sempre a versão mais recente:
 
 | Arquivo | Para quem |
 |---|---|
-| `UpaBuild-Setup.exe` | Instala e cria o atalho no menu Iniciar. Não pede administrador. |
-| `UpaBuild-Portable.zip` | Não instala nada: descompacte e abra o `UpaBuild.exe`. |
+| [`UpaBuild-Setup.exe`](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild-Setup.exe) | Instala e cria o atalho no menu Iniciar. Não pede administrador. |
+| [`UpaBuild-Portable.zip`](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild-Portable.zip) | Não instala nada: descompacte e abra o `UpaBuild.exe`. |
 
 Você também precisa do **[Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest)**, de onde vem a sua build.
 
@@ -27,23 +37,61 @@ baixou desta página, clique em **Mais informações** e depois em **Executar as
 
 ## Recursos
 
-* **Agora**: os problemas da build, o próximo ponto de passiva e o slot que mais rende na troca.
-* **Árvore**: a árvore de passivas, com sugestão de onde pôr os pontos, sets de armas e ascendência.
-* **Equipamento**: o item recomendado para cada slot (e para os sets II e III), com o dano de antes e depois, e a
-  busca pronta no trade oficial, com limite de preço.
-* **Personagem**: skills, suportes equipados e os suportes que mais aumentam o dano.
+* **Agora**: os problemas da build em ordem, o próximo ponto de passiva e o slot que mais rende na troca, já com o
+  item recomendado para ele.
+* **Árvore**: a árvore de passivas com a arte do jogo e os textos em português. Sugere os melhores pontos a até
+  5 de distância, mostra os pontos de cada set de armas em cores e os da ascendência.
+* **Equipamento**: o boneco com as suas peças e uma tabela ordenada pelo ganho na troca. Para cada slot, e para os
+  sets de armas II e III, o item recomendado: três prefixos e três sufixos, com o dano e a vida de antes e depois.
+* **Busca pronta no trade oficial**: abre no seu navegador com os mods recomendados e, se você quiser, com teto de
+  preço em Exalted, Chaos ou Divine.
+* **Personagem**: resistências, atributos, skills com os suportes equipados e os suportes que mais aumentam o dano.
+  Clicar numa medida mostra de quais peças ela vem.
 * **Sessão**: áreas, mortes e níveis lidos do log do jogo, e a cotação das moedas.
+* **Leve**: com você no jogo, o painel fica parado e quase não usa processador.
 
-## Primeiro uso
+Mods de item, bases, gemas e passivas aparecem em português, mesmo com o jogo em inglês.
 
-1. Instale o [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest) e abra.
-2. No PoB2, vá em **Import/Export Build**, autorize a sua conta, importe o personagem e salve a build.
-3. Abra o UpaBuild: a build salva já aparece.
+## Passo a passo
 
-Para atualizar depois de jogar, importe de novo no PoB2 e salve: o UpaBuild percebe a mudança sozinho.
-O UpaBuild não usa o login da sua conta; a importação é sempre feita no PoB2.
+<img alt="Passo 1: baixe o instalador" src="docs/passo-1.svg" width="100%" />
 
-A primeira medição de cada build leva alguns segundos por tela; depois fica guardada enquanto o painel está aberto.
+Baixe o [UpaBuild-Setup.exe](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild-Setup.exe). Se preferir não instalar nada, baixe o
+[UpaBuild-Portable.zip](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild-Portable.zip), descompacte e pule para o passo 3.
+
+<img alt="Passo 2: instale" src="docs/passo-2.svg" width="100%" />
+
+Dê dois cliques no arquivo. Se o Windows mostrar a tela azul "O Windows protegeu o computador", clique em
+**Mais informações** e depois em **Executar assim mesmo**. A instalação leva alguns segundos e não pede administrador.
+
+<img alt="Passo 3: salve a sua build no Path of Building 2" src="docs/passo-3.svg" width="100%" />
+
+O UpaBuild não entra na sua conta: quem traz o personagem é o [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest). Instale e abra o PoB2,
+vá em **Import/Export Build**, clique em **Authorize** (só na primeira vez), escolha o personagem, clique em
+**Import** e salve com **Ctrl+S**.
+
+<img alt="Passo 4: abra o UpaBuild" src="docs/passo-4.svg" width="100%" />
+
+Abra o **UpaBuild** pelo menu Iniciar (na portátil, o `UpaBuild.exe`). Leia o aviso da primeira vez e clique em
+**Li e entendi**. A build que você salvou já aparece.
+
+### 5. Leia o painel
+
+<img alt="Tela Agora" src="docs/agora.jpg" width="100%" />
+
+A tela **Agora** resume o que fazer primeiro: os problemas da build, o próximo ponto de passiva e a peça que mais
+rende trocar. Na primeira vez, cada tela leva alguns segundos para medir; depois fica guardado enquanto o painel
+está aberto.
+
+| | |
+|---|---|
+| <img alt="Tela Árvore" src="docs/arvore.jpg" /> | <img alt="Tela Personagem" src="docs/personagem.jpg" /> |
+| **Árvore**: onde pôr os próximos pontos | **Personagem**: skills, suportes e resistências |
+
+### Depois de jogar
+
+Para o painel acompanhar o seu personagem, repita só o passo 3: no jogo, saia para a tela de seleção de
+personagem; no PoB2, clique em **Import** de novo e salve. O UpaBuild percebe a mudança sozinho.
 
 ## Se algo não for encontrado
 
@@ -63,8 +111,25 @@ As barras são duplas mesmo. Troque `liga` quando começar uma liga nova: ela va
 
 | Problema | O que fazer |
 |---|---|
+| "Nenhuma build encontrada" | Salve uma build no PoB2, ou confira o caminho `builds` acima |
 | O painel não abre | Veja `%LOCALAPPDATA%\UpaBuild\painel.log` |
 | A tela Sessão está vazia | Confira o caminho do `client_txt` acima |
+| Os números não batem com o jogo | Importe o personagem de novo no PoB2 e salve. O jogo só manda o equipamento novo ao site depois que você sai para a seleção de personagem |
+| Itens ou gemas sem imagem | As imagens vêm da internet. As de itens ficam guardadas depois da primeira vez |
+| Pontos livres errados na árvore | A conta é uma estimativa: acerte com os botões − e + |
+
+## Perguntas comuns
+
+**Posso ser banido por usar?** O UpaBuild só lê arquivos e monta links; não toca no jogo. Mesmo assim, a GGG não
+garante nada sobre ferramentas de terceiros, e o uso é por sua conta. Veja os [termos](TERMOS.md).
+
+**De onde vêm as recomendações?** De cálculo, não de opinião: o motor do PoB2 testa cada mod, gema ou passiva na
+sua build e mede o dano e a vida efetiva antes e depois.
+
+**Ele compra ou procura itens sozinho?** Não. Ele monta a busca e abre o site oficial; quem vê os itens e decide é você.
+
+**Funciona com qualquer classe?** Foi feito para qualquer build que o PoB2 abra. Até aqui foi testado com Duelista,
+Feiticeira e Druida.
 
 ## Atualizar e desinstalar
 
@@ -84,7 +149,7 @@ As barras são duplas mesmo. Troque `liga` quando começar uma liga nova: ela va
 
 ## Desenvolver
 
-Precisa de Python 3.12, Node.js e Git.
+Precisa de Python 3.12, Node.js e Git. Como o projeto é organizado está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 ```powershell
 git clone --depth 1 --branch v0.26.0 https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2 motor/pob2
@@ -94,8 +159,10 @@ cd frontend; npm ci; npm run build; cd ..
 .\iniciar.ps1
 ```
 
-Testes: `cd backend; .venv\Scripts\python -m pytest`. Os do motor precisam de uma build de Feiticeira na pasta do PoB2,
-com o nome do arquivo em `POE2CC_BUILD_TESTE`; sem ela são pulados.
+- **Testes**: `cd backend; .venv\Scripts\python -m pytest`. Os do motor precisam de uma build de Feiticeira na
+  pasta do PoB2, com o nome do arquivo em `POE2CC_BUILD_TESTE`; sem ela são pulados.
+- **Verificador de código**: `backend\.venv\Scripts\python -m ruff check backend`.
+- **Tela**: `npm run build` em `frontend` também confere os tipos.
 
 ### Gerar os downloads
 
@@ -103,7 +170,8 @@ com o nome do arquivo em `POE2CC_BUILD_TESTE`; sem ela são pulados.
 .\empacotar\gerar.ps1
 ```
 
-Os dois arquivos saem em `empacotar\saida`. Para lançar uma versão nova, mude o número em `VERSAO` antes.
+Os dois arquivos saem em `empacotar\saida`. Para lançar uma versão nova, mude o número em `VERSAO` e anote as
+mudanças em `CHANGELOG.md` antes.
 
 ## Termos, privacidade e licenças
 
