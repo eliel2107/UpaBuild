@@ -90,18 +90,40 @@ está aberto.
 
 ### Depois de jogar
 
-Há dois jeitos de o painel acompanhar o seu personagem. Nos dois, saia antes para a tela de seleção de personagem: é
-quando o jogo manda os dados novos ao site.
+Para o painel acompanhar o seu personagem, saia para a tela de seleção de personagem (é quando o jogo manda os dados
+novos ao site) e escolha um dos dois jeitos:
 
 - **À mão**: no PoB2, clique em **Import** de novo e salve. O UpaBuild percebe a mudança sozinho.
-- **Sozinho**: no menu do UpaBuild, clique em **Atualização automática**, leia o aviso e ligue. No PoB2 você só
-  precisa autorizar a conta uma vez (o UpaBuild mostra onde clicar): não precisa importar nem salvar nada lá. Ele traz
-  os seus personagens da liga e depois verifica o que você acompanha, ao abrir e a cada 30 minutos em que você jogou,
-  sem mexer nas suas builds do PoB2.
+- **Sozinho**: ligue a atualização automática, explicada a seguir.
 
-> **Antes de ligar a atualização automática.** Ela vem desligada porque usa o login que você fez no PoB2, e a GGG deu
-> essa permissão ao PoB2, não ao UpaBuild. O login não sai do seu computador, a não ser para o próprio site do Path of
-> Exile, mas o risco para a conta é seu. Veja os [termos](TERMOS.md) e a [privacidade](PRIVACIDADE.md).
+## Atualização automática (opcional)
+
+Com ela, você não importa nem salva nada no PoB2: o UpaBuild traz os seus personagens e mantém a build em dia.
+
+> **Leia antes de ligar.** A opção vem desligada porque usa o login que você fez no PoB2, e a GGG deu essa permissão ao
+> PoB2, não ao UpaBuild. O login não sai do seu computador, a não ser para o próprio site do Path of Exile, mas o risco
+> para a conta é seu. Veja os [termos](TERMOS.md) e a [privacidade](PRIVACIDADE.md).
+
+<img alt="Passo A: autorize a conta no PoB2" src="docs/auto-a.svg" width="100%" />
+
+Abra o [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest), clique em
+**Import/Export Build** (canto de cima, à esquerda) e depois em **Authorize with Path of Exile**. O navegador abre:
+entre na sua conta e aprove. Pode fechar o PoB2 em seguida. Se você já autorizou antes, pule este passo.
+
+<img alt="Passo B: ligue no UpaBuild" src="docs/auto-b.svg" width="100%" />
+
+No menu do UpaBuild, embaixo, clique em **Atualização automática**. Leia o aviso, marque que leu e clique em **Ligar**.
+Se a conta ainda não estiver autorizada, o UpaBuild mostra onde clicar no PoB2 e segue sozinho assim que você autorizar.
+
+<img alt="Passo C: os personagens chegam sozinhos" src="docs/auto-c.svg" width="100%" />
+
+Em alguns segundos chegam o personagem da vez e os outros da mesma liga. Daí em diante:
+
+- o UpaBuild verifica ao abrir e a cada 30 minutos em que você jogou; **Atualizar agora** verifica na hora;
+- ele acompanha o último personagem visto no log do jogo, ou o que você escolher na lista;
+- as builds que você salvou no PoB2 não são alteradas: a automática aparece com "(automática)" no nome;
+- quando o personagem muda, as passivas marcadas à mão na árvore são apagadas, porque os pontos novos já vêm do jogo;
+- para parar, abra a mesma janela e clique em **Desligar**.
 
 ## Se algo não for encontrado
 
