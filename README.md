@@ -94,8 +94,10 @@ Há dois jeitos de o painel acompanhar o seu personagem. Nos dois, saia antes pa
 quando o jogo manda os dados novos ao site.
 
 - **À mão**: no PoB2, clique em **Import** de novo e salve. O UpaBuild percebe a mudança sozinho.
-- **Sozinho**: no menu do UpaBuild, clique em **Atualização automática**, leia o aviso e ligue. Ele verifica o
-  personagem ao abrir e a cada 30 minutos em que você jogou, sem mexer nas suas builds do PoB2.
+- **Sozinho**: no menu do UpaBuild, clique em **Atualização automática**, leia o aviso e ligue. No PoB2 você só
+  precisa autorizar a conta uma vez (o UpaBuild mostra onde clicar): não precisa importar nem salvar nada lá. Ele traz
+  os seus personagens da liga e depois verifica o que você acompanha, ao abrir e a cada 30 minutos em que você jogou,
+  sem mexer nas suas builds do PoB2.
 
 > **Antes de ligar a atualização automática.** Ela vem desligada porque usa o login que você fez no PoB2, e a GGG deu
 > essa permissão ao PoB2, não ao UpaBuild. O login não sai do seu computador, a não ser para o próprio site do Path of

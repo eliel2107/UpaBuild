@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.1.1 (19/12/2026)
+
+- Atualização automática: na primeira conexão traz o personagem da vez e os outros da mesma liga, sem importar nada no
+  PoB2. Sem personagem no log do jogo, acompanha o de maior nível.
+- Guia dentro do programa para o único passo no PoB2 (Authorize), com figura. O UpaBuild percebe sozinho quando a conta
+  foi autorizada.
+
 ## 1.1.0 (19/12/2026)
 
 - Atualização automática: com a opção ligada, o UpaBuild busca o personagem no site a cada 30 minutos e refaz a build,

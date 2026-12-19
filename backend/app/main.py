@@ -335,7 +335,8 @@ class Acompanhar(BaseModel):
 
 def _estado_da_conta() -> dict:
     e = conta.estado()
-    return {"ligada": e["ligada"], "personagem": e["personagem"], "ultimo": e["ultimo"], "minutos": conta.INTERVALO // 60}
+    ultimo = {k: v for k, v in (e["ultimo"] or {}).items() if k != "login_de"} or None
+    return {"ligada": e["ligada"], "personagem": e["personagem"], "ultimo": ultimo, "minutos": conta.INTERVALO // 60}
 
 
 @app.get("/api/conta")

@@ -274,7 +274,7 @@ export function App() {
 
 const PAGINA_DO_PROJETO = "https://github.com/eliel2107/UpaBuild";
 
-interface Conta { ligada: boolean; personagem: string | null; minutos: number; ultimo: { quando: number; ok: boolean; texto: string } | null }
+interface Conta { ligada: boolean; personagem: string | null; minutos: number; ultimo: { quando: number; ok: boolean; texto: string; passo?: "instalar" | "autorizar" } | null }
 interface DaConta { nome: string; classe: string; nivel: number; liga: string }
 
 async function enviar<T>(url: string, corpo?: unknown): Promise<T> {
@@ -282,6 +282,32 @@ async function enviar<T>(url: string, corpo?: unknown): Promise<T> {
   const d = await r.json();
   if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Não deu certo.");
   return d;
+}
+
+/** O único passo fora do UpaBuild: autorizar a conta no PoB2. Some sozinho quando o login aparece. */
+function GuiaDoPob({ passo }: { passo: "instalar" | "autorizar" }) {
+  return (
+    <div className="guia-pob">
+      <p><b>Falta um passo, no Path of Building 2.</b> Você faz uma vez só; o resto o UpaBuild faz sozinho.</p>
+      <ol>
+        {passo === "instalar" && <li><LinkTrade href={PAGINA_DO_POB}>Baixe e instale o Path of Building 2 ↗</LinkTrade> e abra o programa.</li>}
+        {passo === "autorizar" && <li>Abra o Path of Building 2.</li>}
+        <li>No canto de cima, à esquerda, clique em <b>Import/Export Build</b>.</li>
+        <li>Clique em <b>Authorize with Path of Exile</b>. O navegador abre: entre na sua conta e aprove.</li>
+      </ol>
+      <svg viewBox="0 0 400 150" role="img" aria-label="Onde ficam os dois botões no Path of Building 2">
+        <rect width="400" height="150" fill="#14171c" stroke="#3a4250" />
+        <rect width="400" height="18" fill="#262c36" /><text x="8" y="13" fontSize="10" fill="#97a4b6">Path of Building (PoE2)</text>
+        <rect x="8" y="26" width="124" height="22" fill="#1d222b" stroke="#ff7a3d" strokeWidth="2" /><text x="16" y="41" fontSize="11" fill="#e9eef5">Import/Export Build</text>
+        <circle cx="146" cy="37" r="9" fill="#ff7a3d" /><text x="146" y="41" fontSize="11" fontWeight="700" textAnchor="middle" fill="#0c0e12">1</text>
+        {["Tree", "Skills", "Items", "Calcs"].map((t, i) => <g key={t}><rect x="8" y={54 + i * 22} width="124" height="18" fill="#1d222b" stroke="#3a4250" /><text x="16" y={67 + i * 22} fontSize="10" fill="#6b7686">{t}</text></g>)}
+        <text x="180" y="72" fontSize="10" fill="#97a4b6">Character Import</text>
+        <rect x="180" y="82" width="176" height="22" fill="#1d222b" stroke="#ff7a3d" strokeWidth="2" /><text x="188" y="97" fontSize="11" fill="#e9eef5">Authorize with Path of Exile</text>
+        <circle cx="370" cy="93" r="9" fill="#ff7a3d" /><text x="370" y="97" fontSize="11" fontWeight="700" textAnchor="middle" fill="#0c0e12">2</text>
+      </svg>
+      <p className="regra" role="status">Esperando você autorizar… Pode deixar esta janela aberta: o UpaBuild percebe sozinho e traz os seus personagens. Depois pode fechar o PoB2.</p>
+    </div>
+  );
 }
 
 /** Opção de manter a build atualizada pela conta. Vem desligada e só liga depois do aviso. */
@@ -335,6 +361,7 @@ function AtualizacaoAutomatica() {
               <li><b>Usa o login do Path of Building 2.</b> Você entra na sua conta só no PoB2 (Import/Export Build, Authorize). O UpaBuild usa esse login, que fica guardado neste computador, para ler os seus personagens.</li>
               <li><b>A GGG não autorizou esse uso.</b> A permissão foi dada ao PoB2, não ao UpaBuild. A GGG pode bloquear o acesso ou agir sobre a conta. O risco é seu.</li>
               <li><b>O login não sai daqui.</b> Só vai para o próprio site do Path of Exile. O autor do UpaBuild não recebe nada.</li>
+              <li><b>Traz os seus personagens sozinho.</b> Na primeira vez, o da vez e os outros da mesma liga; depois, só o que você acompanha.</li>
               <li><b>As suas builds do PoB2 não são tocadas.</b> A build automática fica num arquivo à parte. Quando ela muda, as passivas marcadas à mão na árvore são apagadas, porque os pontos novos já vêm do jogo.</li>
             </ul>
             <label className="aceite">
@@ -345,7 +372,8 @@ function AtualizacaoAutomatica() {
           </>
         ) : (
           <>
-            <label className="campo">
+            {ultimo?.passo && <GuiaDoPob passo={ultimo.passo} />}
+            <label className="campo" hidden={!!ultimo?.passo}>
               <span className="rotulo">Personagem a acompanhar</span>
               <select value={conta?.personagem ?? ""} disabled={ocupado} onChange={(e) => fazer("/api/conta/acompanhar", { nome: e.target.value || null })}>
                 <option value="">O último visto no log do jogo</option>
@@ -353,15 +381,15 @@ function AtualizacaoAutomatica() {
                 {lista?.map((p) => <option key={p.nome} value={p.nome}>{p.nome} · {classe(p.classe)} {p.nivel} · {p.liga || "sem liga"}</option>)}
               </select>
             </label>
-            <p className={"ultima-vez " + (!ultimo ? "" : ultimo.ok ? "sit-ok" : "sit-atencao")} role="status">
+            {!ultimo?.passo && <p className={"ultima-vez " + (!ultimo ? "" : ultimo.ok ? "sit-ok" : "sit-atencao")} role="status">
               {!ultimo ? "Verificando pela primeira vez…" : `${ultimo.ok ? "✓" : "▲"} ${dataHora(new Date(ultimo.quando * 1000).toISOString())}: ${ultimo.texto}`}
-            </p>
-            <p className="regra">
+            </p>}
+            <p className="regra" hidden={!!ultimo?.passo}>
               Verifica ao abrir o programa e a cada {conta?.minutos} minutos, se você jogou nesse tempo. O jogo só manda os dados novos ao
               site quando você sai para a tela de seleção de personagem.
             </p>
             <div className="rec-acoes">
-              <button className="botao solido" disabled={ocupado} onClick={() => fazer("/api/conta/atualizar")}>{ocupado ? "Um momento…" : "Atualizar agora"}</button>
+              <button className="botao solido" hidden={!!ultimo?.passo} disabled={ocupado} onClick={() => fazer("/api/conta/atualizar")}>{ocupado ? "Um momento…" : "Atualizar agora"}</button>
               <button className="botao contorno" disabled={ocupado} onClick={() => { setAceito(false); fazer("/api/conta/desligar"); }}>Desligar</button>
             </div>
           </>

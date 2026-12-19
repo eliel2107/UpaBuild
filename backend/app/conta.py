@@ -26,6 +26,8 @@ from .motor import MotorIndisponivel, motor
 SETTINGS = config.PASTA_BUILDS.parent / "Settings.xml"
 ESCOLHAS = config.ESTADO / "conta.json"
 INTERVALO = 30 * 60  # segundos entre as verificações
+MAXIMO_INICIAL = 8  # personagens trazidos de uma vez na primeira conexão, além do acompanhado
+_NOME = r"[^\\/:*?\"<>|.]{1,40}"
 _API = "https://api.pathofexile.com"
 _TOKEN = "https://www.pathofexile.com/oauth/token"
 _AGENTE = {"User-Agent": f"UpaBuild/{config.VERSAO}"}
@@ -39,7 +41,11 @@ _lista: dict = {"quando": 0.0, "personagens": None}
 
 
 class ContaIndisponivel(Exception):
-    """Mensagem pronta para mostrar ao jogador."""
+    """Mensagem pronta para mostrar ao jogador. `passo` diz o que ele precisa fazer no PoB2, quando é o caso."""
+
+    def __init__(self, texto: str, passo: str | None = None):
+        super().__init__(texto)
+        self.passo = passo
 
 
 # --- o que o jogador escolheu -------------------------------------------------
@@ -49,7 +55,8 @@ def estado() -> dict:
     except (OSError, ValueError):
         guardado = {}
     return {"ligada": guardado.get("ligada") is True, "personagem": guardado.get("personagem"),
-            "vistos": guardado.get("vistos") or {}, "ultimo": guardado.get("ultimo")}
+            "vistos": guardado.get("vistos") or {}, "ultimo": guardado.get("ultimo"),
+            "trazidos": guardado.get("trazidos") is True}
 
 
 def _guardar(**mudancas) -> dict:
@@ -86,11 +93,11 @@ def _ler_login() -> dict[str, str]:
     try:
         texto = SETTINGS.read_bytes().decode("utf-8")
     except (OSError, UnicodeDecodeError):
-        raise ContaIndisponivel("Não achei o Path of Building 2. Instale, abra uma vez e autorize a sua conta em Import/Export Build.") from None
+        raise ContaIndisponivel("Não achei o Path of Building 2. Instale, abra uma vez e autorize a sua conta em Import/Export Build.", "instalar") from None
     contas = _CONTAS.search(texto)
     login = {c: m.group(1) for c in _CAMPOS if contas and (m := re.search(rf'\b{c}="([^"]*)"', contas.group(0)))}
     if not login.get("lastToken") or not login.get("lastRefreshToken"):
-        raise ContaIndisponivel("O PoB2 não está ligado à sua conta. Abra o PoB2, vá em Import/Export Build e clique em Authorize.")
+        raise ContaIndisponivel("O PoB2 não está ligado à sua conta. Abra o PoB2, vá em Import/Export Build e clique em Authorize.", "autorizar")
     return login
 
 
@@ -127,7 +134,7 @@ def _renovar(c: httpx.Client, login: dict[str, str]) -> dict[str, str]:
         raise ContaIndisponivel("O acesso à conta venceu e o PoB2 está aberto. Feche o PoB2 para o UpaBuild renovar.")
     r = c.post(_TOKEN, data={"client_id": "pob", "grant_type": "refresh_token", "refresh_token": login["lastRefreshToken"]})
     if r.status_code in (400, 401):
-        raise ContaIndisponivel("O login do PoB2 venceu. Abra o PoB2, vá em Import/Export Build e clique em Authorize de novo.")
+        raise ContaIndisponivel("O login do PoB2 venceu. Abra o PoB2, vá em Import/Export Build e clique em Authorize de novo.", "autorizar")
     if r.status_code != 200:
         raise ContaIndisponivel(f"O site do Path of Exile não renovou o acesso (erro {r.status_code}). Tento de novo mais tarde.")
     d = r.json()
@@ -184,41 +191,94 @@ def _alvo() -> str:
         nome = p.nome if p else None
     if not nome:
         raise ContaIndisponivel("Escolha o personagem a acompanhar: ainda não vi nenhum no log do jogo.")
-    if not re.fullmatch(r"[^\\/:*?\"<>|.]{1,40}", nome):
+    if not re.fullmatch(_NOME, nome):
         raise ContaIndisponivel("Nome de personagem inválido.")
     return nome
 
 
+def _importar(nome: str) -> dict:
+    """Baixa um personagem e refaz a build dele, se algo mudou. Devolve o que aconteceu."""
+    dados = _pedir("/character/poe2/" + quote(nome)).get("character")
+    if not dados:
+        raise ContaIndisponivel("O site não devolveu os dados do personagem.")
+    marca = hashlib.sha256(json.dumps({c: dados.get(c) for c in _COMPARA}, sort_keys=True).encode()).hexdigest()
+    destino = pob.IMPORTADAS / f"{nome}{pob.SUFIXO}.xml"
+    vistos = estado()["vistos"]
+    if destino.is_file() and vistos.get(nome) == marca:
+        # Arquivo intacto: as passivas marcadas à mão na árvore continuam valendo.
+        return {"ok": True, "texto": f"{nome}: nada mudou no site desde a última vez."}
+    # Parte da última importada ou, na primeira vez, da build do PoB2 com o nome do personagem:
+    # assim a skill principal e as configurações escolhidas continuam.
+    base = next((p for p in (destino, config.PASTA_BUILDS / f"{nome}.xml") if p.is_file()), None)
+    xml = motor.importar_personagem(dados, base.read_text(encoding="utf-8") if base else None, nome)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    temporario = destino.with_suffix(".tmp")
+    temporario.write_text(xml, encoding="utf-8")
+    os.replace(temporario, destino)
+    _guardar(vistos={**vistos, nome: marca})
+    return {"ok": True, "texto": f"{nome} atualizado: nível {dados.get('level')}.", "arquivo": destino.name}
+
+
+def _trazer_os_outros(alvo: str) -> str:
+    """Na primeira conexão: traz também os outros personagens da mesma liga do acompanhado."""
+    lista = personagens()
+    liga = next((p["liga"] for p in lista if p["nome"] == alvo), None)
+    outros = [p["nome"] for p in lista if p["nome"] != alvo and p["liga"] == liga and re.fullmatch(_NOME, p["nome"])][:MAXIMO_INICIAL]
+    trazidos = []
+    for nome in outros:
+        try:
+            _importar(nome)
+            trazidos.append(nome)
+        except ContaIndisponivel:
+            break  # o site pediu para esperar ou caiu: os que faltam ficam a um clique, na lista
+    _guardar(trazidos=True)
+    return f" Também trouxe {', '.join(trazidos)}." if trazidos else ""
+
+
 def atualizar() -> dict:
-    """Baixa o personagem acompanhado e refaz a build dele, se algo mudou. Guarda e devolve o resultado."""
+    """Atualiza o personagem acompanhado (e, na primeira vez, traz os outros). Guarda e devolve o resultado."""
     with _trava:
         _exigir_ligada()
         agora = int(time.time())
         try:
-            nome = _alvo()
-            dados = _pedir("/character/poe2/" + quote(nome)).get("character")
-            if not dados:
-                raise ContaIndisponivel("O site não devolveu os dados do personagem.")
-            marca = hashlib.sha256(json.dumps({c: dados.get(c) for c in _COMPARA}, sort_keys=True).encode()).hexdigest()
-            destino = pob.IMPORTADAS / f"{nome}{pob.SUFIXO}.xml"
-            vistos = estado()["vistos"]
-            if destino.is_file() and vistos.get(nome) == marca:
-                ultimo = {"quando": agora, "ok": True, "texto": f"{nome}: nada mudou no site desde a última vez."}
-            else:
-                # Parte da última importada ou, na primeira vez, da build do PoB2 com o nome do personagem:
-                # assim a skill principal e as configurações escolhidas continuam.
-                base = next((p for p in (destino, config.PASTA_BUILDS / f"{nome}.xml") if p.is_file()), None)
-                xml = motor.importar_personagem(dados, base.read_text(encoding="utf-8") if base else None, nome)
-                destino.parent.mkdir(parents=True, exist_ok=True)
-                temporario = destino.with_suffix(".tmp")
-                temporario.write_text(xml, encoding="utf-8")
-                os.replace(temporario, destino)
-                _guardar(vistos={**vistos, nome: marca})
-                ultimo = {"quando": agora, "ok": True, "texto": f"{nome} atualizado: nível {dados.get('level')}.", "arquivo": destino.name}
-        except (ContaIndisponivel, MotorIndisponivel) as e:
+            try:
+                nome = _alvo()
+            except ContaIndisponivel:
+                # Sem personagem no log do jogo: acompanha o de maior nível da conta
+                lista = [p for p in personagens() if re.fullmatch(_NOME, p["nome"])]
+                if not lista:
+                    raise ContaIndisponivel("A conta não tem personagens de Path of Exile 2.") from None
+                nome = lista[0]["nome"]
+                _guardar(personagem=nome)
+            ultimo = {"quando": agora, **_importar(nome)}
+            if not estado()["trazidos"]:
+                ultimo["texto"] += _trazer_os_outros(nome)
+        except ContaIndisponivel as e:
+            ultimo = {"quando": agora, "ok": False, "texto": str(e)}
+            if e.passo:
+                ultimo.update(passo=e.passo, login_de=_marca_do_login())
+        except MotorIndisponivel as e:
             ultimo = {"quando": agora, "ok": False, "texto": str(e)}
         _guardar(ultimo=ultimo)
         return ultimo
+
+
+def _marca_do_login() -> float:
+    try:
+        return SETTINGS.stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+def _autorizou(ultimo: dict) -> bool:
+    """O jogador fez no PoB2 o passo que faltava? (o PoB2 grava o login assim que a conta é autorizada)"""
+    if _marca_do_login() == ultimo.get("login_de"):
+        return False
+    try:
+        _ler_login()
+    except ContaIndisponivel:
+        return False
+    return True
 
 
 def _jogou_desde(quando: float) -> bool:
@@ -232,14 +292,19 @@ def acompanhar_sempre() -> None:
     pedido = True  # ao abrir o programa verifica logo
     while True:
         e = estado()
+        espera = INTERVALO
         if e["ligada"]:
             ultimo = e["ultimo"] or {}
-            if pedido or not ultimo.get("ok") or _jogou_desde(ultimo.get("quando", 0)):
+            falta_passo = bool(ultimo.get("passo"))
+            if pedido or (_autorizou(ultimo) if falta_passo else not ultimo.get("ok") or _jogou_desde(ultimo.get("quando", 0))):
                 try:
-                    atualizar()
+                    ultimo = atualizar()
                 except Exception as erro:  # uma falha inesperada não pode parar as próximas verificações
-                    _guardar(ultimo={"quando": int(time.time()), "ok": False, "texto": f"Não deu para atualizar ({type(erro).__name__})."})
-        pedido = _acordar.wait(INTERVALO)
+                    ultimo = {"quando": int(time.time()), "ok": False, "texto": f"Não deu para atualizar ({type(erro).__name__})."}
+                    _guardar(ultimo=ultimo)
+            if ultimo.get("passo"):
+                espera = 4  # esperando o jogador no PoB2: só olha a data do arquivo, sem falar com o site
+        pedido = _acordar.wait(espera)
         _acordar.clear()
 
 

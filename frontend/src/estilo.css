@@ -698,3 +698,6 @@ button.medida.aberta .ver-pecas { color: var(--cor-medida); }
 .aceite { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 12px; cursor: pointer; }
 .aceite input { width: 20px; height: 20px; flex: none; accent-color: var(--brasa); }
 .ultima-vez { margin: var(--e-md) 0; padding: 10px 12px; background: var(--superficie-2); font-size: 14px; }
+.guia-pob ol { margin: 12px 0; padding-left: 22px; display: grid; gap: 6px; }
+.guia-pob svg { display: block; width: 100%; max-width: 400px; height: auto; margin: 12px 0; font-family: var(--mono, monospace); }
+[hidden] { display: none !important; }

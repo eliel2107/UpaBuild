@@ -29,7 +29,7 @@ automática desligada, o arquivo `Settings.xml` do Path of Building 2, que guard
 - O programa lê, no `Settings.xml` do Path of Building 2, os três campos do login que você fez lá (o acesso, a renovação
   e a validade). Nada mais desse arquivo é usado.
 - Com esse login, pede ao site do Path of Exile a lista dos seus personagens e os dados do personagem acompanhado
-  (itens, skills, passivas e nível).
+  (itens, skills, passivas e nível). Na primeira vez, também os dos outros personagens da mesma liga.
 - Quando o acesso vence, o programa o renova no site do Path of Exile e grava os três campos novos no mesmo arquivo,
   para o Path of Building 2 continuar ligado à conta.
 - O login não é mostrado, não vai para o registro de erros e não é copiado para outro arquivo do programa.

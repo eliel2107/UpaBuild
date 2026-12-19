@@ -66,7 +66,9 @@ no PoB2 nunca são alteradas. A única escrita fora dessa pasta é a renovação
 ## Atualização automática
 
 `conta.py` vem desligado. Ligado, uma thread verifica o personagem ao abrir o programa e a cada 30 minutos, se o log do
-jogo mudou. A build só é refeita se itens, skills, joias, passivas, classe ou nível mudaram, e vai para
+jogo mudou. Na primeira conexão traz também os outros personagens da mesma liga. Se falta autorizar a
+conta no PoB2, a tela mostra o guia e a thread olha a data do `Settings.xml` a cada 4 segundos, sem falar com o site.
+A build só é refeita se itens, skills, joias, passivas, classe ou nível mudaram, e vai para
 `importadas/<Personagem> (automática).xml` na pasta de dados. O acesso vencido é renovado e gravado no `Settings.xml` do
 PoB2, por arquivo temporário e nunca com o PoB2 aberto, porque a renovação invalida o login anterior. Os testes usam um
 site de mentira: nunca ponha login ou personagem de verdade neles.
