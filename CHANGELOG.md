@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.4.0 (19/12/2026)
+
+- Bônus permanentes da campanha: marque na tela Personagem os que você já pegou, e resistências, vida, mana e espírito
+  passam a bater com o jogo. O site do jogo não informa esses bônus na importação.
+- A tela Agora avisa quantos bônus faltam e diz qual pegar primeiro, em que área e o que fazer.
+
 ## 1.3.2 (19/12/2026)
 
 - "Monte a sua busca" não achava nada para amuleto, anel, cinto e aljava: o limite de atributos, que eles não pedem,

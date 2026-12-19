@@ -20,7 +20,7 @@ from urllib.parse import quote
 
 import httpx
 
-from . import config, pob, registro
+from . import campanha, config, pob, registro
 from .motor import MotorIndisponivel, motor
 
 SETTINGS = config.PASTA_BUILDS.parent / "Settings.xml"
@@ -35,7 +35,7 @@ _CAMPOS = ("lastToken", "lastRefreshToken", "tokenExpiry")
 _CONTAS = re.compile(r"<Accounts\b[^>]*>")
 _COMPARA = ("class", "level", "equipment", "skills", "jewels", "passives")  # o que conta como mudança
 
-_trava = threading.RLock()  # uma conversa com a conta por vez
+TRAVA = threading.RLock()  # uma conversa com a conta por vez
 _acordar = threading.Event()
 _lista: dict = {"quando": 0.0, "personagens": None}
 
@@ -60,7 +60,7 @@ def estado() -> dict:
 
 
 def _guardar(**mudancas) -> dict:
-    with _trava:
+    with TRAVA:
         e = {**estado(), **mudancas}
         ESCOLHAS.parent.mkdir(parents=True, exist_ok=True)
         ESCOLHAS.write_text(json.dumps(e, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -174,7 +174,7 @@ def _pedir(caminho: str) -> dict:
 # --- personagens e importação -------------------------------------------------
 def personagens() -> list[dict]:
     """Personagens de PoE2 da conta. A lista vale por 2 minutos, para não repetir chamadas."""
-    with _trava:
+    with TRAVA:
         _exigir_ligada()
         if _lista["personagens"] is None or time.time() - _lista["quando"] > 120:
             bruto = _pedir("/character/poe2").get("characters", [])
@@ -211,6 +211,7 @@ def _importar(nome: str) -> dict:
     # assim a skill principal e as configurações escolhidas continuam.
     base = next((p for p in (destino, config.PASTA_BUILDS / f"{nome}.xml") if p.is_file()), None)
     xml = motor.importar_personagem(dados, base.read_text(encoding="utf-8") if base else None, nome)
+    xml = campanha.aplicar(xml, nome)  # o site não informa os bônus permanentes da campanha
     destino.parent.mkdir(parents=True, exist_ok=True)
     temporario = destino.with_suffix(".tmp")
     temporario.write_text(xml, encoding="utf-8")
@@ -237,7 +238,7 @@ def _trazer_os_outros(alvo: str) -> str:
 
 def atualizar() -> dict:
     """Atualiza o personagem acompanhado (e, na primeira vez, traz os outros). Guarda e devolve o resultado."""
-    with _trava:
+    with TRAVA:
         _exigir_ligada()
         agora = int(time.time())
         try:

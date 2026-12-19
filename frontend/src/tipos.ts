@@ -72,6 +72,19 @@ export interface Log {
   };
 }
 
+export interface Recompensa {
+  id: string;
+  ato: number;  // 7 = depois da campanha
+  area: string;
+  nivel: number;
+  como: string;
+  opcoes: { texto: string; res: Record<string, number> }[];
+  marcada: number | null;
+  ao_alcance: boolean;
+}
+
+export interface Campanha { editavel: boolean; recompensas: Recompensa[] }
+
 export interface Painel {
   build: {
     arquivo: string;
@@ -86,6 +99,7 @@ export interface Painel {
   pasta_builds?: string;
   avisos: string[];
   problemas: Problema[];
+  campanha: Campanha;
   slots: Slot[];
   sets_de_armas?: { set: number; pecas: { slot: string; rotulo: string; item: Item | null }[] }[];
   cap_resistencia: number;

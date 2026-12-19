@@ -52,6 +52,8 @@ Não precisa baixar o código nem montar nada: os dois arquivos já vêm prontos
   escolher.
 * **Personagem**: resistências, atributos, skills com os suportes equipados e os suportes que mais aumentam o dano.
   Clicar numa medida mostra de quais peças ela vem.
+* **Bônus permanentes da campanha**: o que você já pegou entra nas contas; do que falta, o painel avisa a área e o que
+  fazer. Vale para personagens trazidos pela atualização automática.
 * **Sessão**: áreas, mortes e níveis lidos do log do jogo, e a cotação das moedas.
 * **Leve**: com você no jogo, o painel fica parado e quase não usa processador.
 
@@ -167,6 +169,7 @@ As barras são duplas mesmo. Troque `liga` quando começar uma liga nova: ela va
 | O painel não abre | Veja `%LOCALAPPDATA%\UpaBuild\painel.log` |
 | A tela Sessão está vazia | Confira o caminho do `client_txt` acima |
 | Os números não batem com o jogo | Importe o personagem de novo no PoB2 e salve. O jogo só manda o equipamento novo ao site depois que você sai para a seleção de personagem |
+| Resistências mais baixas que no jogo | Na tela Personagem, marque os bônus permanentes da campanha que você já pegou: o site do jogo não os informa |
 | Itens ou gemas sem imagem | As imagens vêm da internet. As de itens ficam guardadas depois da primeira vez |
 | "O acesso à conta venceu e o PoB2 está aberto" | Feche o PoB2 e clique em **Atualizar agora** |
 | "O login do PoB2 venceu" | No PoB2, vá em Import/Export Build e clique em **Authorize** de novo |

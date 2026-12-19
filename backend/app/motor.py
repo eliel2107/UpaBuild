@@ -446,6 +446,34 @@ function cc_importar(json, xmlExistente, nome)
   return build:SaveDB(nome)
 end
 
+-- Bônus permanentes marcados pelo jogador: viram um bloco de mods próprio. As missões da lista do PoB2
+-- ficam desligadas, para nenhum bônus contar duas vezes.
+function cc_bonus(xml, nome, texto)
+  loadBuildFromXML(xml, nome)
+  local aba = build.configTab
+  local conjunto = aba.configSets[aba.activeConfigSetId]
+  for _, q in ipairs(data.questRewards) do
+    if q.useConfig ~= false then
+      conjunto.input["quest" .. q.Description .. q.Area .. q.Info] = q.Options and "None" or false
+    end
+  end
+  local blocos = {}
+  for _, b in ipairs(conjunto.customModsList or {}) do
+    if b.title ~= "UpaBuild" then blocos[#blocos + 1] = b end
+  end
+  if texto ~= "" then blocos[#blocos + 1] = { title = "UpaBuild", enabled = true, text = texto } end
+  conjunto.customModsList = blocos
+  aba:BuildModList()
+  cc_recalcular()
+  return build:SaveDB(nome)
+end
+
+-- Esta linha de mod entra inteira nas contas do PoB2?
+function cc_mod_lido(linha)
+  local mods, sobra = modLib.parseMod(linha)
+  return mods ~= nil and #mods > 0 and not (sobra and sobra:match("%S"))
+end
+
 -- Aloca na build carregada os nós que o jogador marcou no painel (com o caminho até eles).
 function cc_alocar(ids)
   local spec = build.spec
@@ -700,6 +728,21 @@ class Motor:
                 raise MotorIndisponivel("o PoB2 não conseguiu montar a build")
             return str(xml)
         return self._executar(tarefa, espera=300)
+
+    def por_bonus(self, xml: str, linhas: str, nome: str) -> str:
+        """A mesma build com estes mods permanentes no lugar dos anteriores, recalculada."""
+        def tarefa():
+            self._carregada = None
+            novo = self._lua.globals().cc_bonus(xml, nome, linhas)
+            self._carregada = None
+            if not novo:
+                raise MotorIndisponivel("o PoB2 não conseguiu refazer a build")
+            return str(novo)
+        return self._executar(tarefa, espera=300)
+
+    def mods_lidos(self, linhas: list[str]) -> dict[str, bool]:
+        """Quais destas linhas de mod o PoB2 entende por inteiro."""
+        return self._executar(lambda: {x: bool(self._lua.globals().cc_mod_lido(x)) for x in linhas})
 
     def proximos_pontos(self, caminho: Path, alcance: int = 5) -> list[dict]:
         def tarefa():

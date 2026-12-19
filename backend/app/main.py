@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from pydantic import BaseModel
 
-from . import arvore, busca, colar, config, conta, diagnostico, economia, icones, pob, registro, trade, traducao
+from . import arvore, busca, campanha, colar, config, conta, diagnostico, economia, icones, pob, registro, trade, traducao
 from .motor import ItemInvalido, MotorIndisponivel, motor
 
 
@@ -208,6 +208,7 @@ def painel(build: str | None = None) -> dict:
         "sets_de_armas": sets_de_armas,
         "avisos": avisos,
         "problemas": _json(diagnostico.problemas(b)),
+        "campanha": campanha.montar(escolhido, max(b.nivel, _no_jogo(escolhido) or 0)),
         "slots": slots_json,
         "cap_resistencia": config.CAP_RESISTENCIA,
         "liga": config.LIGA,
@@ -444,6 +445,25 @@ def api_conta_atualizar() -> dict:
     except conta.ContaIndisponivel as e:
         raise HTTPException(409, str(e)) from e
     return _estado_da_conta()
+
+
+class BonusPegos(BaseModel):
+    build: str
+    marcas: dict[str, int]
+
+
+@app.post("/api/campanha")
+def api_campanha(pedido: BonusPegos) -> dict:
+    """Guarda os bônus permanentes que o jogador já pegou e refaz os números da build."""
+    caminho = _arquivo_da_build(pedido.build)
+    try:
+        with conta.TRAVA:  # a atualização automática grava o mesmo arquivo
+            campanha.salvar(caminho, pedido.marcas)
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from e
+    except MotorIndisponivel as e:
+        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+    return {"ok": True}
 
 
 PAGINA_DO_POB = "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest"

@@ -58,6 +58,13 @@ def _gravar(caminho: Path, e: dict) -> None:
     ESTADO.write_text(json.dumps(tudo, indent=1), encoding="utf-8")
 
 
+def manter_marcas(caminho: Path, salvo_em: float) -> None:
+    """O arquivo foi regravado sem mexer nas passivas: as marcas que valiam continuam valendo."""
+    e = _tudo().get(caminho.name)
+    if e and e.get("salvo_em") == salvo_em:
+        _gravar(caminho, {**e, "salvo_em": caminho.stat().st_mtime})
+
+
 def _aplicar(caminho: Path, e: dict) -> None:
     motor.marcar_alocados(caminho, tuple(i for grupo in e["grupos"] for i in grupo))
 

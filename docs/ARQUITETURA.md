@@ -43,6 +43,7 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `registro.py` | Lê o `Client.txt` aos poucos (nível, áreas, mortes); ignora o chat |
 | `economia.py` | Cotações do poe.ninja, com cache |
 | `conta.py` | Atualização automática pela conta, opcional e desligada de fábrica |
+| `campanha.py` | Bônus permanentes da campanha: onde ficam, o que o jogador já pegou e a entrada deles na build importada |
 | `traducao.py` | Textos em português de mods, gemas e itens |
 | `colar.py` | Item copiado do jogo (português ou inglês) no texto que o PoB2 lê |
 | `icones.py` | Imagens dos itens, baixadas uma vez e guardadas |
