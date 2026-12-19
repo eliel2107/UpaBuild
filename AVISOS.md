@@ -2,6 +2,7 @@
 
 UpaBuild é um projeto de fã. Não é afiliado à Grinding Gear Games nem endossado por ela.
 O código do UpaBuild é distribuído sob a licença MIT (arquivo `LICENSE`). Veja também `TERMOS.md` e `PRIVACIDADE.md`.
+A licença MIT vale só para o código do UpaBuild; os dados e as artes de terceiros abaixo seguem as regras de cada um.
 
 - **Path of Exile 2**: nomes, textos, ícones e artes do jogo são © Grinding Gear Games.
 - **Path of Building (PoE2)**: o instalador leva uma cópia do código e dos dados do Path of Building Community,
