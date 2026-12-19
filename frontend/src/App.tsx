@@ -929,7 +929,10 @@ function MontarBusca({ build, slot, busca }: { build: string; slot: string; busc
   };
   // À vista, só os recomendados e o que o jogador marcou; o resto abre e recolhe no botão
   const { prefixos, sufixos } = busca.recomendado!;
-  const recomendados = new Set([...prefixos, ...sufixos].map((m) => m.id_trade));
+  // Numa lista só, do que mais rende ao que menos rende: a busca não liga se o mod é prefixo ou sufixo
+  const ganhoTotal = (m: ModMedido) => m.ganho_dano + m.ganho_defesa;
+  const listaRec = [...prefixos, ...sufixos].sort((a, b) => ganhoTotal(b) - ganhoTotal(a));
+  const recomendados = new Set(listaRec.map((m) => m.id_trade));
   const outros = lista.filter((m) => !recomendados.has(m.id_trade))
     .sort((a, b) => Number(b.atual !== null) - Number(a.atual !== null));  // primeiro os que a peça de hoje já tem
   const outrosAVista = todos ? outros : outros.filter((m) => m.id_trade in marcados);
@@ -971,19 +974,18 @@ function MontarBusca({ build, slot, busca }: { build: string; slot: string; busc
       {n > 0 && url
         ? <LinkTrade className="botao solido" href={url}>Buscar com {n === 1 ? "este mod" : `estes ${n} mods`} <span aria-hidden="true">↗</span></LinkTrade>
         : <button type="button" className="botao solido" disabled>{n === 0 ? "Marque pelo menos um mod" : "Montando a busca…"}</button>}
-      {grupo("Prefixos", prefixos)}
-      {grupo("Sufixos", sufixos)}
+      {grupo("Recomendados, do que mais rende ao que menos rende", listaRec)}
       {grupo("Outros mods", outrosAVista, true)}
       {outros.length > 0 && (
         <button type="button" className="botao contorno" aria-expanded={todos} onClick={() => setTodos(!todos)}>
           {todos ? "Recolher os outros mods ▴" : `Escolher outro mod (${outros.length}) ▾`}
         </button>
       )}
-      <label className="so-equipavel">
+      {busca.atributos && Object.keys(busca.atributos).length > 0 && <label className="so-equipavel">
         <input type="checkbox" checked={soEquipavel} onChange={(e) => setSoEquipavel(e.target.checked)} />
         <span>Só o que consigo equipar<small className="mono">até {num(exige.Str ?? 0)} de Força, {num(exige.Dex ?? 0)} de Destreza e {num(exige.Int ?? 0)} de Inteligência (o que você tem sem esta peça)</small></span>
-      </label>
-      <p className="regra">Poucos resultados? Baixe os mínimos ou desmarque um mod. Um item raro tem no máximo 3 prefixos e 3 sufixos.</p>
+      </label>}
+      <p className="regra">Poucos resultados? Baixe os mínimos ou desmarque um mod. Um item com todos os recomendados é raríssimo: comece por 2 ou 3.</p>
     </fieldset>
   );
 }

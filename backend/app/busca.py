@@ -85,7 +85,7 @@ class BuscaPesada:
     skill: str | None = None  # nos sets 2 e 3: a skill usada para medir o dano
     base_do_set1: bool = False  # o set está vazio: o tipo de arma testado é o do set 1
     outros: list[ModPesado] = field(default_factory=list)  # podem sair no slot, mas não mudam dano nem vida efetiva
-    atributos: dict[str, int] = field(default_factory=dict)  # Str, Dex e Int sem contar a peça equipada
+    atributos: dict[str, int] = field(default_factory=dict)  # Str, Dex e Int sem contar a peça equipada; vazio se o tipo não pede
 
 
 def conjunto_do_slot(slot: str) -> int:
@@ -101,6 +101,11 @@ def _bases() -> dict[str, dict]:
     with open(config.DADOS / "bases.json", encoding="utf-8") as f:
         bruto = json.load(f)
     return {v["name"]: v for v in bruto.values()}
+
+
+def _pede_atributo(tipo: str) -> bool:
+    """Se alguma base deste tipo pede Força, Destreza ou Inteligência. Amuleto, anel, cinto e aljava não pedem."""
+    return any((b.get("req") or {}).get(k) for b in _bases().values() if b["type"] == tipo for k in ("str", "dex", "int"))
 
 
 def _base_para_o_slot(build: Build, slot: str) -> dict | None:
@@ -224,7 +229,8 @@ def montar(build: Build, caminho: Path, slot: str, liga: str | None = None) -> B
     pesados: list[ModPesado] = []
     outros: list[ModPesado] = []
     na_peca = _valores_do_item(build, slot, tags)
-    atributos = {k: int(vazio.get(k, 0)) for k in ("Str", "Dex", "Int")}
+    # O trade esconde o item que não pede atributo quando a busca tem limite deles: nesses tipos, sem limite.
+    atributos = {k: int(vazio.get(k, 0)) for k in ("Str", "Dex", "Int")} if _pede_atributo(dados_base["type"]) else {}
     for mod, (texto, valor), saida in zip(mods, linhas, r["testes"][1:], strict=True):
         if saida is None:
             continue

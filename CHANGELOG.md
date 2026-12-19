@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.3.2 (19/12/2026)
+
+- "Monte a sua busca" não achava nada para amuleto, anel, cinto e aljava: o limite de atributos, que eles não pedem,
+  fazia o trade esconder todos.
+- Os mods recomendados ficam numa lista só, do que mais rende ao que menos rende, sem separar prefixo de sufixo.
+
 ## 1.3.1 (19/12/2026)
 
 - "Monte a sua busca" mostra só os mods recomendados para a build; os outros abrem e recolhem num botão.

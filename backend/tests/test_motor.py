@@ -107,3 +107,11 @@ def test_busca_so_com_os_mods_marcados():
     assert {f["id"]: f["value"]["min"] for f in c["stats"][0]["filters"]} == escolhidos
     assert c["filters"]["req_filters"]["filters"]["int"] == {"max": r.atributos["Int"]}
     assert r.consulta["query"]["stats"][0]["type"] == "weight"  # a busca guardada não muda
+
+
+def test_busca_de_amuleto_anel_e_cinto_sai_sem_limite_de_atributo():
+    for slot in ("Amulet", "Ring 1", "Belt"):
+        r = busca.montar(pob.ler_build(BUILD), BUILD, slot)
+        assert r.atributos == {}  # o trade esconderia todos: eles não pedem atributo
+        c = busca.consulta_exata(r.consulta, {r.mods[0].id_trade: 1}, r.atributos)
+        assert set(c["query"]["filters"]["req_filters"]["filters"]) == {"lvl"}
