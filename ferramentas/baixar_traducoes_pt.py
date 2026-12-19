@@ -1,4 +1,4 @@
-"""Baixa os textos em português dos mods de item e das gemas e grava dados/traducao_pt.json.
+"""Baixa os textos em português dos mods de item, das gemas e das bases e grava dados/traducao_pt.json.
 
 Mods: listas públicas de dados do site oficial de trade, em inglês e em português, casadas pelo id do stat
 (é a lista de nomes dos filtros, não uma busca de itens). Gemas: páginas de listagem do poe2db.tw.
@@ -10,7 +10,7 @@ import json
 import re
 import urllib.request
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 AGENTE = {"User-Agent": "Mozilla/5.0 (painel local de uso pessoal)"}
 
@@ -42,6 +42,44 @@ for pagina in ("Skill_Gems", "Support_Gems", "Spirit_Gems"):
         ingles = unquote(slug).replace("_", " ")
         gemas.setdefault(ingles, {"n": html.unescape(nome).strip(), "d": dica, "i": icone})
 
+# --- bases e únicos: português -> inglês, para ler o item copiado do jogo ---
+# As duas listas vêm na mesma ordem, mas a em português junta bases que têm o mesmo nome. Os únicos, em número igual
+# nas duas, dizem qual base é qual; o que fica entre dois deles é casado quando há a mesma quantidade dos dois lados.
+bases: dict[str, str] = {}
+unicos: dict[str, str] = {}
+duvidas: list[str] = []
+listas = [{c["id"]: c["entries"] for c in json.loads(baixar(f"https://{s}.pathofexile.com/api/trade2/data/items"))["result"]} for s in ("www", "br")]
+for categoria in ("accessory", "armour", "weapon", "flask", "jewel"):
+    (un_en, ba_en), (un_pt, ba_pt) = [
+        ([e for e in lista[categoria] if e.get("flags", {}).get("unique")],
+         [e["type"] for e in lista[categoria] if not e.get("flags", {}).get("unique")]) for lista in listas]
+    if len(un_en) != len(un_pt):
+        raise SystemExit(f"As listas de únicos de {categoria} não batem")
+    pares: dict[str, set[str]] = {}
+    for a, b in zip(un_en, un_pt, strict=True):
+        unicos.setdefault(b["name"], a["name"])
+        pares.setdefault(a["type"], set()).add(b["type"])
+    marcos = [(-1, -1)]
+    for i, j in sorted((ba_en.index(a), ba_pt.index(next(iter(b)))) for a, b in pares.items()
+                       if len(b) == 1 and a in ba_en and next(iter(b)) in ba_pt):
+        if i > marcos[-1][0] and j > marcos[-1][1]:
+            marcos.append((i, j))
+            bases.setdefault(ba_pt[j], ba_en[i])
+    marcos.append((len(ba_en), len(ba_pt)))
+    for (i, j), (k, m) in zip(marcos, marcos[1:], strict=False):
+        if k - i == m - j:
+            for a, b in zip(ba_en[i + 1:k], ba_pt[j + 1:m], strict=True):
+                bases.setdefault(b, a)
+        else:
+            duvidas += ba_en[i + 1:k]
+for ingles in duvidas:  # trecho em que as listas não batem: a página de cada base diz o nome
+    try:
+        titulo = re.search(r"<title>(.*?) - PoE2DB", baixar("https://poe2db.tw/pt/" + quote(ingles.replace("'", "").replace(" ", "_"))))
+    except OSError:
+        titulo = None
+    if titulo:
+        bases.setdefault(html.unescape(titulo.group(1)).strip(), ingles)
+
 destino = Path(__file__).resolve().parent.parent / "dados" / "traducao_pt.json"
-destino.write_text(json.dumps({"mods": mods, "gemas": gemas}, ensure_ascii=False), encoding="utf-8")
-print(f"{len(mods)} mods e {len(gemas)} gemas gravados em {destino}")
+destino.write_text(json.dumps({"mods": mods, "gemas": gemas, "bases": bases, "unicos": unicos}, ensure_ascii=False), encoding="utf-8")
+print(f"{len(mods)} mods, {len(gemas)} gemas, {len(bases)} bases ({len(duvidas)} conferidas uma a uma) e {len(unicos)} únicos gravados em {destino}")

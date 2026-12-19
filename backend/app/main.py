@@ -15,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from pydantic import BaseModel
 
-from . import arvore, busca, config, conta, diagnostico, economia, icones, pob, registro, trade, traducao
+from . import arvore, busca, colar, config, conta, diagnostico, economia, icones, pob, registro, trade, traducao
 from .motor import ItemInvalido, MotorIndisponivel, motor
 
 
@@ -299,8 +299,19 @@ def api_simular(pedido: Simulacao) -> dict:
     texto = pedido.texto.strip()
     if not texto or len(texto) > 4000:
         raise HTTPException(422, "Cole o texto de um item")
+    caminho, slot, item, mods = _arquivo_da_build(pedido.build), pedido.slot, None, []
     try:
-        r = motor.trocar(_arquivo_da_build(pedido.build), pedido.slot, texto)
+        build = pob.ler_build(caminho)
+        atual, nivel = build.slots.get(slot), _no_jogo(caminho) or build.nivel
+        item = colar.ler(texto, (atual.base, atual.implicitos) if atual else None)
+        if item:
+            slot = item.slot(slot)
+            texto = item.montar()
+        r = motor.trocar(caminho, slot, texto)
+        if item:
+            mods = _ganho_por_mod(motor.testar_itens(caminho, slot, [item.montar(sem=i) for i in range(len(item.mods))]), r, item)
+    except colar.NaoEntendi as e:
+        raise HTTPException(422, str(e)) from e
     except MotorIndisponivel as e:
         raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
     except ItemInvalido as e:
@@ -308,7 +319,25 @@ def api_simular(pedido: Simulacao) -> dict:
     except Exception:
         raise HTTPException(422, "O PoB2 não conseguiu ler este item.") from None
     return {"nome": r["nome"], "tipo": r["tipo"], "antes": r["base"],
-            "depois": r["novo"], "mudou": _diferenca(r["base"], r["novo"])}
+            "depois": r["novo"], "mudou": _diferenca(r["base"], r["novo"]),
+            "slot": slot, "por_mod": mods, "nao_lidas": item.nao_lidas if item else [],
+            "falta": [{"atributo": k, "pede": v, "tem": int(r["novo"].get(k, 0)) if k != "Level" else nivel}
+                      for k, v in (item.requisitos() if item else {}).items()
+                      if v > (nivel if k == "Level" else r["novo"].get(k, 0))],
+            "base_deduzida": traducao.nome_da_base(item.base) if item and item.base_deduzida else None,
+            "base_emprestada": traducao.nome_da_base(item.base) if item and item.so_mods else None}
+
+
+def _ganho_por_mod(medido: dict, com_tudo: dict, item: colar.Item) -> list[dict]:
+    """Quanto cada mod rende: o item inteiro contra o mesmo item sem aquele mod, em % do que a build tem hoje."""
+    saida = []
+    for linha, sem in zip(item.mods, medido["testes"], strict=True):
+        ganho = {}
+        for nome, chave in (("dano", "CombinedDPS"), ("vida", "TotalEHP")):
+            hoje = com_tudo["base"].get(chave) or 0
+            ganho[nome] = round((com_tudo["novo"].get(chave, 0) - sem.get(chave, 0)) / hoje * 100, 1) if sem and hoje else None
+        saida.append({"mod": linha.original, "marca": linha.marca, **ganho})
+    return saida
 
 
 def _no_jogo(caminho: Path) -> int | None:

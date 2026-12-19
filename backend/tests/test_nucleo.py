@@ -155,3 +155,16 @@ def test_log_lido_aos_poucos(tmp_path):
     assert r.personagem == inteiro.personagem and r.sessao == inteiro.sessao
     arq.write_bytes(dados[: len(dados) // 3])  # o jogo recomeçou o arquivo
     assert registro.resumir(arq).sessao == registro.resumir_linhas(dados[: len(dados) // 3].decode("utf-8", "ignore").rsplit("\n", 1)[0].splitlines()).sessao
+
+
+def test_mod_que_so_sai_nos_tiers_altos_e_media_dos_mods_de_dano():
+    from app import busca, mods
+    bd = mods.base()
+    espada = {"default", "sword", "two_hand_weapon", "twohand", "weapon"}
+    niveis = bd.familias["GlobalMeleeSkillGemLevelTwoHandWeapon"]
+    assert not niveis[0].sai_em(espada) and niveis[1].sai_em(espada)
+    assert not any(m.sai_em(espada) for m in bd.familias["GlobalMeleeSkillGemLevelWeapon"])  # arma de uma mão
+    raio = bd.familias["LocalAddedLightningDamageTwoHand"][0]
+    texto, valor = busca._linha_de_teste(raio)
+    de, ate = [float(n) for n in mods.numeros(texto)]
+    assert valor == (de + ate) / 2

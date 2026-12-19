@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 1.2.0 (19/12/2026)
+
+- "E se eu trocar por este item?" lê o item copiado do jogo (Ctrl+C) em português ou inglês, escolhe o slot pela peça e
+  mostra quanto cada mod rende na sua build. Linha que ele não reconhece é avisada e fica fora da conta.
+  Serve também o texto do site de trade, mesmo sem o nome da base, e avisa quando falta nível ou atributo para equipar.
+- Busca no trade: os mods de "+nível das habilidades" agora entram nas armas; mod de dano "de X a Y" usa a média, como
+  o site (o dano elétrico pesava demais); cada mod de "Buscar itens assim" vai com valor mínimo; itens fracos saem da lista.
+
 ## 1.1.2 (19/12/2026)
 
 - Trocar de aba abre a tela nova no topo; antes ela ficava na rolagem da aba anterior.

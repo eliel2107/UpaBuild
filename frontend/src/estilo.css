@@ -221,6 +221,8 @@ th.linha { font: inherit; letter-spacing: 0; text-transform: none; color: var(--
 }
 .simulador select { min-height: 44px; font-family: var(--f-corpo); font-size: 16px; }
 .simulador textarea { resize: vertical; }
+.por-mod { margin-top: var(--e-md); }
+.por-mod .apagado { color: var(--texto-2); font-family: var(--f-corpo); }
 .simulador textarea::placeholder { color: #6c7a8c; }
 .botao.solido { background: var(--brasa); color: var(--brasa-texto); justify-self: start; }
 .botao:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }

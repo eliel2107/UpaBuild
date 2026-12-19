@@ -44,6 +44,7 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `economia.py` | Cotações do poe.ninja, com cache |
 | `conta.py` | Atualização automática pela conta, opcional e desligada de fábrica |
 | `traducao.py` | Textos em português de mods, gemas e itens |
+| `colar.py` | Item copiado do jogo (português ou inglês) no texto que o PoB2 lê |
 | `icones.py` | Imagens dos itens, baixadas uma vez e guardadas |
 | `main.py` | A API e a entrega da tela |
 

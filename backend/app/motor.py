@@ -640,7 +640,7 @@ class Motor:
             self._garantir_build(caminho)
             resultado = self._lua.globals().cc_trocar(slot, texto_item)
             if not isinstance(resultado, tuple) or resultado[0] is None:
-                raise ItemInvalido("Não reconheci a base do item. O texto precisa estar em inglês.")
+                raise ItemInvalido("Não reconheci a base do item. Copie com Ctrl+C dentro do jogo, com o mouse em cima da peça.")
             saida, nome, tipo = resultado
             return {"base": dict(self._base), "novo": dict(saida.items()), "nome": nome, "tipo": tipo}
         return self._executar(tarefa)

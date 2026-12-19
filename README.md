@@ -99,6 +99,9 @@ A tela **Agora** resume o que fazer primeiro: os problemas da build, o próximo 
 rende trocar. Na primeira vez, cada tela leva alguns segundos para medir; depois fica guardado enquanto o painel
 está aberto.
 
+Achou um item no jogo e quer saber se vale a troca? Passe o mouse nele, aperte **Ctrl+C** e cole em **Equipamento**,
+no bloco "E se eu trocar por este item?". O painel mostra os números antes e depois e quanto cada mod rende.
+
 | | |
 |---|---|
 | <img alt="Tela Árvore" src="docs/arvore.jpg" /> | <img alt="Tela Personagem" src="docs/personagem.jpg" /> |

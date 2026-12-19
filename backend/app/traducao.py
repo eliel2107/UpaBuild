@@ -206,6 +206,10 @@ def _pagina_pt(nome: str) -> str | None:
     return achado or None
 
 
+def nome_da_base(base: str) -> str:
+    return _pagina_pt(base) or base
+
+
 def nomes_do_item(item: dict) -> None:
     """Acrescenta base_pt (e nome_pt nos únicos) ao item. Nome de item raro é sorteado pelo jogo e fica como está."""
     nome, base, raridade = item.get("nome", ""), item.get("base", ""), item.get("raridade", "")

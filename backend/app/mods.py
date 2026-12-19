@@ -51,6 +51,11 @@ class Mod:
     nivel: int  # nível de item mínimo
     tags_item: tuple[str, ...]
     hash_trade: str | None
+    pesos: tuple[tuple[str, int], ...] = ()  # (tag, peso), na ordem do jogo
+
+    def sai_em(self, tags: set[str]) -> bool:
+        """Se o mod pode sair nesta base: vale a primeira tag da lista que a base tem, como no jogo."""
+        return next((p for t, p in self.pesos if t in tags), 0) > 0
 
 
 @dataclass(frozen=True)
@@ -88,6 +93,7 @@ class BaseDeMods:
                     k for k, v in zip(d.get("weightKey", []), d.get("weightVal", []), strict=False) if v
                 ),
                 hash_trade=hashes[0] if hashes else None,
+                pesos=tuple(zip(d.get("weightKey", []), d.get("weightVal", []), strict=False)),
             )
             self.por_modelo.setdefault(modelo(mod.texto), []).append(mod)
             self.familias.setdefault(familia, []).append(mod)

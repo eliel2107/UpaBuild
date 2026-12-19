@@ -947,7 +947,7 @@ function ItemRecomendado({ build, slot, rotulo }: { build: string; slot: string;
       </div>
       <p className="regra">
         Os três melhores prefixos e os três melhores sufixos que cabem neste slot, no melhor tier do seu nível, testados juntos numa {busca.base_testada}{busca.base_do_set1 ? "" : " no lugar do item de hoje"}.
-        É um alvo, não um item à venda: "Buscar itens assim" abre o trade oficial pedindo pelo menos metade desses mods, do maior ganho para o menor.
+        É um alvo, não um item à venda: "Buscar itens assim" abre o trade oficial pedindo pelo menos metade desses mods. O site lista do mais barato ao mais caro; clique em "Sum" num item para ver do maior ganho ao menor.
       </p>
     </div>
   );
@@ -1246,7 +1246,17 @@ function Equipamento({ slots, dosSets, motor, build, aberto, setAberto }: {
   );
 }
 
-interface Resultado { nome: string; antes: Record<string, number>; depois: Record<string, number>; mudou: Record<string, number> }
+interface ModDaPeca { mod: string; marca: string; dano: number | null; vida: number | null }
+interface Resultado {
+  nome: string; slot: string; antes: Record<string, number>; depois: Record<string, number>; mudou: Record<string, number>;
+  por_mod: ModDaPeca[]; nao_lidas: string[]; base_emprestada: string | null; base_deduzida: string | null;
+  falta: { atributo: string; pede: number; tem: number }[];
+}
+const NOME_DO_REQUISITO: Record<string, string> = { Level: "nível", Str: "Força", Dex: "Destreza", Int: "Inteligência" };
+const MARCAS: Record<string, string> = { rune: "runa", implicit: "implícito", enchant: "encantamento", crafted: "criado", fractured: "rompido", desecrated: "profanado" };
+const ganhoNaSimulacao = (m: ModDaPeca) =>
+  ([["dano", m.dano], ["vida efetiva", m.vida]] as const).filter(([, v]) => v && Math.abs(v) >= 0.1)
+    .map(([nome, v]) => `${v! > 0 ? "+" : "−"}${Math.abs(v!).toLocaleString("pt-BR")}% ${nome}`).join(" · ");
 
 function Simulador({ build, slots, motor }: { build: string; slots: Slot[]; motor: Motor | null }) {
   const fraco = slots.find((s) => s.mais_fraco)?.slot ?? slots[0]?.slot ?? "";
@@ -1268,7 +1278,7 @@ function Simulador({ build, slots, motor }: { build: string; slots: Slot[]; moto
       });
       const corpo = await r.json();
       if (!r.ok) { setResultado(null); setErro(typeof corpo.detail === "string" ? corpo.detail : "Confira o texto do item."); }
-      else setResultado(corpo);
+      else { setResultado(corpo); setSlot(corpo.slot); }
     } catch { setErro("O servidor do painel não respondeu."); }
     setOcupado(false);
   }
@@ -1291,14 +1301,17 @@ function Simulador({ build, slots, motor }: { build: string; slots: Slot[]; moto
         <label>
           <span className="rotulo">Texto do item</span>
           <textarea rows={7} value={texto} onChange={(e) => setTexto(e.target.value)} spellCheck={false}
-            placeholder={"Rarity: RARE\nNome do item\nWrapped Sandals\nItem Level: 60\n+35% to Fire Resistance\n+80 to maximum Life"} />
-          <span className="regra">Em inglês, no formato que o PoB2 e o site de trade usam. O jogo em português copia o item em português, e o PoB2 não lê esse texto.</span>
+            placeholder={"Raridade: Raro\nNome do item\nSandálias Amarradas\n--------\nNível do Item: 60\n--------\n+35% à resistência a dano de fogo\n+80 de vida máxima"} />
+          <span className="regra">No jogo, passe o mouse na peça, aperte Ctrl+C e cole aqui. Serve em português ou inglês, inclusive item à venda. O slot é escolhido pela peça; em anel, arma ou texto só com os mods, vale o slot marcado acima.</span>
         </label>
         <button className="botao solido" disabled={ocupado || !texto.trim()}>{ocupado ? "Calculando…" : "Simular a troca"}</button>
       </form>
       {erro && <p className="aviso" role="alert" style={{ marginTop: 16 }}><b>Não deu:</b> {erro}</p>}
       {resultado && (
         <div className="rolagem" style={{ marginTop: 16 }} aria-live="polite">
+          {resultado.falta.length > 0 && (
+            <p className="aviso" role="alert"><b>Você ainda não consegue equipar:</b> {resultado.falta.map((f) => `pede ${f.pede} de ${NOME_DO_REQUISITO[f.atributo]} e você teria ${f.tem}`).join("; ")}. Os números abaixo são de como ficaria se pudesse.</p>
+          )}
           <table>
             <caption>{resultado.nome} no lugar do item atual ({rotulo})</caption>
             <thead><tr><th scope="col">Medida</th><th scope="col" className="num">Hoje</th><th scope="col" className="num">Com ele</th><th scope="col" className="num">Diferença</th></tr></thead>
@@ -1317,6 +1330,32 @@ function Simulador({ build, slots, motor }: { build: string; slots: Slot[]; moto
               })}
             </tbody>
           </table>
+          {resultado.por_mod.length > 0 && (
+            <table className="por-mod">
+              <caption>Quanto cada mod rende na sua build</caption>
+              <thead><tr><th scope="col">Mod</th><th scope="col" className="num">Ganho</th></tr></thead>
+              <tbody>
+                {resultado.por_mod.map((m, i) => (
+                  <tr key={i}>
+                    <th scope="row" className="linha">{m.mod}{MARCAS[m.marca] && <span className="rotulo"> {MARCAS[m.marca]}</span>}</th>
+                    <td className={"num " + (!ganhoNaSimulacao(m) ? "apagado" : (m.dano ?? 0) + (m.vida ?? 0) < 0 ? "sit-erro" : "sit-ok")}>{ganhoNaSimulacao(m) || "não muda dano nem vida"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {resultado.por_mod.length > 0 && (
+            <p className="regra">Ganho: o item inteiro contra o mesmo item sem aquele mod, em % do que você tem hoje; a soma não fecha com o total, porque os mods se multiplicam. Mod que depende de situação (cercado, ao matar) só conta se estiver ligado na configuração da build no PoB2.</p>
+          )}
+          {resultado.base_deduzida && (
+            <p className="regra">O texto não trazia o nome da base. Pelo tipo e pelos requisitos, usei {resultado.base_deduzida}.</p>
+          )}
+          {resultado.base_emprestada && (
+            <p className="aviso" role="status"><b>Só vieram os mods:</b> usei a base e o implícito da sua peça atual ({resultado.base_emprestada}). Confira se o slot está certo.</p>
+          )}
+          {resultado.nao_lidas.length > 0 && (
+            <p className="aviso" role="status"><b>Ficou fora da conta:</b> não reconheci {resultado.nao_lidas.map((l) => `“${l}”`).join(", ")}.</p>
+          )}
         </div>
       )}
     </section>
