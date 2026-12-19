@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/icone.png" alt="Ícone do UpaBuild" width="96" /></p>
 
 # UpaBuild
-## Painel de apoio para Path of Exile 2, em português, para deixar aberto na segunda tela
+**Painel de apoio para Path of Exile 2, em português, para deixar aberto na segunda tela.**
 
 O UpaBuild lê a build que você salvou no Path of Building 2 (PoB2), calcula tudo com o próprio motor do PoB2 e
 mostra, em português, o que melhorar: onde pôr o próximo ponto, qual peça trocar e por quê.
@@ -18,22 +18,26 @@ Não precisa baixar o código nem montar nada: os dois arquivos já vêm prontos
 
 <img alt="Tela Equipamento do UpaBuild" src="docs/equipamento.jpg" width="100%" />
 
-## Download
+## Índice
 
-Os arquivos prontos ficam na página [Releases](https://github.com/eliel2107/UpaBuild/releases/latest), no lado
-direito da página do projeto. Os links abaixo baixam sempre a versão mais recente:
+**Para usar**
 
-| Arquivo | Para quem |
-|---|---|
-| [`UpaBuild-Setup.exe`](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild-Setup.exe) | Instala e cria o atalho no menu Iniciar. Não pede administrador. |
-| [`UpaBuild-Portable.zip`](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild-Portable.zip) | Não instala nada: descompacte e abra o `UpaBuild.exe`. |
+- [Recursos](#recursos)
+- [Requisitos](#requisitos)
+- [Passo a passo](#passo-a-passo)
+  - [Depois de jogar](#depois-de-jogar)
+- [Atualização automática (opcional)](#atualização-automática-opcional)
+- [Problemas comuns](#problemas-comuns)
+- [Perguntas comuns](#perguntas-comuns)
+- [Atualizar e desinstalar](#atualizar-e-desinstalar)
+- [O que ele faz e não faz](#o-que-ele-faz-e-não-faz)
 
-Você também precisa do **[Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest)**, de onde vem a sua build.
+**Para quem quer ajudar**
 
-Requisitos: Windows 10 ou 11 de 64 bits, Edge ou Chrome, e internet para cotações e imagens.
-
-Os arquivos não têm assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Se você
-baixou desta página, clique em **Mais informações** e depois em **Executar assim mesmo**.
+- [Contribuir](#contribuir)
+- [Desenvolver](#desenvolver)
+  - [Gerar os downloads](#gerar-os-downloads)
+- [Termos, privacidade e licenças](#termos-privacidade-e-licenças)
 
 ## Recursos
 
@@ -51,6 +55,18 @@ baixou desta página, clique em **Mais informações** e depois em **Executar as
 * **Leve**: com você no jogo, o painel fica parado e quase não usa processador.
 
 Mods de item, bases, gemas e passivas aparecem em português, mesmo com o jogo em inglês.
+
+## Requisitos
+
+- Windows 10 ou 11 de 64 bits.
+- Edge ou Chrome instalado (o Edge já vem no Windows).
+- **[Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest)**, de onde vem a sua build.
+- Internet, para cotações, imagens e traduções.
+
+Os downloads ficam no [topo desta página](#-baixar-agora) e na página
+[Releases](https://github.com/eliel2107/UpaBuild/releases/latest); os links baixam sempre a versão mais recente. Os
+arquivos não têm assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador". Se você baixou
+desta página, clique em **Mais informações** e depois em **Executar assim mesmo**.
 
 ## Passo a passo
 
@@ -125,7 +141,7 @@ Em alguns segundos chegam o personagem da vez e os outros da mesma liga. Daí em
 - quando o personagem muda, as passivas marcadas à mão na árvore são apagadas, porque os pontos novos já vêm do jogo;
 - para parar, abra a mesma janela e clique em **Desligar**.
 
-## Se algo não for encontrado
+## Problemas comuns
 
 O painel procura sozinho a pasta de builds do PoB2 (em Documentos, inclusive no OneDrive) e o `Client.txt` do jogo
 (em todas as bibliotecas da Steam). Se não achar, crie o arquivo `%LOCALAPPDATA%\UpaBuild\config.json`
