@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.4.1 (19/12/2026)
+
+- O aviso de bônus da campanha deixa por último os de resistência que já está no limite.
+
 ## 1.4.0 (19/12/2026)
 
 - Bônus permanentes da campanha: marque na tela Personagem os que você já pegou, e resistências, vida, mana e espírito

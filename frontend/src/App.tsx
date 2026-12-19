@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import type { BuildListada, Campanha, Economia, Log, Painel, Problema, Recompensa, Slot } from "./tipos";
+import type { BuildListada, Economia, Log, Painel, Problema, Recompensa, Slot } from "./tipos";
 import { classe, dataHora, duracao, hora, num, preco } from "./formato";
 import { Fundo, VIAGEM } from "./Fundo";
 import { Arvore, ganhoTexto, pontosTexto, type ArvoreDados } from "./Arvore";
@@ -1577,27 +1577,37 @@ function GolpeMaximo({ stats }: { stats: Record<string, number> }) {
 }
 
 const NOME_DO_ATO = (ato: number) => (ato === 7 ? "Depois da campanha" : `Ato ${ato}`);
-const somaDeRes = (o: Recompensa["opcoes"][number]) => Object.values(o.res).reduce((a, v) => a + v, 0);
+/** Quanto o bônus ainda soma nas resistências até o limite. 0 = não é de resistência; -1 = só daria resistência que já está no limite. */
+function rendeDeRes(o: Recompensa["opcoes"][number], stats: Record<string, number>, cap: number): number {
+  const res = Object.entries(o.res);
+  if (res.length === 0) return 0;
+  return res.reduce((soma, [stat, v]) => soma + Math.max(0, Math.min(v, cap - (stats[stat] ?? 0))), 0) || -1;
+}
 
-/** O que falta pegar e já dá, com as resistências primeiro. */
-function faltamPegar(c: Campanha): Recompensa[] {
-  return c.recompensas.filter((r) => r.marcada === null && r.ao_alcance && r.ato !== 7)
-    .sort((a, b) => Math.max(...b.opcoes.map(somaDeRes)) - Math.max(...a.opcoes.map(somaDeRes)));
+/** O que falta pegar e já dá, com a melhor opção de cada um: primeiro as resistências que faltam, por último as que já estão no limite. */
+function faltamPegar(painel: Painel): { r: Recompensa; texto: string; rende: number }[] {
+  return painel.campanha.recompensas.filter((r) => r.marcada === null && r.ao_alcance && r.ato !== 7)
+    .map((r) => {
+      const [melhor] = r.opcoes.map((o) => ({ texto: o.texto, rende: rendeDeRes(o, painel.build!.stats, painel.cap_resistencia) }))
+        .sort((a, b) => b.rende - a.rende);
+      return { r, ...melhor };
+    })
+    .sort((a, b) => b.rende - a.rende);
 }
 
 /** Tela Agora: avisa dos bônus permanentes que o jogador ainda não marcou como pegos. */
 function AvisoDaCampanha({ painel, abrir }: { painel: Painel; abrir: () => void }) {
   const c = painel.campanha;
-  const faltam = faltamPegar(c);
+  const faltam = faltamPegar(painel);
   if (!c.editavel || faltam.length === 0) return null;
   const conferida = c.recompensas.some((r) => r.marcada !== null);
-  const primeira = faltam[0];
+  const { r: primeira, texto, rende } = faltam[0];
   return (
     <div className="avisos">
       <div className="aviso aviso-campanha">
         {conferida ? (
           <p><b>{faltam.length === 1 ? "Falta 1 bônus permanente" : `Faltam ${faltam.length} bônus permanentes`} da campanha.</b>{" "}
-            Comece por {primeira.opcoes[0].texto}, em {primeira.area} ({NOME_DO_ATO(primeira.ato)}). {primeira.como}</p>
+            {rende < 0 ? "Sem pressa, porque essa resistência já está no limite: " : "Comece por "}{texto}, em {primeira.area} ({NOME_DO_ATO(primeira.ato)}). {primeira.como}</p>
         ) : (
           <p><b>Resistências, vida e espírito podem estar mais baixos que no jogo.</b>{" "}
             O site do jogo não informa os bônus permanentes da campanha. Marque os que você já pegou e veja onde estão os outros.</p>
