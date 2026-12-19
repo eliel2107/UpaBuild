@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.3.0 (19/12/2026)
+
+- "Monte a sua busca": marque os mods que o item precisa ter, com o valor mínimo de cada um, e o trade abre com o campo
+  "Stat Filters" preenchido só com eles. Já vem com os dois que mais rendem e mostra o que a sua peça de hoje tem.
+- Opção "Só o que consigo equipar": limita a busca pela Força, Destreza e Inteligência que você tem.
+- "Buscar itens assim" ficou mais curta: só os mods recomendados, e o item precisa ter dois terços deles.
+
 ## 1.2.0 (19/12/2026)
 
 - "E se eu trocar por este item?" lê o item copiado do jogo (Ctrl+C) em português ou inglês, escolhe o slot pela peça e

@@ -701,7 +701,7 @@ function Problemas({ lista }: { lista: Problema[] }) {
   );
 }
 
-interface ModMedido { texto: string; ganho_dano: number; ganho_defesa: number; id_trade: string; tier?: number }
+interface ModMedido { texto: string; ganho_dano: number; ganho_defesa: number; id_trade: string; tier?: number; valor: number; menor: number; atual: number | null }
 interface Recomendado {
   prefixos: ModMedido[]; sufixos: ModMedido[]; antes: Record<string, number>; depois: Record<string, number>;
   skills: { grupo: number; nome: string; pt?: string; principal: boolean; antes: number; depois: number }[]; url: string | null;
@@ -711,6 +711,8 @@ interface BuscaPesada {
   base_testada: string | null;
   recomendado?: Recomendado | null;
   mods: ModMedido[];
+  outros?: ModMedido[];
+  atributos?: Record<string, number>;
   testados: number;
   minimo: number;
   item_atual: number;
@@ -875,6 +877,81 @@ function ResumoRecomendado({ build, slot }: { build: string; slot: string }) {
 const ganhoDoMod = (m: ModMedido) =>
   [m.ganho_dano > 0.05 ? `+${pct(m.ganho_dano)} dano` : "", m.ganho_defesa > 0.05 ? `+${pct(m.ganho_defesa)} vida efetiva` : ""].filter(Boolean).join(" · ");
 
+/** Busca do jogador: ele marca os mods que o item precisa ter, e o link do trade sai só com eles, todos obrigatórios. */
+function MontarBusca({ build, slot, busca }: { build: string; slot: string; busca: BuscaPesada }) {
+  const chave = `exigidos|${build}|${slot}`;
+  const minimoDe = (m: ModMedido) => String(m.atual ?? m.menor);
+  // Começa com os dois mods que mais rendem; depois vale o que o jogador deixou marcado
+  const [marcados, setMarcados] = useState<Record<string, string>>(() => {
+    try {
+      const guardado = JSON.parse(localStorage.getItem(chave) ?? "null");
+      if (guardado) return guardado;
+    } catch { /* guardado ilegível: começa de novo */ }
+    return Object.fromEntries(busca.mods.slice(0, 2).map((m) => [m.id_trade, minimoDe(m)]));
+  });
+  const [soEquipavel, setSoEquipavel] = useState(true);
+  const [todos, setTodos] = useState(false);
+  const [url, setUrl] = useState<string | null>(null);
+  const [orcamento] = useOrcamento();
+  const lista = [...busca.mods, ...(busca.outros ?? [])];
+  const n = lista.filter((m) => m.id_trade in marcados).length;
+  const pedido = JSON.stringify({
+    build, slot, so_equipavel: soEquipavel, ...(orcamento ?? {}),
+    mods: lista.filter((m) => m.id_trade in marcados)
+      .map((m) => ({ id: m.id_trade, minimo: Number(marcados[m.id_trade].replace(",", ".")) || m.menor })),
+  });
+  useEffect(() => {
+    setUrl(null);
+    if (n === 0) return;
+    let vivo = true;
+    fetch("/api/motor/busca/exata", { method: "POST", headers: { "Content-Type": "application/json" }, body: pedido })
+      .then((r) => (r.ok ? r.json() : null)).then((r) => vivo && setUrl(r?.url ?? null)).catch(() => {});
+    return () => { vivo = false; };
+  }, [pedido, n]);
+  const gravar = (novo: Record<string, string>) => { setMarcados(novo); localStorage.setItem(chave, JSON.stringify(novo)); };
+  const alternar = (m: ModMedido) => {
+    const { [m.id_trade]: tinha, ...resto } = marcados;
+    gravar(tinha === undefined ? { ...marcados, [m.id_trade]: minimoDe(m) } : resto);
+  };
+  // À vista ficam os que a peça de hoje tem, os que mais rendem e os já marcados; o resto abre no botão
+  const aVista = todos ? lista : lista.filter((m, i) => m.atual !== null || i < 6 || m.id_trade in marcados);
+  const exige = busca.atributos ?? {};
+  return (
+    <fieldset className="montar-busca">
+      <legend className="rotulo">Monte a sua busca</legend>
+      <p className="regra">Marque o que o item precisa ter. O trade abre com o campo "Stat Filters" preenchido só com eles, do mais barato ao mais caro.</p>
+      {n > 0 && url
+        ? <LinkTrade className="botao solido" href={url}>Buscar com {n === 1 ? "este mod" : `estes ${n} mods`} <span aria-hidden="true">↗</span></LinkTrade>
+        : <button type="button" className="botao solido" disabled>{n === 0 ? "Marque pelo menos um mod" : "Montando a busca…"}</button>}
+      <ul>
+        {aVista.map((m) => {
+          const ligado = m.id_trade in marcados, nome = m.texto.replace(/[+−-]?\d+(?:[.,]\d+)?/g, "#");
+          return (
+            <li key={m.id_trade} className={ligado ? "ligado" : undefined}>
+              <label>
+                <input type="checkbox" checked={ligado} onChange={() => alternar(m)} />
+                <span>{nome}<small className="mono">{[m.atual !== null ? `na sua peça: ${num(m.atual)}` : "", ganhoDoMod(m) ? `${ganhoDoMod(m)} com ${num(m.valor)}` : "não muda dano nem vida efetiva"].filter(Boolean).join(" · ")}</small></span>
+              </label>
+              {ligado && (
+                <label className="minimo"><span className="rotulo">mínimo</span>
+                  <input inputMode="decimal" value={marcados[m.id_trade]} aria-label={`Valor mínimo de ${nome}`}
+                    onChange={(e) => gravar({ ...marcados, [m.id_trade]: e.target.value })} />
+                </label>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {lista.length > aVista.length && <button type="button" className="botao contorno" onClick={() => setTodos(true)}>Mostrar os {lista.length} mods deste slot</button>}
+      <label className="so-equipavel">
+        <input type="checkbox" checked={soEquipavel} onChange={(e) => setSoEquipavel(e.target.checked)} />
+        <span>Só o que consigo equipar<small className="mono">até {num(exige.Str ?? 0)} de Força, {num(exige.Dex ?? 0)} de Destreza e {num(exige.Int ?? 0)} de Inteligência (o que você tem sem esta peça)</small></span>
+      </label>
+      <p className="regra">Poucos resultados? Baixe os mínimos ou desmarque um mod. Um item raro tem no máximo 3 prefixos e 3 sufixos.</p>
+    </fieldset>
+  );
+}
+
 /** O item que mais melhoraria o slot, pelo PoB2: 3 prefixos + 3 sufixos, com os números de antes e depois. */
 function ItemRecomendado({ build, slot, rotulo }: { build: string; slot: string; rotulo: string }) {
   const [busca, setBusca] = useState<BuscaPesada | null>(null);
@@ -917,6 +994,7 @@ function ItemRecomendado({ build, slot, rotulo }: { build: string; slot: string;
     <div className="item-rec">
       <p className="rotulo titulo-rec">Item recomendado pelo PoB2 para {rotulo.toLowerCase()}</p>
       <div className="rec-afixos">{lado("Prefixos", r.prefixos)}{lado("Sufixos", r.sufixos)}</div>
+      <MontarBusca key={`${build}|${slot}`} build={build} slot={slot} busca={busca} />
       {(busca.conjunto ?? 1) > 1 && (
         <p className="regra" style={{ marginTop: 14 }}>
           Calculado com o set {["", "I", "II", "III"][busca.conjunto!]} na mão e os pontos de passiva dele. Dano medido em {busca.skill}.
@@ -942,12 +1020,12 @@ function ItemRecomendado({ build, slot, rotulo }: { build: string; slot: string;
       )}
       {orcamento && <p className="regra teto">Buscas limitadas a {num(orcamento.preco)} {MOEDA_NOME[orcamento.moeda]} por peça.</p>}
       <div className="rec-acoes">
-        {r.url && <LinkTrade className="botao solido" href={r.url}>Buscar itens assim <span aria-hidden="true">↗</span></LinkTrade>}
+        {r.url && <LinkTrade className="botao contorno" href={r.url}>Buscar itens assim <span aria-hidden="true">↗</span></LinkTrade>}
         {busca.url && <LinkTrade className="botao contorno" href={busca.url}>Busca ampla por ganho <span aria-hidden="true">↗</span></LinkTrade>}
       </div>
       <p className="regra">
         Os três melhores prefixos e os três melhores sufixos que cabem neste slot, no melhor tier do seu nível, testados juntos numa {busca.base_testada}{busca.base_do_set1 ? "" : " no lugar do item de hoje"}.
-        É um alvo, não um item à venda: "Buscar itens assim" abre o trade oficial pedindo pelo menos metade desses mods. O site lista do mais barato ao mais caro; clique em "Sum" num item para ver do maior ganho ao menor.
+        É um alvo, não um item à venda: "Buscar itens assim" abre o trade oficial pedindo dois terços desses mods, do mais barato ao mais caro. Na "Busca ampla por ganho", clique em "Sum" num item para ver do maior ganho ao menor.
       </p>
     </div>
   );

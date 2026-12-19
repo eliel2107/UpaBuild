@@ -52,6 +52,8 @@ class ModPesado:
     tier: int
     tipo: str = ""  # Prefix | Suffix
     familia: str = ""
+    menor: float = 1.0  # o menor valor com que o mod sai neste slot
+    atual: float | None = None  # o valor dele na peça equipada, se ela tiver
 
 
 @dataclass
@@ -82,6 +84,8 @@ class BuscaPesada:
     conjunto: int = 1  # set de armas medido
     skill: str | None = None  # nos sets 2 e 3: a skill usada para medir o dano
     base_do_set1: bool = False  # o set está vazio: o tipo de arma testado é o do set 1
+    outros: list[ModPesado] = field(default_factory=list)  # podem sair no slot, mas não mudam dano nem vida efetiva
+    atributos: dict[str, int] = field(default_factory=dict)  # Str, Dex e Int sem contar a peça equipada
 
 
 def conjunto_do_slot(slot: str) -> int:
@@ -143,18 +147,21 @@ def _linha_de_teste(mod: Mod) -> tuple[str, float]:
     return texto, valor or 1.0
 
 
-def _soma_do_item(build: Build, slot: str, pesados: list[ModPesado], tags: set[str]) -> float:
-    """A soma que o site daria à peça equipada. Não é o ganho medido: no motor os mods se multiplicam; no site, só somam."""
-    item = build.slots.get(slot)
-    pesos = {m.id_trade: m.peso for m in pesados}
-    total = 0.0
+def _valores_do_item(build: Build, slot: str, tags: set[str]) -> dict[str, float]:
+    """Os mods da peça equipada, como o trade os conta: {id do mod: valor}."""
+    item, saida = build.slots.get(slot), {}
     for linha in item.mods if item else []:
         achado, valores = base().reconhecer(linha, tags, build.nivel), numeros(linha)
-        if achado and valores:
+        if achado and achado.mod.hash_trade and valores:
             faixa = _DE_X_A_Y.search(linha)
-            valor = sum(float(n) for n in faixa.groups()) / 2 if faixa else valores[0]
-            total += pesos.get(f"explicit.stat_{achado.mod.hash_trade}", 0.0) * valor
-    return total
+            id_trade = f"explicit.stat_{achado.mod.hash_trade}"
+            saida[id_trade] = saida.get(id_trade, 0.0) + (sum(float(n) for n in faixa.groups()) / 2 if faixa else valores[0])
+    return saida
+
+
+def _soma_do_item(valores: dict[str, float], pesados: list[ModPesado]) -> float:
+    """A soma que o site daria à peça equipada. Não é o ganho medido: no motor os mods se multiplicam; no site, só somam."""
+    return sum(m.peso * valores.get(m.id_trade, 0.0) for m in pesados)
 
 
 def _nota(saida: dict, ref: dict) -> tuple[float, float]:
@@ -181,11 +188,14 @@ def montar(build: Build, caminho: Path, slot: str, liga: str | None = None) -> B
     tags = set(dados_base["tags"])
     bd = base()
     candidatos: dict[str, Mod] = {}
+    menores: dict[str, float] = {}
     # Tier por tier: há família em que só os tiers altos saem no item (o de +nível de skill, por exemplo)
     for membros in bd.familias.values():
         for mod in membros:
             if not mod.hash_trade or mod.nivel > build.nivel or not mod.sai_em(tags):
                 continue
+            piso = _linha_de_teste(mod)[1]
+            menores[mod.hash_trade] = min(menores.get(mod.hash_trade, piso), piso)
             atual = candidatos.get(mod.hash_trade)
             if atual is None or (mod.nivel, mod.n) > (atual.nivel, atual.n):
                 candidatos[mod.hash_trade] = mod
@@ -212,21 +222,23 @@ def montar(build: Build, caminho: Path, slot: str, liga: str | None = None) -> B
 
     # Tudo é medido contra a base sem mods: assim o ganho é o do mod, não o do item atual saindo.
     pesados: list[ModPesado] = []
+    outros: list[ModPesado] = []
+    na_peca = _valores_do_item(build, slot, tags)
+    atributos = {k: int(vazio.get(k, 0)) for k in ("Str", "Dex", "Int")}
     for mod, (texto, valor), saida in zip(mods, linhas, r["testes"][1:], strict=True):
         if saida is None:
             continue
         dano, defesa = _nota(saida, vazio)
-        ganho = dano + defesa
-        if ganho <= 0.01:
-            continue
+        ganho = max(0.0, dano + defesa)
         maior = bd.familias[mod.familia][-1].n
-        pesados.append(ModPesado(
+        id_trade = f"explicit.stat_{mod.hash_trade}"
+        (pesados if ganho > 0.01 else outros).append(ModPesado(
             texto, valor, round(dano, 2), round(defesa, 2),
-            round(ESCALA * ganho / valor / 100, 4), f"explicit.stat_{mod.hash_trade}", maior - mod.n + 1,
-            mod.tipo, mod.familia,
+            round(ESCALA * ganho / valor / 100, 4), id_trade, maior - mod.n + 1,
+            mod.tipo, mod.familia, menores[mod.hash_trade], na_peca.get(id_trade),
         ))
     pesados.sort(key=lambda m: m.peso * m.valor, reverse=True)
-    pesados = pesados[:MAX_MODS]
+    pesados, outros = pesados[:MAX_MODS], pesados[MAX_MODS:] + outros
     if not pesados:
         return BuscaPesada(slot, categoria=categoria, base_testada=dados_base["name"], testados=len(mods),
                            observacao="Nenhum mod deste slot melhorou dano ou vida efetiva no cálculo do PoB2.")
@@ -235,7 +247,7 @@ def montar(build: Build, caminho: Path, slot: str, liga: str | None = None) -> B
     item_atual = max(0.0, dano_atual + defesa_atual)
     melhor = pesados[0].peso * pesados[0].valor
     # Só interessa o que soma mais que o item de hoje, na conta do site; num slot vazio, pelo menos o melhor mod sozinho.
-    minimo = round(max(_soma_do_item(build, slot, pesados, tags), melhor), 2)
+    minimo = round(max(_soma_do_item(na_peca, pesados), melhor), 2)
 
     consulta = {
         "query": {
@@ -261,7 +273,7 @@ def montar(build: Build, caminho: Path, slot: str, liga: str | None = None) -> B
 
     url = endereco(consulta)
     resultado = BuscaPesada(slot, url, categoria, dados_base["name"], pesados, len(mods), minimo, round(item_atual, 2),
-                            consulta=consulta, conjunto=conjunto, skill=skill, base_do_set1=base_do_set1)
+                            consulta=consulta, outros=outros, atributos=atributos, conjunto=conjunto, skill=skill, base_do_set1=base_do_set1)
 
     # Item recomendado: um raro tem até 3 prefixos e 3 sufixos. Pega os melhores de cada lado (um por família),
     # testa os seis juntos no motor e mede a build inteira e cada skill, antes e depois.
@@ -279,17 +291,14 @@ def montar(build: Build, caminho: Path, slot: str, liga: str | None = None) -> B
         teste = testar([texto_item])["testes"][0]
         if teste is not None:
             chaves = ("CombinedDPS", "TotalEHP", "Life", "FireResist", "ColdResist", "LightningResist", "ChaosResist")
-            # Busca "itens assim": exige metade dos mods recomendados e uma soma perto da do item recomendado.
-            # O site lista por preço (ignora a ordem por soma vinda no link): sem esse piso, os fracos viriam primeiro.
-            soma = sum(m.peso * m.valor for m in prefixos + sufixos)
+            # Busca "itens assim": só os mods recomendados, cada um com um mínimo, e o item precisa ter dois terços deles.
             assim = json.loads(json.dumps(consulta))
-            assim["query"]["stats"][0]["filters"] = assim["query"]["stats"][0]["filters"][:20]
-            assim["query"]["stats"][0]["value"] = {"min": round(max(minimo, soma * PISO), 2)}
-            assim["query"]["stats"].append({
-                "type": "count", "value": {"min": max(1, (len(prefixos) + len(sufixos)) // 2)},
+            assim["sort"] = {"price": "asc"}
+            assim["query"]["stats"] = [{
+                "type": "count", "value": {"min": max(1, round((len(prefixos) + len(sufixos)) * 2 / 3))},
                 "filters": [{"id": m.id_trade, "value": {"min": max(1, int(m.valor * PISO))}, "disabled": False}
                             for m in prefixos + sufixos], "disabled": False,
-            })
+            }]
             resultado.recomendado = ItemRecomendado(
                 prefixos, sufixos,
                 {k: round(r["base"].get(k, 0), 2) for k in chaves}, {k: round(teste.get(k, 0), 2) for k in chaves},
@@ -299,6 +308,17 @@ def montar(build: Build, caminho: Path, slot: str, liga: str | None = None) -> B
 
 
 MOEDAS_DO_TRADE = ("exalted", "chaos", "divine")
+
+
+def consulta_exata(consulta: dict, exigidos: dict[str, float], atributos: dict[str, int] | None = None) -> dict:
+    """A busca do slot só com os mods que o jogador marcou, todos obrigatórios, e, se ele quiser, só o que dá para equipar."""
+    c = json.loads(json.dumps(consulta))
+    c["query"]["stats"] = [{"type": "and", "filters": [
+        {"id": i, "value": {"min": v}, "disabled": False} for i, v in exigidos.items()], "disabled": False}]
+    for k, v in (atributos or {}).items():
+        c["query"]["filters"]["req_filters"]["filters"][k.lower()] = {"max": v}
+    c["sort"] = {"price": "asc"}
+    return c
 
 
 def link_com_preco(consulta: dict, maximo: float | None, moeda: str, liga: str | None = None) -> str:

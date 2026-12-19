@@ -253,6 +253,52 @@ def api_motor(build: str) -> dict:
 _buscas_medidas: dict[tuple, dict] = {}  # medir um slot leva alguns segundos; guarda até a build mudar
 
 
+def _medir_slot(caminho: Path, slot: str) -> dict:
+    """A busca do slot, medida uma vez e guardada até a build mudar. Devolve uma cópia."""
+    arvore.aplicar_marcas(caminho)
+    # os pontos marcados na árvore mudam a build, então entram na chave
+    chave = (str(caminho), caminho.stat().st_mtime, motor.marcas(caminho), slot)
+    if chave not in _buscas_medidas:
+        r = traducao.traduzir_resposta(_json(busca.montar(pob.ler_build(caminho), caminho, slot)))
+        for s in ((r.get("recomendado") or {}).get("skills") or []):
+            s["pt"] = traducao.gema(s["nome"])
+        if r.get("skill"):
+            r["skill"] = traducao.gema(r["skill"])
+        _buscas_medidas[chave] = r
+    return json.loads(json.dumps(_buscas_medidas[chave]))
+
+
+class ModExigido(BaseModel):
+    id: str
+    minimo: float
+
+
+class BuscaExata(BaseModel):
+    build: str
+    slot: str
+    mods: list[ModExigido]
+    so_equipavel: bool = True
+    preco: float | None = None
+    moeda: str = "exalted"
+
+
+@app.post("/api/motor/busca/exata")
+def api_busca_exata(pedido: BuscaExata) -> dict:
+    """Link do trade só com os mods que o jogador marcou, todos obrigatórios."""
+    if pedido.slot not in {s for s, *_ in diagnostico.SLOTS} and pedido.slot not in busca.SLOTS_DOS_SETS:
+        raise HTTPException(422, "Slot desconhecido")
+    try:
+        medida = _medir_slot(_arquivo_da_build(pedido.build), pedido.slot)
+    except MotorIndisponivel as e:
+        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+    conhecidos = {m["id_trade"] for m in medida["mods"] + medida["outros"]}
+    exigidos = {m.id: m.minimo for m in pedido.mods if m.id in conhecidos}
+    if not exigidos or not medida.get("consulta"):
+        raise HTTPException(422, "Marque pelo menos um mod deste slot")
+    c = busca.consulta_exata(medida["consulta"], exigidos, medida["atributos"] if pedido.so_equipavel else None)
+    return {"url": busca.link_com_preco(c, pedido.preco, pedido.moeda)}
+
+
 @app.get("/api/motor/busca")
 def api_busca(build: str, slot: str, preco: float | None = None, moeda: str = "exalted") -> dict:
     """Busca de upgrade com pesos medidos pelo motor do PoB2 (vale para armas também)."""
@@ -260,18 +306,8 @@ def api_busca(build: str, slot: str, preco: float | None = None, moeda: str = "e
         raise HTTPException(422, "Slot desconhecido")
     caminho = _arquivo_da_build(build)
     try:
-        arvore.aplicar_marcas(caminho)
-        # os pontos marcados na árvore mudam a build, então entram na chave
-        chave = (str(caminho), caminho.stat().st_mtime, motor.marcas(caminho), slot)
-        if chave not in _buscas_medidas:
-            r = traducao.traduzir_resposta(_json(busca.montar(pob.ler_build(caminho), caminho, slot)))
-            for s in ((r.get("recomendado") or {}).get("skills") or []):
-                s["pt"] = traducao.gema(s["nome"])
-            if r.get("skill"):
-                r["skill"] = traducao.gema(r["skill"])
-            _buscas_medidas[chave] = r
         # o link é refeito a cada pedido: o teto de preço muda sem precisar medir tudo de novo
-        saida = json.loads(json.dumps(_buscas_medidas[chave]))
+        saida = _medir_slot(caminho, slot)
         consulta = saida.pop("consulta", None)
         if consulta:
             saida["url"] = busca.link_com_preco(consulta, preco, moeda)

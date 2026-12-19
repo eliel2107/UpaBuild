@@ -95,3 +95,15 @@ def test_subir_gema_de_skill():
     assert all(not s["pode"] for s in bloqueadas)
     # medir não pode deixar a build alterada
     assert motor.valor_dos_itens(BUILD, [])["base"] == antes
+
+
+def test_busca_so_com_os_mods_marcados():
+    r = busca.montar(pob.ler_build(BUILD), BUILD, "Gloves")
+    assert r.outros and all(m.peso == 0 and m.menor <= m.valor for m in r.outros)
+    assert set(r.atributos) == {"Str", "Dex", "Int"}
+    escolhidos = {r.mods[0].id_trade: r.mods[0].menor, r.outros[0].id_trade: 5}
+    c = busca.consulta_exata(r.consulta, escolhidos, r.atributos)["query"]
+    assert [g["type"] for g in c["stats"]] == ["and"]
+    assert {f["id"]: f["value"]["min"] for f in c["stats"][0]["filters"]} == escolhidos
+    assert c["filters"]["req_filters"]["filters"]["int"] == {"max": r.atributos["Int"]}
+    assert r.consulta["query"]["stats"][0]["type"] == "weight"  # a busca guardada não muda
