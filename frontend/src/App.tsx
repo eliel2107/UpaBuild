@@ -139,6 +139,8 @@ export function App() {
     return () => { vivo = false; };
   }, [arquivo, salvoEm, nivelNoJogo]);
   useEffect(() => { setArvore(null); }, [arquivo]);
+  // build nova ou refeita (pelo PoB2 ou pela atualização automática): o seletor acompanha
+  useEffect(() => { buscar<BuildListada[]>("/api/builds").then(setBuilds).catch(() => {}); }, [arquivo, salvoEm]);
   // build salva de novo ou ponto marcado: as medições de item guardadas no navegador deixam de valer
   // (layout: limpa antes de as telas, remontadas pela key, pedirem de novo)
   useLayoutEffect(() => { buscasPedidas.clear(); }, [arquivo, salvoEm, marcas]);
@@ -182,7 +184,6 @@ export function App() {
   }, [escolha]);
 
   useEffect(() => {
-    buscar<BuildListada[]>("/api/builds").then(setBuilds).catch(() => {});
     const carregar = () => buscar<Economia>("/api/economia").then(setEconomia).catch(() => {});
     carregar();
     const t = setInterval(carregar, 300_000);
@@ -193,7 +194,7 @@ export function App() {
 
   const b = painel?.build ?? null;
   const livres = arvore?.disponivel ? arvore.pontos.livres : 0;
-  const daBuild = !!b && !!subiu && b.arquivo.replace(/\.xml$/i, "").toLowerCase() === subiu.nome.toLowerCase();
+  const daBuild = !!b && !!subiu && b.arquivo.replace(/( \(automática\))?\.xml$/i, "").toLowerCase() === subiu.nome.toLowerCase();
 
   return (
     <div className="app">
@@ -273,6 +274,104 @@ export function App() {
 
 const PAGINA_DO_PROJETO = "https://github.com/eliel2107/UpaBuild";
 
+interface Conta { ligada: boolean; personagem: string | null; minutos: number; ultimo: { quando: number; ok: boolean; texto: string } | null }
+interface DaConta { nome: string; classe: string; nivel: number; liga: string }
+
+async function enviar<T>(url: string, corpo?: unknown): Promise<T> {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo ?? {}) });
+  const d = await r.json();
+  if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Não deu certo.");
+  return d;
+}
+
+/** Opção de manter a build atualizada pela conta. Vem desligada e só liga depois do aviso. */
+function AtualizacaoAutomatica() {
+  const caixa = useRef<HTMLDialogElement>(null);
+  const [conta, setConta] = useState<Conta | null>(null);
+  const [aberta, setAberta] = useState(false);
+  const [aceito, setAceito] = useState(false);
+  const [lista, setLista] = useState<DaConta[] | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const ler = () => buscar<Conta>("/api/conta").then(setConta).catch(() => {});
+  useEffect(() => { ler(); }, []);
+  const ligada = conta?.ligada ?? false;
+  useEffect(() => {
+    if (!aberta) return;
+    ler();
+    const t = setInterval(ler, 3000);  // mostra o resultado da verificação que acabou de rodar
+    return () => clearInterval(t);
+  }, [aberta]);
+  useEffect(() => {
+    if (!aberta || !ligada) { setLista(null); return; }
+    let vivo = true;
+    fetch("/api/conta/personagens").then(async (r) => {
+      const d = await r.json();
+      if (!vivo) return;
+      if (r.ok) { setLista(d); setErro(null); } else setErro(d.detail);
+    }).catch(() => vivo && setErro("O servidor do painel não respondeu."));
+    return () => { vivo = false; };
+  }, [aberta, ligada]);
+  const fazer = async (url: string, corpo?: unknown) => {
+    setOcupado(true); setErro(null);
+    try { setConta(await enviar<Conta>(url, corpo)); } catch (e) { setErro(e instanceof Error ? e.message : "Não deu certo."); }
+    setOcupado(false);
+  };
+  const ultimo = conta?.ultimo;
+  return (
+    <>
+      <button className="sobre-botao" onClick={() => { setAberta(true); caixa.current?.showModal(); }}>
+        Atualização automática: {ligada ? <b className={ultimo && !ultimo.ok ? "sit-atencao" : "sit-ok"}>{ultimo && !ultimo.ok ? "com problema" : "ligada"}</b> : "desligada"}
+      </button>
+      <dialog ref={caixa} className="dialogo" aria-labelledby="titulo-auto" onClose={() => { setAberta(false); setAceito(false); }}>
+        <header>
+          <h2 id="titulo-auto">Atualização automática</h2>
+          <button className="fechar" aria-label="Fechar" onClick={() => caixa.current?.close()}>✕</button>
+        </header>
+        {!ligada ? (
+          <>
+            <p>O UpaBuild busca o seu personagem no site do Path of Exile a cada {conta?.minutos ?? 30} minutos e refaz a build sozinho, sem você importar de novo no PoB2.</p>
+            <ul className="avisos-legais" style={{ marginTop: 16 }}>
+              <li><b>Usa o login do Path of Building 2.</b> Você entra na sua conta só no PoB2 (Import/Export Build, Authorize). O UpaBuild usa esse login, que fica guardado neste computador, para ler os seus personagens.</li>
+              <li><b>A GGG não autorizou esse uso.</b> A permissão foi dada ao PoB2, não ao UpaBuild. A GGG pode bloquear o acesso ou agir sobre a conta. O risco é seu.</li>
+              <li><b>O login não sai daqui.</b> Só vai para o próprio site do Path of Exile. O autor do UpaBuild não recebe nada.</li>
+              <li><b>As suas builds do PoB2 não são tocadas.</b> A build automática fica num arquivo à parte. Quando ela muda, as passivas marcadas à mão na árvore são apagadas, porque os pontos novos já vêm do jogo.</li>
+            </ul>
+            <label className="aceite">
+              <input type="checkbox" checked={aceito} onChange={(e) => setAceito(e.target.checked)} />
+              <span>Li o aviso e quero ligar por minha conta e risco.</span>
+            </label>
+            <button className="botao solido" disabled={!aceito || ocupado} onClick={() => fazer("/api/conta/ligar", { aceito: true })}>Ligar</button>
+          </>
+        ) : (
+          <>
+            <label className="campo">
+              <span className="rotulo">Personagem a acompanhar</span>
+              <select value={conta?.personagem ?? ""} disabled={ocupado} onChange={(e) => fazer("/api/conta/acompanhar", { nome: e.target.value || null })}>
+                <option value="">O último visto no log do jogo</option>
+                {conta?.personagem && !lista?.some((p) => p.nome === conta.personagem) && <option value={conta.personagem}>{conta.personagem}</option>}
+                {lista?.map((p) => <option key={p.nome} value={p.nome}>{p.nome} · {classe(p.classe)} {p.nivel} · {p.liga || "sem liga"}</option>)}
+              </select>
+            </label>
+            <p className={"ultima-vez " + (!ultimo ? "" : ultimo.ok ? "sit-ok" : "sit-atencao")} role="status">
+              {!ultimo ? "Verificando pela primeira vez…" : `${ultimo.ok ? "✓" : "▲"} ${dataHora(new Date(ultimo.quando * 1000).toISOString())}: ${ultimo.texto}`}
+            </p>
+            <p className="regra">
+              Verifica ao abrir o programa e a cada {conta?.minutos} minutos, se você jogou nesse tempo. O jogo só manda os dados novos ao
+              site quando você sai para a tela de seleção de personagem.
+            </p>
+            <div className="rec-acoes">
+              <button className="botao solido" disabled={ocupado} onClick={() => fazer("/api/conta/atualizar")}>{ocupado ? "Um momento…" : "Atualizar agora"}</button>
+              <button className="botao contorno" disabled={ocupado} onClick={() => { setAceito(false); fazer("/api/conta/desligar"); }}>Desligar</button>
+            </div>
+          </>
+        )}
+        {erro && <p className="ultima-vez sit-erro" role="alert">✕ {erro}</p>}
+      </dialog>
+    </>
+  );
+}
+
 /** Avisos legais. Abre sozinho na primeira vez; depois, pelo botão no menu. */
 function Sobre() {
   const caixa = useRef<HTMLDialogElement>(null);
@@ -294,7 +393,8 @@ function Sobre() {
         <ul className="avisos-legais">
           <li><b>Projeto de fã.</b> Sem afiliação com a Grinding Gear Games nem aprovação dela.</li>
           <li><b>Por sua conta e risco.</b> O programa vem sem garantia. As recomendações são estimativas do Path of Building 2 e podem estar erradas: confira antes de gastar pontos ou moedas.</li>
-          <li><b>Só lê arquivos.</b> As builds do PoB2 e o Client.txt do jogo. Não lê a memória do jogo, não aperta teclas e não usa o login da sua conta.</li>
+          <li><b>Só lê arquivos.</b> As builds do PoB2 e o Client.txt do jogo. Não lê a memória do jogo, não aperta teclas.</li>
+          <li><b>Sua conta só se você quiser.</b> O UpaBuild não usa o login da sua conta, a menos que você ligue a atualização automática no menu, que vem desligada.</li>
           <li><b>Seus dados ficam com você.</b> Nada é enviado ao autor. Para cotações, imagens e traduções, o programa consulta poe.ninja e poe2db.tw com o nome da liga, dos itens e das gemas.</li>
         </ul>
         <p className="regra">
@@ -332,7 +432,7 @@ function Lado({ painel, builds, escolha, setEscolha, log, tela, irPara, livres }
         <label className="campo">
           <span className="rotulo">Build do PoB2</span>
           <select value={escolha} onChange={(e) => setEscolha(e.target.value)}>
-            <option value="">Automática (pelo personagem)</option>
+            <option value="">A do personagem do jogo</option>
             {builds.map((b) => (
               <option key={b.arquivo} value={b.arquivo}>
                 {b.arquivo.replace(/\.xml$/i, "")} · {classe(b.classe)} {b.nivel}
@@ -340,6 +440,7 @@ function Lado({ painel, builds, escolha, setEscolha, log, tela, irPara, livres }
             ))}
           </select>
         </label>
+        <AtualizacaoAutomatica />
         <Sobre />
         <span className={"estado" + (jogando ? " vivo" : "")}>
           {!log ? "Lendo o log…" : !log.encontrado ? "Client.txt não encontrado"

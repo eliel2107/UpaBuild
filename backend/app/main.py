@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import re
 import json
+from contextlib import asynccontextmanager
 from dataclasses import asdict, is_dataclass
 from datetime import datetime
 from pathlib import Path
@@ -14,10 +15,17 @@ from fastapi.staticfiles import StaticFiles
 
 from pydantic import BaseModel
 
-from . import arvore, busca, config, diagnostico, economia, icones, pob, registro, trade, traducao
+from . import arvore, busca, config, conta, diagnostico, economia, icones, pob, registro, trade, traducao
 from .motor import ItemInvalido, MotorIndisponivel, motor
 
-app = FastAPI(title="UpaBuild")
+
+@asynccontextmanager
+async def _vida(_app: FastAPI):
+    conta.iniciar()
+    yield
+
+
+app = FastAPI(title="UpaBuild", lifespan=_vida)
 
 _LOCAIS = ("127.0.0.1", "localhost", "[::1]")
 
@@ -97,7 +105,7 @@ def _escolher_build(arquivos: list[Path], personagem: dict | None) -> tuple[Path
     if personagem:
         nome = personagem["nome"].lower()
         for a in arquivos:
-            if a.stem.lower() == nome:
+            if pob.personagem_do_arquivo(a) == nome:
                 return a, "nome"
         classe = CLASSES_DO_LOG.get(personagem["classe"].lower())
         if classe:
@@ -306,7 +314,7 @@ def api_simular(pedido: Simulacao) -> dict:
 def _no_jogo(caminho: Path) -> int | None:
     """Nível do personagem no log, se a build aberta for a dele (mesmo nome do arquivo)."""
     p = registro.resumir().personagem
-    return p.nivel if p and p.nome.lower() == caminho.stem.lower() else None
+    return p.nivel if p and p.nome.lower() == pob.personagem_do_arquivo(caminho) else None
 
 
 def _arvore(build: str) -> dict:
@@ -315,6 +323,62 @@ def _arvore(build: str) -> dict:
         return arvore.montar(caminho, _no_jogo(caminho))
     except MotorIndisponivel as e:
         return {"disponivel": False, "motivo": str(e)}
+
+
+class LigarConta(BaseModel):
+    aceito: bool  # o jogador leu o aviso e concordou
+
+
+class Acompanhar(BaseModel):
+    nome: str | None = None
+
+
+def _estado_da_conta() -> dict:
+    e = conta.estado()
+    return {"ligada": e["ligada"], "personagem": e["personagem"], "ultimo": e["ultimo"], "minutos": conta.INTERVALO // 60}
+
+
+@app.get("/api/conta")
+def api_conta() -> dict:
+    """Situação da atualização automática. Não fala com o site."""
+    return _estado_da_conta()
+
+
+@app.post("/api/conta/ligar")
+def api_conta_ligar(pedido: LigarConta) -> dict:
+    if not pedido.aceito:
+        raise HTTPException(422, "É preciso concordar com o aviso para ligar.")
+    conta.ligar()
+    return _estado_da_conta()
+
+
+@app.post("/api/conta/desligar")
+def api_conta_desligar() -> dict:
+    conta.desligar()
+    return _estado_da_conta()
+
+
+@app.get("/api/conta/personagens")
+def api_conta_personagens() -> list[dict]:
+    try:
+        return conta.personagens()
+    except conta.ContaIndisponivel as e:
+        raise HTTPException(409, str(e)) from e
+
+
+@app.post("/api/conta/acompanhar")
+def api_conta_acompanhar(pedido: Acompanhar) -> dict:
+    conta.acompanhar(pedido.nome)
+    return _estado_da_conta()
+
+
+@app.post("/api/conta/atualizar")
+def api_conta_atualizar() -> dict:
+    try:
+        conta.atualizar()
+    except conta.ContaIndisponivel as e:
+        raise HTTPException(409, str(e)) from e
+    return _estado_da_conta()
 
 
 PAGINA_DO_POB = "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest"

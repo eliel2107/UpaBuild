@@ -19,8 +19,20 @@ progresso; compras ou trocas feitas a partir de uma recomendação; perda de dad
 
 Cumprir os Termos de Serviço da GGG e as regras do jogo é responsabilidade sua. O UpaBuild foi feito para só ler
 arquivos do seu computador (builds do Path of Building 2 e o `Client.txt`) e montar links; ele não lê a memória do
-jogo, não injeta código e não automatiza teclas ou cliques. Mesmo assim, a decisão de usar qualquer ferramenta de
+jogo, não injeta código e não automatiza teclas ou cliques. A exceção é a atualização automática, descrita abaixo, que
+você escolhe ligar ou não. Mesmo assim, a decisão de usar qualquer ferramenta de
 terceiros é sua.
+
+### Atualização automática pela conta
+
+O programa tem uma opção, **desligada de fábrica**, que mantém a build atualizada buscando o seu personagem no site do
+Path of Exile. Ao ligá-la, você entende e aceita que:
+
+- ela usa o login que você fez no Path of Building 2, guardado no seu computador. Essa permissão foi dada pela GGG ao
+  Path of Building 2, e **não ao UpaBuild**: a GGG não autorizou nem aprovou este uso;
+- a GGG pode bloquear o acesso ou tomar medidas sobre a conta, a qualquer momento, e esse risco é só seu;
+- você só deve ligá-la para a sua própria conta;
+- você pode desligá-la quando quiser. Sem ela, o resto do programa funciona normalmente.
 
 ## 3. Recomendações são estimativas
 

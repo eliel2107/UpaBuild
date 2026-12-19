@@ -57,12 +57,21 @@ class Build:
         return self.stats.get(nome, padrao)
 
 
+# Builds trazidas pela atualização automática: ficam fora da pasta do PoB2, para não mexer nas do jogador
+IMPORTADAS = config.ESTADO / "importadas"
+SUFIXO = " (automática)"
+
+
+def personagem_do_arquivo(caminho: Path) -> str:
+    """Nome do personagem a que o arquivo se refere, em minúsculas para comparar."""
+    return caminho.stem.removesuffix(SUFIXO).lower()
+
+
 def listar_builds(pasta: Path | None = None) -> list[Path]:
-    pasta = pasta or config.PASTA_BUILDS
-    if not pasta.is_dir():
-        return []
+    """Builds salvas no PoB2 e as importadas pelo painel, da mais recente para a mais antiga."""
+    pastas = [pasta] if pasta else [config.PASTA_BUILDS, IMPORTADAS]
     return sorted(
-        (p for p in pasta.glob("*.xml") if p.name.lower() not in config.ARQUIVOS_PROIBIDOS),
+        (p for d in pastas if d.is_dir() for p in d.glob("*.xml") if p.name.lower() not in config.ARQUIVOS_PROIBIDOS),
         key=lambda p: p.stat().st_mtime,
         reverse=True,
     )

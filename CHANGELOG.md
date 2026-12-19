@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.1.0 (19/12/2026)
+
+- Atualização automática: com a opção ligada, o UpaBuild busca o personagem no site a cada 30 minutos e refaz a build,
+  usando o login que você fez no Path of Building 2. Vem **desligada** e só liga depois de um aviso.
+- A build automática fica num arquivo à parte: as salvas no PoB2 não são alteradas.
+- Termos, privacidade e README explicam o uso do login e o risco.
+
 ## 1.0.2 (19/12/2026)
 
 - Ícone do UpaBuild ao lado do nome, no menu.

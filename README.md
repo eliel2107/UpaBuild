@@ -66,7 +66,7 @@ Dê dois cliques no arquivo. Se o Windows mostrar a tela azul "O Windows protege
 
 <img alt="Passo 3: salve a sua build no Path of Building 2" src="docs/passo-3.svg" width="100%" />
 
-O UpaBuild não entra na sua conta: quem traz o personagem é o [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest). Instale e abra o PoB2,
+Você entra na sua conta só no [Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest). Instale e abra o PoB2,
 vá em **Import/Export Build**, clique em **Authorize** (só na primeira vez), escolha o personagem, clique em
 **Import** e salve com **Ctrl+S**.
 
@@ -90,8 +90,16 @@ está aberto.
 
 ### Depois de jogar
 
-Para o painel acompanhar o seu personagem, repita só o passo 3: no jogo, saia para a tela de seleção de
-personagem; no PoB2, clique em **Import** de novo e salve. O UpaBuild percebe a mudança sozinho.
+Há dois jeitos de o painel acompanhar o seu personagem. Nos dois, saia antes para a tela de seleção de personagem: é
+quando o jogo manda os dados novos ao site.
+
+- **À mão**: no PoB2, clique em **Import** de novo e salve. O UpaBuild percebe a mudança sozinho.
+- **Sozinho**: no menu do UpaBuild, clique em **Atualização automática**, leia o aviso e ligue. Ele verifica o
+  personagem ao abrir e a cada 30 minutos em que você jogou, sem mexer nas suas builds do PoB2.
+
+> **Antes de ligar a atualização automática.** Ela vem desligada porque usa o login que você fez no PoB2, e a GGG deu
+> essa permissão ao PoB2, não ao UpaBuild. O login não sai do seu computador, a não ser para o próprio site do Path of
+> Exile, mas o risco para a conta é seu. Veja os [termos](TERMOS.md) e a [privacidade](PRIVACIDADE.md).
 
 ## Se algo não for encontrado
 
@@ -116,12 +124,15 @@ As barras são duplas mesmo. Troque `liga` quando começar uma liga nova: ela va
 | A tela Sessão está vazia | Confira o caminho do `client_txt` acima |
 | Os números não batem com o jogo | Importe o personagem de novo no PoB2 e salve. O jogo só manda o equipamento novo ao site depois que você sai para a seleção de personagem |
 | Itens ou gemas sem imagem | As imagens vêm da internet. As de itens ficam guardadas depois da primeira vez |
+| "O acesso à conta venceu e o PoB2 está aberto" | Feche o PoB2 e clique em **Atualizar agora** |
+| "O login do PoB2 venceu" | No PoB2, vá em Import/Export Build e clique em **Authorize** de novo |
 | Pontos livres errados na árvore | A conta é uma estimativa: acerte com os botões − e + |
 
 ## Perguntas comuns
 
-**Posso ser banido por usar?** O UpaBuild só lê arquivos e monta links; não toca no jogo. Mesmo assim, a GGG não
-garante nada sobre ferramentas de terceiros, e o uso é por sua conta. Veja os [termos](TERMOS.md).
+**Posso ser banido por usar?** De fábrica, o UpaBuild só lê arquivos e monta links; não toca no jogo nem na conta.
+Mesmo assim, a GGG não garante nada sobre ferramentas de terceiros, e o uso é por sua conta. A atualização automática,
+se você ligar, é um uso que a GGG não autorizou. Veja os [termos](TERMOS.md).
 
 **De onde vêm as recomendações?** De cálculo, não de opinião: o motor do PoB2 testa cada mod, gema ou passiva na
 sua build e mede o dano e a vida efetiva antes e depois.
@@ -142,7 +153,7 @@ Feiticeira e Druida.
 
 - Não lê a memória do jogo, não injeta nada e não aperta teclas. Só lê arquivos (builds e `Client.txt`).
 - Não consulta o trade: monta o link da busca e abre no seu navegador.
-- Não usa o login da sua conta: nunca abre o `Settings.xml` do PoB2, onde ele fica guardado.
+- Não usa o login da sua conta, a menos que você ligue a atualização automática, que vem desligada.
 - O servidor do painel só responde no seu próprio computador.
 - Pesa pouco durante o jogo: quando a janela do painel não está em foco, as animações param e ele quase não usa
   processador. O motor do PoB2 sai da memória depois de 3 minutos sem uso e volta sozinho (uns 4 segundos) quando precisa.

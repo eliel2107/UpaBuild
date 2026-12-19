@@ -692,3 +692,9 @@ button.medida.aberta .ver-pecas { color: var(--cor-medida); }
 .marca b { display: flex; align-items: center; }
 .marca b img { margin-right: 10px; flex: none; }
 .marca b img { margin-right: 12px; }
+
+/* Atualização automática pela conta */
+.sobre-botao b { font-weight: 600; }
+.aceite { display: flex; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 12px; cursor: pointer; }
+.aceite input { width: 20px; height: 20px; flex: none; accent-color: var(--brasa); }
+.ultima-vez { margin: var(--e-md) 0; padding: 10px 12px; background: var(--superficie-2); font-size: 14px; }

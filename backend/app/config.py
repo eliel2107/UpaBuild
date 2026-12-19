@@ -83,7 +83,8 @@ PASTA_BUILDS = Path(_valor("POE2CC_BUILDS", "builds") or _achar_builds())
 CLIENT_TXT = Path(_valor("POE2CC_CLIENT_TXT", "client_txt") or _achar_log())
 LIGA = _valor("POE2CC_LIGA", "liga") or "Conquerors of Wraeclast"
 
-# O painel nunca abre este arquivo do PoB2: ele guarda o login da conta do jogador.
+# O leitor de builds nunca abre este arquivo do PoB2: ele guarda o login da conta. Só `conta.py` o usa, com a
+# atualização automática ligada pelo jogador.
 ARQUIVOS_PROIBIDOS = {"settings.xml"}
 
 CAP_RESISTENCIA = 75

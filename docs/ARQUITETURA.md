@@ -42,6 +42,7 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `arvore.py` | Árvore de passivas: pontos livres, sugestões e marcas do jogador |
 | `registro.py` | Lê o `Client.txt` aos poucos (nível, áreas, mortes); ignora o chat |
 | `economia.py` | Cotações do poe.ninja, com cache |
+| `conta.py` | Atualização automática pela conta, opcional e desligada de fábrica |
 | `traducao.py` | Textos em português de mods, gemas e itens |
 | `icones.py` | Imagens dos itens, baixadas uma vez e guardadas |
 | `main.py` | A API e a entrega da tela |
@@ -59,12 +60,22 @@ PoB2 que recalcule e comparar dano por segundo e vida efetiva com a build de hoj
 ## Onde os dados ficam
 
 O que o programa grava vai para `config.ESTADO`: `%LOCALAPPDATA%\UpaBuild` no programa instalado, `meus-dados` na
-versão portátil e `estado/` ao rodar pelo código-fonte. O programa nunca escreve na pasta do PoB2 nem na do jogo.
+versão portátil e `estado/` ao rodar pelo código-fonte. As builds do jogador
+no PoB2 nunca são alteradas. A única escrita fora dessa pasta é a renovação do login, descrita abaixo.
+
+## Atualização automática
+
+`conta.py` vem desligado. Ligado, uma thread verifica o personagem ao abrir o programa e a cada 30 minutos, se o log do
+jogo mudou. A build só é refeita se itens, skills, joias, passivas, classe ou nível mudaram, e vai para
+`importadas/<Personagem> (automática).xml` na pasta de dados. O acesso vencido é renovado e gravado no `Settings.xml` do
+PoB2, por arquivo temporário e nunca com o PoB2 aberto, porque a renovação invalida o login anterior. Os testes usam um
+site de mentira: nunca ponha login ou personagem de verdade neles.
 
 ## Regras que não mudam
 
 - Só ler arquivos (builds e `Client.txt`). Sem memória do jogo, sem injeção, sem automação de teclas ou cliques.
-- Nunca abrir o `Settings.xml` do PoB2, que guarda o login da conta.
+- O `Settings.xml` do PoB2, que guarda o login da conta, só é aberto por `conta.py`, e só com a atualização automática
+  ligada pelo jogador. Login nunca aparece em tela, registro, erro ou arquivo do programa.
 - Não consultar o trade: só montar o link.
 - O servidor só responde ao próprio computador.
 - Todo recurso que leia um arquivo novo ou mande dado para fora precisa entrar em `PRIVACIDADE.md`.

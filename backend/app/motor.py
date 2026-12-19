@@ -419,6 +419,33 @@ function cc_suportes(gi)
   return cc_json.encode({ dano = base, suportes = topo, testados = testados, melhoram = #lista })
 end
 
+-- ---- Importar personagem da conta (mesmas funções da aba Import/Export do PoB2) ----
+function cc_importar(json, xmlExistente, nome)
+  if xmlExistente then
+    loadBuildFromXML(xmlExistente, nome)
+  else
+    newBuild()
+  end
+  local dados = cc_json.decode(json)
+  build.importTab:ImportItemsAndSkills(dados)
+  build.importTab:ImportPassiveTreeAndJewels(dados)
+  cc_recalcular()
+  if not xmlExistente then
+    -- build nova: a skill principal passa a ser a de maior dano
+    local melhor, maior = build.mainSocketGroup or 1, -1
+    for gi, grupo in ipairs(build.skillsTab.socketGroupList) do
+      if grupo.enabled ~= false then
+        build.mainSocketGroup = gi
+        local d = cc_recalcular().CombinedDPS or 0
+        if d > maior then melhor, maior = gi, d end
+      end
+    end
+    build.mainSocketGroup = melhor
+    cc_recalcular()
+  end
+  return build:SaveDB(nome)
+end
+
 -- Aloca na build carregada os nós que o jogador marcou no painel (com o caminho até eles).
 function cc_alocar(ids)
   local spec = build.spec
@@ -661,6 +688,17 @@ class Motor:
         def tarefa():
             self._garantir_build(caminho)
             return json.loads(self._lua.globals().cc_skills())
+        return self._executar(tarefa, espera=300)
+
+    def importar_personagem(self, dados: dict, xml_existente: str | None, nome: str) -> str:
+        """Monta (ou atualiza) a build a partir do personagem da conta e devolve o XML do PoB2."""
+        def tarefa():
+            self._carregada = None
+            xml = self._lua.globals().cc_importar(json.dumps(dados), xml_existente, nome)
+            self._carregada = None
+            if not xml:
+                raise MotorIndisponivel("o PoB2 não conseguiu montar a build")
+            return str(xml)
         return self._executar(tarefa, espera=300)
 
     def proximos_pontos(self, caminho: Path, alcance: int = 5) -> list[dict]:
