@@ -279,7 +279,7 @@ class BuscaExata(BaseModel):
     mods: list[ModExigido]
     so_equipavel: bool = True
     preco: float | None = None
-    moeda: str = "exalted"
+    moeda: str = "qualquer"
 
 
 @app.post("/api/motor/busca/exata")
@@ -300,7 +300,7 @@ def api_busca_exata(pedido: BuscaExata) -> dict:
 
 
 @app.get("/api/motor/busca")
-def api_busca(build: str, slot: str, preco: float | None = None, moeda: str = "exalted") -> dict:
+def api_busca(build: str, slot: str, preco: float | None = None, moeda: str = "qualquer") -> dict:
     """Busca de upgrade com pesos medidos pelo motor do PoB2 (vale para armas também)."""
     if slot not in {s for s, *_ in diagnostico.SLOTS} and slot not in busca.SLOTS_DOS_SETS:
         raise HTTPException(422, "Slot desconhecido")
@@ -316,7 +316,6 @@ def api_busca(build: str, slot: str, preco: float | None = None, moeda: str = "e
             consulta = rec.pop("consulta", None)
             if consulta:
                 rec["url"] = busca.link_com_preco(consulta, preco, moeda)
-        saida["orcamento"] = {"preco": preco, "moeda": moeda} if preco and moeda in busca.MOEDAS_DO_TRADE else None
         return saida
     except MotorIndisponivel as e:
         raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e

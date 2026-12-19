@@ -168,3 +168,17 @@ def test_mod_que_so_sai_nos_tiers_altos_e_media_dos_mods_de_dano():
     texto, valor = busca._linha_de_teste(raio)
     de, ate = [float(n) for n in mods.numeros(texto)]
     assert valor == (de + ate) / 2
+
+
+def test_moeda_e_teto_de_preco_no_link():
+    from app import busca
+
+    def preco(*escolha):
+        link = busca.link_com_preco({"query": {"filters": {}}}, *escolha)
+        filtros = json.loads(parse_qs(urlparse(link).query)["q"][0])["query"]["filters"]
+        return filtros.get("trade_filters", {}).get("filters", {}).get("price")
+
+    assert preco(None, "chaos") == {"option": "chaos"}
+    assert preco(5, "divine") == {"max": 5, "option": "divine"}
+    assert preco(100, "qualquer") == {"max": 100}
+    assert preco(None, "qualquer") is None and preco(None, "inventada") is None

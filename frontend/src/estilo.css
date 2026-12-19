@@ -644,14 +644,13 @@ button.medida.aberta .ver-pecas { color: var(--cor-medida); }
 
 /* Orçamento por peça */
 .orcamento { display: grid; gap: 8px; }
-.orcamento label { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.orcamento-linha { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .orcamento-campos { display: flex; gap: 6px; }
 .orcamento input, .orcamento select {
   min-height: 44px; padding: 0 12px; background: rgba(5, 7, 10, 0.6); color: var(--texto); border: 1px solid var(--linha);
   border-radius: var(--raio-campo); font: 500 16px/1 var(--f-mono);
 }
-.orcamento input { width: 110px; text-align: right; }
-.regra.teto { margin-top: 12px; color: var(--atencao); }
+.orcamento input { width: 100px; text-align: right; }
 
 /* Orçamento na tela Agora, dentro do bloco do slot mais fraco */
 .orcamento-agora { margin-top: var(--e-md); padding-top: var(--e-md); border-top: 1px solid var(--linha); }

@@ -48,7 +48,8 @@ Não precisa baixar o código nem montar nada: os dois arquivos já vêm prontos
 * **Equipamento**: o boneco com as suas peças e uma tabela ordenada pelo ganho na troca. Para cada slot, e para os
   sets de armas II e III, o item recomendado: três prefixos e três sufixos, com o dano e a vida de antes e depois.
 * **Busca pronta no trade oficial**: marque os mods que o item precisa ter e o mínimo de cada um; a busca abre no seu
-  navegador já preenchida, só com o que você consegue equipar e, se quiser, com teto de preço em Exalted, Chaos ou Divine.
+  navegador já preenchida, só com o que você consegue equipar e, se quiser, na moeda e até o preço que você
+  escolher.
 * **Personagem**: resistências, atributos, skills com os suportes equipados e os suportes que mais aumentam o dano.
   Clicar numa medida mostra de quais peças ela vem.
 * **Sessão**: áreas, mortes e níveis lidos do log do jogo, e a cotação das moedas.

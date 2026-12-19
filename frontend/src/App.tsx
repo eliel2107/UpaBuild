@@ -737,11 +737,16 @@ function LinkTrade({ href, className, children }: { href: string; className?: st
   return <a className={className} href={href} target="_blank" rel="noopener noreferrer" onClick={abrir}>{children}</a>;
 }
 
-/** Orçamento por peça, guardado no navegador. As buscas do trade passam a ter esse teto de preço. */
-interface Orcamento { preco: number; moeda: "exalted" | "chaos" | "divine" }
-const MOEDA_NOME: Record<Orcamento["moeda"], string> = { exalted: "Exalted", chaos: "Chaos", divine: "Divine" };
+/** Moeda e teto de preço por peça, guardados no navegador; valem para todas as buscas do trade.
+ *  No site, escolher a moeda mostra só os anúncios nela; com "qualquer", o teto vale em Exalted, convertido. */
+type Moeda = "qualquer" | "exalted" | "chaos" | "divine";
+interface Orcamento { preco: number; moeda: Moeda }  // preco 0 = sem teto
+const MOEDA_NOME: Record<Moeda, string> = { qualquer: "Qualquer moeda", exalted: "Exalted", chaos: "Chaos", divine: "Divine" };
 const lerOrcamento = (): Orcamento | null => {
-  try { const o = JSON.parse(localStorage.getItem("orcamento") ?? "null"); return o && o.preco > 0 ? o : null; } catch { return null; }
+  try {
+    const o = JSON.parse(localStorage.getItem("orcamento") ?? "null");
+    return o && o.moeda in MOEDA_NOME && (o.preco > 0 || o.moeda !== "qualquer") ? o : null;
+  } catch { return null; }
 };
 function useOrcamento(): [Orcamento | null, (o: Orcamento | null) => void] {
   const [o, setO] = useState<Orcamento | null>(lerOrcamento);
@@ -756,36 +761,45 @@ function useOrcamento(): [Orcamento | null, (o: Orcamento | null) => void] {
   };
   return [o, gravar];
 }
-const comOrcamento = (o: Orcamento | null) => (o ? `&preco=${o.preco}&moeda=${o.moeda}` : "");
+const comOrcamento = (o: Orcamento | null) => (o ? `&moeda=${o.moeda}${o.preco > 0 ? `&preco=${o.preco}` : ""}` : "");
+
+/** Os campos de teto e moeda. Aparecem em mais de um lugar e mudam juntos. */
+function CamposDePreco() {
+  const [o, gravar] = useOrcamento();
+  const [texto, setTexto] = useState(o?.preco ? String(o.preco) : "");
+  const valor = (t: string) => Math.max(0, Number(t.replace(",", ".")) || 0);
+  useEffect(() => { if (valor(texto) !== (o?.preco ?? 0)) setTexto(o?.preco ? String(o.preco) : ""); }, [o?.preco]);
+  const moeda = o?.moeda ?? "qualquer";
+  const aplicar = (preco: number, m: Moeda) => gravar(preco > 0 || m !== "qualquer" ? { preco, moeda: m } : null);
+  return (
+    <span className="orcamento-campos">
+      <input inputMode="decimal" placeholder="máximo" value={texto} aria-label="Preço máximo por peça"
+        onChange={(e) => { setTexto(e.target.value); aplicar(valor(e.target.value), moeda); }} />
+      <select value={moeda} aria-label="Moeda" onChange={(e) => aplicar(valor(texto), e.target.value as Moeda)}>
+        {(Object.keys(MOEDA_NOME) as Moeda[]).map((m) => <option key={m} value={m}>{MOEDA_NOME[m]}</option>)}
+      </select>
+    </span>
+  );
+}
+
+/** O que a escolha de moeda e teto faz na busca, em uma frase. */
+const frasePreco = (o: Orcamento | null) =>
+  !o ? "Anúncios em qualquer moeda e de qualquer preço."
+    : o.moeda === "qualquer" ? `Anúncios em qualquer moeda, até o equivalente a ${num(o.preco)} Exalted.`
+    : o.preco > 0 ? `Só anúncios em ${MOEDA_NOME[o.moeda]}, até ${num(o.preco)}. O que está em outra moeda não aparece.`
+    : `Só anúncios em ${MOEDA_NOME[o.moeda]}, de qualquer preço.`;
 
 function CampoDeOrcamento({ economia }: { economia: Economia | null }) {
-  const [o, gravar] = useOrcamento();
-  const [texto, setTexto] = useState(o ? String(o.preco) : "");
-  const [moeda, setMoeda] = useState<Orcamento["moeda"]>(o?.moeda ?? "exalted");
-  const aplicar = (t: string, m: Orcamento["moeda"]) => {
-    const n = Number(t.replace(",", "."));
-    gravar(n > 0 ? { preco: n, moeda: m } : null);
-  };
-  const emExalted = (m: Orcamento["moeda"]) => (m === "exalted" ? 1 : economia?.moedas.find((x) => x.id === m)?.em_exalted ?? null);
+  const [o] = useOrcamento();
+  const emExalted = (m: Moeda) => (m === "exalted" || m === "qualquer" ? 1 : economia?.moedas.find((x) => x.id === m)?.em_exalted ?? null);
   const taxa = o ? emExalted(o.moeda) : null;
   const divine = emExalted("divine");
   return (
     <div className="orcamento">
-      <label>
-        <span className="rotulo">Orçamento por peça</span>
-        <span className="orcamento-campos">
-          <input inputMode="decimal" placeholder="sem teto" value={texto} aria-label="Quanto você pode pagar por peça"
-            onChange={(e) => { setTexto(e.target.value); aplicar(e.target.value, moeda); }} />
-          <select value={moeda} aria-label="Moeda" onChange={(e) => { const m = e.target.value as Orcamento["moeda"]; setMoeda(m); aplicar(texto, m); }}>
-            <option value="exalted">Exalted</option><option value="chaos">Chaos</option><option value="divine">Divine</option>
-          </select>
-        </span>
-      </label>
+      <div className="orcamento-linha"><span className="rotulo">Orçamento por peça</span><CamposDePreco /></div>
       <p className="regra">
-        {!o ? "Diga quanto você pode gastar por peça: as buscas do trade passam a mostrar só itens até esse preço."
-          : taxa && divine
-          ? `As buscas ficam limitadas a ${num(o.preco)} ${MOEDA_NOME[o.moeda]} (≈ ${num(o.preco * taxa)} Exalted, ${(o.preco * taxa / divine).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} Divine pelo poe.ninja).`
-          : `As buscas ficam limitadas a ${num(o.preco)} ${MOEDA_NOME[o.moeda]}.`}
+        {frasePreco(o)}
+        {o && o.preco > 0 && taxa && divine ? ` São ≈ ${num(o.preco * taxa)} Exalted ou ${(o.preco * taxa / divine).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} Divine pelo poe.ninja.` : ""}
       </p>
     </div>
   );
@@ -896,7 +910,7 @@ function MontarBusca({ build, slot, busca }: { build: string; slot: string; busc
   const lista = [...busca.mods, ...(busca.outros ?? [])];
   const n = lista.filter((m) => m.id_trade in marcados).length;
   const pedido = JSON.stringify({
-    build, slot, so_equipavel: soEquipavel, ...(orcamento ?? {}),
+    build, slot, so_equipavel: soEquipavel, moeda: orcamento?.moeda ?? "qualquer", preco: orcamento?.preco || null,
     mods: lista.filter((m) => m.id_trade in marcados)
       .map((m) => ({ id: m.id_trade, minimo: Number(marcados[m.id_trade].replace(",", ".")) || m.menor })),
   });
@@ -952,6 +966,8 @@ function MontarBusca({ build, slot, busca }: { build: string; slot: string; busc
     <fieldset className="montar-busca">
       <legend className="rotulo">Monte a sua busca</legend>
       <p className="regra">Os mods recomendados para a sua build. Marque os que o item precisa ter: o trade abre com o campo "Stat Filters" preenchido só com eles, do mais barato ao mais caro.</p>
+      <div className="orcamento"><div className="orcamento-linha"><span className="rotulo">Pagar com</span><CamposDePreco /></div>
+        <p className="regra">{frasePreco(orcamento)}</p></div>
       {n > 0 && url
         ? <LinkTrade className="botao solido" href={url}>Buscar com {n === 1 ? "este mod" : `estes ${n} mods`} <span aria-hidden="true">↗</span></LinkTrade>
         : <button type="button" className="botao solido" disabled>{n === 0 ? "Marque pelo menos um mod" : "Montando a busca…"}</button>}
@@ -1029,7 +1045,6 @@ function ItemRecomendado({ build, slot, rotulo }: { build: string; slot: string;
           </ul>
         </>
       )}
-      {orcamento && <p className="regra teto">Buscas limitadas a {num(orcamento.preco)} {MOEDA_NOME[orcamento.moeda]} por peça.</p>}
       <div className="rec-acoes">
         {r.url && <LinkTrade className="botao contorno" href={r.url}>Buscar itens assim <span aria-hidden="true">↗</span></LinkTrade>}
         {busca.url && <LinkTrade className="botao contorno" href={busca.url}>Busca ampla por ganho <span aria-hidden="true">↗</span></LinkTrade>}

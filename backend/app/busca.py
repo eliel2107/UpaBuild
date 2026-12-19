@@ -321,10 +321,14 @@ def consulta_exata(consulta: dict, exigidos: dict[str, float], atributos: dict[s
     return c
 
 
-def link_com_preco(consulta: dict, maximo: float | None, moeda: str, liga: str | None = None) -> str:
-    """Link do trade para a consulta, com teto de preço quando o jogador informa um orçamento."""
+def link_com_preco(consulta: dict, maximo: float | None, moeda: str = "qualquer", liga: str | None = None) -> str:
+    """Link do trade para a consulta, com a moeda e o teto de preço que o jogador escolheu.
+
+    No site, escolher a moeda mostra só os anúncios nela; teto sem moeda vale para todas, convertido em Exalted.
+    """
     c = json.loads(json.dumps(consulta))
-    if maximo and maximo > 0 and moeda in MOEDAS_DO_TRADE:
-        c["query"]["filters"]["trade_filters"] = {"disabled": False, "filters": {"price": {"max": maximo, "option": moeda}}}
+    preco = ({"max": maximo} if maximo and maximo > 0 else {}) | ({"option": moeda} if moeda in MOEDAS_DO_TRADE else {})
+    if preco:
+        c["query"]["filters"]["trade_filters"] = {"disabled": False, "filters": {"price": preco}}
     return (f"https://www.pathofexile.com/trade2/search/poe2/{quote(liga or config.LIGA)}"
             f"?q={quote(json.dumps(c, separators=(',', ':')))}")

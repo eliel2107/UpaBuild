@@ -3,6 +3,8 @@
 ## 1.3.1 (19/12/2026)
 
 - "Monte a sua busca" mostra só os mods recomendados para a build; os outros abrem e recolhem num botão.
+- Escolha da moeda na busca: qualquer uma, ou só anúncios em Exalted, Chaos ou Divine, com ou sem teto de preço.
+  Antes o teto escondia, sem avisar, o que estava anunciado em outra moeda.
 
 ## 1.3.0 (19/12/2026)
 
