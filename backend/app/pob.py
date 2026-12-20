@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import config
+from .idioma import t
 
 # Linhas de cabeçalho do texto do item que não são mods.
 _CABECALHOS = (
@@ -144,11 +145,11 @@ def _inteiro(texto: str) -> int | None:
 
 def ler_build(caminho: Path) -> Build:
     if caminho.name.lower() in config.ARQUIVOS_PROIBIDOS:
-        raise PermissionError("Este arquivo do PoB2 guarda tokens e não é lido pelo painel.")
+        raise PermissionError(t("Este arquivo do PoB2 guarda tokens e não é lido pelo painel."))
     raiz = ET.parse(caminho).getroot()
     build = raiz.find("Build")
     if build is None:
-        raise ValueError(f"{caminho.name} não é uma build do Path of Building 2")
+        raise ValueError(t("{0} não é uma build do Path of Building 2", caminho.name))
 
     stats: dict[str, float] = {}
     for ps in build.findall("PlayerStat"):

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from . import arvore, config, pob
 from .motor import motor
+from .idioma import t
 
 ESTADO = config.ESTADO / "campanha.json"
 
@@ -107,7 +108,7 @@ def aplicar(xml: str, personagem: str) -> str:
 def salvar(caminho: Path, marcas: dict) -> None:
     """Guarda a marcação e refaz a build importada com ela. Arquivo do próprio PoB2 nunca é alterado."""
     if caminho.parent != pob.IMPORTADAS:
-        raise ValueError("Esta build é um arquivo do PoB2, que o UpaBuild não altera.")
+        raise ValueError(t("Esta build é um arquivo do PoB2, que o UpaBuild não altera."))
     marcas = _validas(marcas)
     nome = pob.personagem_do_arquivo(caminho)
     antes = caminho.stat().st_mtime

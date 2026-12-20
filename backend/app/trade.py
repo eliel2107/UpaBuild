@@ -14,6 +14,7 @@ from . import config
 from .diagnostico import ELEMENTOS, SlotAvaliado
 from .mods import base
 from .pob import Build
+from .idioma import t
 
 MODELO_VIDA = "+# to maximum Life"
 MODELO_RES = {
@@ -52,7 +53,7 @@ def montar_busca(build: Build, slot: SlotAvaliado, liga: str | None = None) -> B
     liga = liga or config.LIGA
     if slot.categoria_trade is None:
         return Busca(None, [], build.nivel,
-                     "Arma: a busca por dano depende do motor do PoB2 e entra na fase 2.")
+                     t("Arma: a busca por dano depende do motor do PoB2 e entra na fase 2."))
     bd = base()
     filtros: list[FiltroBusca] = []
 
@@ -71,8 +72,8 @@ def montar_busca(build: Build, slot: SlotAvaliado, liga: str | None = None) -> B
             continue
         minimo = min(int(falta), _minimo_do_tier(familia, build.nivel))
         filtros.append(FiltroBusca(
-            f"Resistência a {nome.lower()}", max(1, minimo), f"explicit.stat_{hash_}",
-            f"faltam {falta:.0f} pontos para {config.CAP_RESISTENCIA}%",
+            t("Resistência a {0}", nome.lower()), max(1, minimo), f"explicit.stat_{hash_}",
+            t("faltam {0} pontos para {1}%", f'{falta:.0f}', config.CAP_RESISTENCIA),
         ))
 
     familia_vida = bd.familia_por_modelo(MODELO_VIDA, slot.tags)
@@ -80,8 +81,8 @@ def montar_busca(build: Build, slot: SlotAvaliado, liga: str | None = None) -> B
         hash_ = bd.familias[familia_vida][0].hash_trade
         if hash_:
             filtros.append(FiltroBusca(
-                "Vida máxima", _minimo_do_tier(familia_vida, build.nivel), f"explicit.stat_{hash_}",
-                "vida é o mod base de defesa em todo slot que aceita",
+                t("Vida máxima"), _minimo_do_tier(familia_vida, build.nivel), f"explicit.stat_{hash_}",
+                t("vida é o mod base de defesa em todo slot que aceita"),
             ))
 
     consulta = {

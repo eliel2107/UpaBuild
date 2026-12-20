@@ -18,6 +18,7 @@ from .diagnostico import SLOTS
 from .mods import Mod, base, numeros
 from .motor import motor
 from .pob import Build
+from .idioma import t
 
 # Limite do site: complexidade 200 por busca (54 do grupo de pesos, 4 de categoria e
 # raridade, 3 do nível; cada mod custa 4). 30 mods ficam em 181.
@@ -185,10 +186,10 @@ def montar(build: Build, caminho: Path, slot: str, liga: str | None = None) -> B
         dados_base = _base_para_o_slot(build, "Weapon 1")
         base_do_set1 = dados_base is not None
     if dados_base is None:
-        return BuscaPesada(slot, observacao="Equipe algo neste slot no PoB2 para eu saber que tipo de item buscar.")
+        return BuscaPesada(slot, observacao=t("Equipe algo neste slot no PoB2 para eu saber que tipo de item buscar."))
     categoria = categoria_do_item(slot, dados_base)
     if categoria is None:
-        return BuscaPesada(slot, observacao=f"Ainda não sei buscar itens do tipo {dados_base['type']}.")
+        return BuscaPesada(slot, observacao=t("Ainda não sei buscar itens do tipo {0}.", dados_base['type']))
 
     tags = set(dados_base["tags"])
     bd = base()
@@ -215,7 +216,7 @@ def montar(build: Build, caminho: Path, slot: str, liga: str | None = None) -> B
     else:
         escolhida = motor.skill_do_set(caminho, conjunto, slot, cabecalho)
         if escolhida is None:
-            return BuscaPesada(slot, observacao=f"O PoB2 não reconheceu a base {dados_base['name']}.")
+            return BuscaPesada(slot, observacao=t("O PoB2 não reconheceu a base {0}.", dados_base['name']))
         grupo, skill = escolhida
 
         def testar(textos: list[str]) -> dict:
@@ -223,7 +224,7 @@ def montar(build: Build, caminho: Path, slot: str, liga: str | None = None) -> B
     r = testar([cabecalho] + [cabecalho + texto for texto, _ in linhas])
     vazio = r["testes"][0]
     if vazio is None:
-        return BuscaPesada(slot, observacao=f"O PoB2 não reconheceu a base {dados_base['name']}.")
+        return BuscaPesada(slot, observacao=t("O PoB2 não reconheceu a base {0}.", dados_base['name']))
 
     # Tudo é medido contra a base sem mods: assim o ganho é o do mod, não o do item atual saindo.
     pesados: list[ModPesado] = []
@@ -247,7 +248,7 @@ def montar(build: Build, caminho: Path, slot: str, liga: str | None = None) -> B
     pesados, outros = pesados[:MAX_MODS], pesados[MAX_MODS:] + outros
     if not pesados:
         return BuscaPesada(slot, categoria=categoria, base_testada=dados_base["name"], testados=len(mods),
-                           observacao="Nenhum mod deste slot melhorou dano ou vida efetiva no cálculo do PoB2.")
+                           observacao=t("Nenhum mod deste slot melhorou dano ou vida efetiva no cálculo do PoB2."))
 
     dano_atual, defesa_atual = _nota(r["base"], vazio)
     item_atual = max(0.0, dano_atual + defesa_atual)

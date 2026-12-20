@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import avulsos, busca, colar, config, economia, mods, pob, traducao
 from .motor import motor
+from .idioma import t
 
 COMPENSA = 3.0  # a partir de quantos pontos de ganho vale trocar
 VENDE_DE = 5.0  # Exalted
@@ -82,12 +83,12 @@ def sinais(item: colar.Item) -> tuple[list[str], list[colar.Linha], int | None]:
     if item.raridade == "Unique" or "Corrupted" in item.estados and item.raridade != "Rare":
         return [], [], None
     fortes = _mods_fortes(item)
-    textos = [f"Mod entre os melhores que saem nesta base: {traducao.mod(m.ingles)}" for m in fortes]
+    textos = [t("Mod entre os melhores que saem nesta base: {0}", traducao.mod(m.ingles)) for m in fortes]
     veio = "".join(c for c in item.campos.get("Item Level", "") if c.isdigit())
     nivel = int(veio) if veio else 0
     boa = item.raridade in ("Magic", "Normal") and nivel >= NIVEL_ALTO and _base_do_topo(item.base)
     if boa:
-        textos.append(f"Base do topo, com nível de item {nivel}: serve para criar um item forte")
+        textos.append(t("Base do topo, com nível de item {0}: serve para criar um item forte", nivel))
     return textos, fortes, nivel if boa else None
 
 
@@ -191,7 +192,7 @@ def avaliar(caminho: Path, texto: str, nivel_no_jogo: int | None = None, vende_d
         return _avaliar_avulso(avulso, vende_de)
     item = colar.ler(texto)
     if item is None:
-        raise colar.NaoEntendi("Copie o item dentro do jogo (Ctrl+C, com o mouse em cima dele) ou no site de trade.")
+        raise colar.NaoEntendi(t("Copie o item dentro do jogo (Ctrl+C, com o mouse em cima dele) ou no site de trade."))
     build, unico = pob.ler_build(caminho), item.raridade == "Unique"
     preco, sem_preco = economia.preco_do_unico(item.nome, item.base) if unico else (None, None)
     simulacao = None

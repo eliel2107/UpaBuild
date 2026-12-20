@@ -13,6 +13,7 @@ import { TelaPersonagem } from "./Personagem";
 import { TelaSessao } from "./Sessao";
 import { TelaSeguir, useArvoreDoGuia, useGuia } from "./Seguir";
 import { NoSeguir, TELAS_EXTRAS } from "./extras";
+import { tr } from "./idioma";
 
 export function App() {
   const [painel, setPainel] = useState<Painel | null>(null);
@@ -93,7 +94,7 @@ export function App() {
     let vivo = true;
     buscar<ArvoreDados>(`/api/arvore?build=${encodeURIComponent(arquivo)}`)
       .then((a) => vivo && setArvore(a))
-      .catch(() => vivo && setArvore({ disponivel: false, motivo: "o motor não respondeu" } as ArvoreDados));
+      .catch(() => vivo && setArvore({ disponivel: false, motivo: tr("o motor não respondeu") } as ArvoreDados));
     return () => { vivo = false; };
   }, [arquivo, salvoEm, principal, nivelNoJogo]);
   useEffect(() => { setArvore(null); }, [arquivo]);
@@ -120,7 +121,7 @@ export function App() {
     setMotor(null);
     buscar<Motor>(`/api/motor?build=${encodeURIComponent(arquivo)}`)
       .then((m) => vivo && setMotor(m))
-      .catch(() => vivo && setMotor({ disponivel: false, motivo: "o motor não respondeu" }));
+      .catch(() => vivo && setMotor({ disponivel: false, motivo: tr("o motor não respondeu") }));
     return () => { vivo = false; };
   }, [arquivo, versao]);
 
@@ -138,7 +139,7 @@ export function App() {
         .catch((e) => {
           if (!vivo) return;
           if (escolha && e instanceof Error && e.message.includes("404")) abrirBuild("", false);  // a build lembrada foi apagada
-          else setErro("O servidor do painel não respondeu.");
+          else setErro(tr("O servidor do painel não respondeu."));
         });
     carregar();
     const t = setInterval(carregar, 30_000); // pega o XML novo quando você salva no PoB2
@@ -175,26 +176,26 @@ export function App() {
       <Lado painel={painel} builds={builds} escolha={escolha} abrirBuild={abrirBuild} log={registro}
         tela={destino} irPara={irPara} livres={livres} aVender={venda?.itens.length ?? 0} />
       <div ref={conteudo} className={"conteudo" + ((tela === "arvore" && b) || (extra && extraCheio) ? " cheio" : "") + (saindo ? " saindo" : "")}>
-        {erro && <div className="avisos"><p className="aviso" role="alert"><b>Sem conexão.</b> {erro}</p></div>}
+        {erro && <div className="avisos"><p className="aviso" role="alert"><b>{tr("Sem conexão.")}</b> {erro}</p></div>}
         {subiu && (
           <div className="subiu" role="status">
             <p>
-              <b>{subiu.nome} chegou ao nível {subiu.nivel}.</b>{" "}
-              {subiu.ganhos === 1 ? "Um ponto de passiva novo" : `${subiu.ganhos} pontos de passiva novos`} para distribuir
-              {daBuild ? "." : "; a build aberta não é a deste personagem, então a sugestão da árvore é de outra build."}
+              <b>{subiu.nome} {tr("chegou ao nível")} {subiu.nivel}.</b>{" "}
+              {subiu.ganhos === 1 ? tr("Um ponto de passiva novo") : tr("{0} pontos de passiva novos", subiu.ganhos)} {tr("para distribuir")}
+              {daBuild ? "." : tr("; a build aberta não é a deste personagem, então a sugestão da árvore é de outra build.")}
             </p>
-            <button className="botao" onClick={() => { irPara("arvore"); setSubiu(null); }}>Ver onde pôr</button>
-            <button className="fechar" onClick={() => setSubiu(null)} aria-label="Fechar aviso">✕</button>
+            <button className="botao" onClick={() => { irPara("arvore"); setSubiu(null); }}>{tr("Ver onde pôr")}</button>
+            <button className="fechar" onClick={() => setSubiu(null)} aria-label={tr("Fechar aviso")}>✕</button>
           </div>
         )}
         {!medido ? <Esqueleto /> : extra ? <extra.Tela cheio={setExtraCheio} /> : !b ? <SemBuild pasta={medido.pasta_builds ?? ""} /> : tela === "arvore" ? (
-          !arvore ? <div className="esqueleto" style={{ flex: 1, margin: 24 }} aria-busy="true" aria-label="Montando a árvore no PoB2" />
-          : !arvore.disponivel ? <main className="tela"><p className="aviso"><b>Sem árvore.</b> O motor do PoB2 está desligado: {arvore.motivo}.</p></main>
+          !arvore ? <div className="esqueleto" style={{ flex: 1, margin: 24 }} aria-busy="true" aria-label={tr("Montando a árvore no PoB2")} />
+          : !arvore.disponivel ? <main className="tela"><p className="aviso"><b>{tr("Sem árvore.")}</b> {tr("O motor do PoB2 está desligado:")} {arvore.motivo}.</p></main>
           : <Arvore key={arvoreDe} dados={arvore} aoMudar={setArvore} guia={arvoreDe === "guia" ? daGuia : null}
               troca={daGuia && (
-                <div className="troca-de-arvore" role="group" aria-label="Qual árvore">
-                  <button aria-pressed={arvoreDe === "guia"} onClick={() => setArvoreDe("guia")}>Do guia<small>a que você segue</small></button>
-                  <button aria-pressed={arvoreDe === "minha"} onClick={() => setArvoreDe("minha")}>A minha<small>por conta própria</small></button>
+                <div className="troca-de-arvore" role="group" aria-label={tr("Qual árvore")}>
+                  <button aria-pressed={arvoreDe === "guia"} onClick={() => setArvoreDe("guia")}>{tr("Do guia")}<small>{tr("a que você segue")}</small></button>
+                  <button aria-pressed={arvoreDe === "minha"} onClick={() => setArvoreDe("minha")}>{tr("A minha")}<small>{tr("por conta própria")}</small></button>
                 </div>
               )} />
         ) : (
@@ -210,8 +211,7 @@ export function App() {
             {tela === "personagem" && <TelaPersonagem painel={medido} motor={motor} versao={versao} aoMudar={reler} verEquipamento={() => irPara("equipamento")} />}
             {tela === "sessao" && (registro ? <TelaSessao log={registro} economia={economia} /> : <Esqueleto />)}
             <footer className="rodape">
-              UpaBuild não é afiliado à Grinding Gear Games nem endossado por ela. Dados de jogo © Grinding Gear Games.
-              Cálculos, mods e nomes de área: Path of Building Community (PoE2), licença MIT. Preços: poe.ninja.
+              {tr("UpaBuild não é afiliado à Grinding Gear Games nem endossado por ela. Dados de jogo © Grinding Gear Games. Cálculos, mods e nomes de área: Path of Building Community (PoE2), licença MIT. Preços: poe.ninja.")}
             </footer>
           </main>
         )}
@@ -225,9 +225,9 @@ function SemBuild({ pasta }: { pasta: string }) {
   return (
     <main className="tela">
       <section className="bloco">
-        <h1 className="titulo">Salve uma build no Path of Building 2 para começar</h1>
-        <p className="porque">O painel lê os arquivos .xml de <span className="mono">{pasta}</span>. No PoB2, importe o seu personagem em Import/Export Build e salve.</p>
-        <div className="acoes"><LinkTrade className="botao solido" href={PAGINA_DO_POB}>Baixar o Path of Building 2 ↗</LinkTrade></div>
+        <h1 className="titulo">{tr("Salve uma build no Path of Building 2 para começar")}</h1>
+        <p className="porque">{tr("O painel lê os arquivos .xml de")} <span className="mono">{pasta}</span>{tr(". No PoB2, importe o seu personagem em Import/Export Build e salve.")}</p>
+        <div className="acoes"><LinkTrade className="botao solido" href={PAGINA_DO_POB}>{tr("Baixar o Path of Building 2 ↗")}</LinkTrade></div>
       </section>
     </main>
   );
@@ -235,7 +235,7 @@ function SemBuild({ pasta }: { pasta: string }) {
 
 function Esqueleto() {
   return (
-    <div className="tela" aria-busy="true" aria-label="Carregando a build">
+    <div className="tela" aria-busy="true" aria-label={tr("Carregando a build")}>
       <div className="esqueleto" style={{ height: 320 }} />
       <div className="esqueleto" style={{ height: 130 }} />
       <div className="esqueleto" style={{ height: 260 }} />

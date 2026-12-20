@@ -1,46 +1,47 @@
 import { useState } from "react";
 import { num } from "./formato";
 import type { Item } from "./tipos";
+import { LOCAL, tr } from "./idioma";
 
 export const RESISTENCIAS = [
-  { stat: "FireResist", nome: "Fogo", cor: "var(--fogo)" },
-  { stat: "ColdResist", nome: "Gelo", cor: "var(--gelo)" },
-  { stat: "LightningResist", nome: "Raio", cor: "var(--raio)" },
-  { stat: "ChaosResist", nome: "Caos", cor: "var(--caos)" },
+  { stat: "FireResist", nome: tr("Fogo"), cor: "var(--fogo)" },
+  { stat: "ColdResist", nome: tr("Gelo"), cor: "var(--gelo)" },
+  { stat: "LightningResist", nome: tr("Raio"), cor: "var(--raio)" },
+  { stat: "ChaosResist", nome: tr("Caos"), cor: "var(--caos)" },
 ];
 
 export const GOLPES = [
-  { stat: "PhysicalMaximumHitTaken", nome: "Físico", cor: "var(--texto-2)" },
-  { stat: "FireMaximumHitTaken", nome: "Fogo", cor: "var(--fogo)" },
-  { stat: "ColdMaximumHitTaken", nome: "Gelo", cor: "var(--gelo)" },
-  { stat: "LightningMaximumHitTaken", nome: "Raio", cor: "var(--raio)" },
-  { stat: "ChaosMaximumHitTaken", nome: "Caos", cor: "var(--caos)" },
+  { stat: "PhysicalMaximumHitTaken", nome: tr("Físico"), cor: "var(--texto-2)" },
+  { stat: "FireMaximumHitTaken", nome: tr("Fogo"), cor: "var(--fogo)" },
+  { stat: "ColdMaximumHitTaken", nome: tr("Gelo"), cor: "var(--gelo)" },
+  { stat: "LightningMaximumHitTaken", nome: tr("Raio"), cor: "var(--raio)" },
+  { stat: "ChaosMaximumHitTaken", nome: tr("Caos"), cor: "var(--caos)" },
 ];
 
 // Medidas do motor do PoB2 mostradas no painel; em todas, maior é melhor.
 export const MEDIDAS: { chave: string; nome: string; tipo?: "pct" | "vel" | "dec" }[] = [
-  { chave: "CombinedDPS", nome: "Dano por segundo", tipo: "dec" },
-  { chave: "Life", nome: "Vida" },
-  { chave: "EnergyShield", nome: "Escudo de energia" },
-  { chave: "FireResist", nome: "Res. fogo", tipo: "pct" },
-  { chave: "ColdResist", nome: "Res. gelo", tipo: "pct" },
-  { chave: "LightningResist", nome: "Res. raio", tipo: "pct" },
-  { chave: "ChaosResist", nome: "Res. caos", tipo: "pct" },
-  { chave: "Str", nome: "Força" },
-  { chave: "Dex", nome: "Destreza" },
-  { chave: "Int", nome: "Inteligência" },
-  { chave: "Spirit", nome: "Espírito" },
+  { chave: "CombinedDPS", nome: tr("Dano por segundo"), tipo: "dec" },
+  { chave: "Life", nome: tr("Vida") },
+  { chave: "EnergyShield", nome: tr("Escudo de energia") },
+  { chave: "FireResist", nome: tr("Res. fogo"), tipo: "pct" },
+  { chave: "ColdResist", nome: tr("Res. gelo"), tipo: "pct" },
+  { chave: "LightningResist", nome: tr("Res. raio"), tipo: "pct" },
+  { chave: "ChaosResist", nome: tr("Res. caos"), tipo: "pct" },
+  { chave: "Str", nome: tr("Força") },
+  { chave: "Dex", nome: tr("Destreza") },
+  { chave: "Int", nome: tr("Inteligência") },
+  { chave: "Spirit", nome: tr("Espírito") },
   { chave: "Mana", nome: "Mana" },
-  { chave: "Armour", nome: "Armadura" },
-  { chave: "Evasion", nome: "Evasão" },
-  { chave: "EffectiveMovementSpeedMod", nome: "Velocidade de movimento", tipo: "vel" },
-  { chave: "TotalEHP", nome: "Vida efetiva" },
+  { chave: "Armour", nome: tr("Armadura") },
+  { chave: "Evasion", nome: tr("Evasão") },
+  { chave: "EffectiveMovementSpeedMod", nome: tr("Velocidade de movimento"), tipo: "vel" },
+  { chave: "TotalEHP", nome: tr("Vida efetiva") },
 ];
 
 export function medida(v: number, tipo?: "pct" | "vel" | "dec", sinal = false): string {
   const n = tipo === "vel" ? v * 100 : v;
   const texto = tipo === "dec" && Math.abs(n) < 100
-    ? n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }).replace("-", "−")
+    ? n.toLocaleString(LOCAL, { maximumFractionDigits: 1 }).replace("-", "−")
     : num(n);
   return (sinal && n > 0 ? "+" : "") + texto + (tipo === "pct" || tipo === "vel" ? "%" : "");
 }
@@ -54,9 +55,9 @@ export interface Motor {
 }
 
 export const ATRIBUTOS = [
-  { stat: "Str", nome: "Força" },
-  { stat: "Dex", nome: "Destreza" },
-  { stat: "Int", nome: "Inteligência" },
+  { stat: "Str", nome: tr("Força") },
+  { stat: "Dex", nome: tr("Destreza") },
+  { stat: "Int", nome: tr("Inteligência") },
 ];
 
 export async function buscar<T>(url: string): Promise<T> {
@@ -68,11 +69,11 @@ export async function buscar<T>(url: string): Promise<T> {
 export async function enviar<T>(url: string, corpo?: unknown): Promise<T> {
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo ?? {}) });
   const d = await r.json();
-  if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : "Não deu certo.");
+  if (!r.ok) throw new Error(typeof d.detail === "string" ? d.detail : tr("Não deu certo."));
   return d;
 }
 
-export const pct = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+export const pct = (v: number) => v.toLocaleString(LOCAL, { maximumFractionDigits: 1 }) + "%";
 
 /** Link de busca do trade (ou da página do PoB2): abre no navegador padrão do computador (o painel roda em janela de app, sem abas). */
 export function LinkTrade({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
@@ -88,7 +89,7 @@ export function LinkTrade({ href, className, children }: { href: string; classNa
 
 export const RARIDADE: Record<string, string> = { NORMAL: "normal", MAGIC: "magico", RARE: "raro", UNIQUE: "unico" };
 
-export const RARIDADE_NOME: Record<string, string> = { NORMAL: "Normal", MAGIC: "Mágico", RARE: "Raro", UNIQUE: "Único" };
+export const RARIDADE_NOME: Record<string, string> = { NORMAL: "Normal", MAGIC: tr("Mágico"), RARE: tr("Raro"), UNIQUE: tr("Único") };
 
 export const PAGINA_DO_PROJETO = "https://github.com/eliel2107/UpaBuild";
 
@@ -112,20 +113,26 @@ export const corDoGanho = (v: number) => (v > 0.04 ? "sit-ok" : v < -0.04 ? "sit
 
 /** Dano e vida efetiva lado a lado, só o que muda. */
 export function Ganho({ dano, vida }: { dano: number; vida: number }) {
-  if (Math.abs(dano) < 0.05 && Math.abs(vida) < 0.05) return <span className="ganho sit-neutra">não muda dano nem vida efetiva</span>;
+  if (Math.abs(dano) < 0.05 && Math.abs(vida) < 0.05) return <span className="ganho sit-neutra">{tr("não muda dano nem vida efetiva")}</span>;
   return <>
-    {Math.abs(dano) >= 0.05 && <span className={"ganho " + corDoGanho(dano)}>{pctComSinal(dano)} de dano</span>}
+    {Math.abs(dano) >= 0.05 && <span className={"ganho " + corDoGanho(dano)}>{pctComSinal(dano)} {tr("de dano")}</span>}
     {Math.abs(dano) >= 0.05 && Math.abs(vida) >= 0.05 && " "}
-    {Math.abs(vida) >= 0.05 && <span className={"ganho " + corDoGanho(vida)}>{pctComSinal(vida)} de vida efetiva</span>}
+    {Math.abs(vida) >= 0.05 && <span className={"ganho " + corDoGanho(vida)}>{pctComSinal(vida)} {tr("de vida efetiva")}</span>}
   </>;
 }
 
 /** Nome do slot com o artigo, para caber no meio de uma frase. */
 const NO_MEIO_DA_FRASE: Record<string, string> = {
-  "Weapon 1": "a arma principal", "Weapon 2": "a mão secundária", Helmet: "o elmo", "Body Armour": "o peitoral", Gloves: "as luvas",
-  Boots: "as botas", Belt: "o cinto", Amulet: "o amuleto", "Ring 1": "o anel 1", "Ring 2": "o anel 2",
+  "Weapon 1": tr("a arma principal"), "Weapon 2": tr("a mão secundária"), Helmet: tr("o elmo"), "Body Armour": tr("o peitoral"), Gloves: tr("as luvas"),
+  Boots: tr("as botas"), Belt: tr("o cinto"), Amulet: tr("o amuleto"), "Ring 1": tr("o anel 1"), "Ring 2": tr("o anel 2"),
 };
-export const comArtigo = (slot: string) => NO_MEIO_DA_FRASE[slot] ?? "a peça";
+export const comArtigo = (slot: string) => NO_MEIO_DA_FRASE[slot] ?? tr("a peça");
+/** "do elmo", "da arma principal": o slot depois de "de", que cada idioma escreve do seu jeito. */
+const DEPOIS_DE: Record<string, string> = {
+  "Weapon 1": tr("da arma principal"), "Weapon 2": tr("da mão secundária"), Helmet: tr("do elmo"), "Body Armour": tr("do peitoral"), Gloves: tr("das luvas"),
+  Boots: tr("das botas"), Belt: tr("do cinto"), Amulet: tr("do amuleto"), "Ring 1": tr("do anel 1"), "Ring 2": tr("do anel 2"),
+};
+export const depoisDe = (slot: string) => DEPOIS_DE[slot] ?? tr("da peça");
 
 export const nomeDoItem = (i: Item) => i.nome_pt ?? (i.nome === i.base ? i.base_pt ?? i.nome : i.nome);
 

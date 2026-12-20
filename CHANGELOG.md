@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 1.6.0 (20/12/2026)
+
+- Idiomas: o painel agora fala português, inglês e espanhol. Escolha em Ajustes; na primeira vez vale o idioma do
+  Windows. Números e datas seguem o idioma escolhido.
+- Em espanhol, mods, gemas, bases, únicos e passivas aparecem com os textos do próprio jogo; em inglês, como no PoB2.
+- Avaliar lê o equipamento copiado do jogo em espanhol (moedas e runas ainda só em português e inglês).
+- Correção: a lista de passos do Seguir build não quebra mais com um passo de espera desconhecido.
+
 ## 1.5.0 (20/12/2026)
 
 - Visual novo: uma tela por vez, letra nova e quatro temas de cor (Brasa, Divino, Vaal e Gelo), em Ajustes.

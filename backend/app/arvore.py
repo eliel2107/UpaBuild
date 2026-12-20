@@ -11,7 +11,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from . import config
+from . import config, idioma
 from .motor import motor
 
 ESTADO = config.ESTADO / "arvore.json"
@@ -19,11 +19,17 @@ ALCANCE = 5  # até quantos pontos de distância um notável entra na lista
 QUANTOS = 8
 
 
-@lru_cache(maxsize=1)
-def _pt() -> dict:
-    """Nomes e efeitos dos nós em português (dados/arvore_pt.json, de ferramentas/baixar_arvore_pt.py)."""
+def _pt(lingua: str | None = None) -> dict:
+    """Nomes e efeitos dos nós no idioma do painel (dados/arvore_<idioma>.json, de ferramentas/baixar_arvore_pt.py).
+    Em inglês, vazio: ficam os textos do PoB2."""
+    lingua = lingua or idioma.atual()
+    return {} if lingua == "en" else _textos(lingua)
+
+
+@lru_cache(maxsize=2)
+def _textos(lingua: str) -> dict:
     try:
-        texto = (config.DADOS / "arvore_pt.json").read_text(encoding="utf-8")
+        texto = (config.DADOS / f"arvore_{lingua}.json").read_text(encoding="utf-8")
         # a fonte traz marcação do jogo (<underline>{Nome}) e um espaço invisível no começo de algumas linhas
         return json.loads(re.sub(r"<\w+>\{([^{}]*)\}", r"\1", texto).replace("\u3164", ""))["nos"]
     except (OSError, ValueError, KeyError):
@@ -31,7 +37,7 @@ def _pt() -> dict:
 
 
 def em_portugues(r: dict) -> dict:
-    """Troca nome e efeitos de um nó medido pelos textos em português, quando existem."""
+    """Troca nome e efeitos de um nó medido pelos textos do idioma do painel, quando existem."""
     t = _pt().get(str(r.get("id")))
     if t:
         r["nome"] = t["n"]

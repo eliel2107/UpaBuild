@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LOCAL, tr } from "./idioma";
 
 export interface NoArvore { id: number; x: number; y: number; n: string; t: string; a: 0 | 1; asc: 0 | 1; d: number; i?: string; w?: number; mo?: { alloc: string; unalloc: string; path: string }; ts?: [number, number] }
 
@@ -58,22 +59,22 @@ export interface ArvoreDados {
 }
 
 const TIPO: Record<string, string> = {
-  Normal: "Passiva", Notable: "Notável", Keystone: "Pedra angular", Socket: "Encaixe de joia", ClassStart: "Início da classe",
+  Normal: tr("Passiva"), Notable: tr("Notável"), Keystone: tr("Pedra angular"), Socket: tr("Encaixe de joia"), ClassStart: tr("Início da classe"),
 };
 const RAIO: Record<string, number> = { Normal: 50, Notable: 76, Keystone: 112, Socket: 72, ClassStart: 70 };
 
-const pct = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+const pct = (v: number) => v.toLocaleString(LOCAL, { maximumFractionDigits: 1 }) + "%";
 
 export function ganhoTexto(dano: number, defesa: number): string {
   const partes = [];
-  if (dano > 0.05) partes.push(`+${pct(dano)} dano`);
-  if (defesa > 0.05) partes.push(`+${pct(defesa)} vida efetiva`);
-  if (dano < -0.05) partes.push(`−${pct(-dano)} dano`);
-  if (defesa < -0.05) partes.push(`−${pct(-defesa)} vida efetiva`);
-  return partes.join(", ") || "não muda dano nem vida efetiva";
+  if (dano > 0.05) partes.push(tr("+{0} dano", pct(dano)));
+  if (defesa > 0.05) partes.push(tr("+{0} vida efetiva", pct(defesa)));
+  if (dano < -0.05) partes.push(tr("−{0} dano", pct(-dano)));
+  if (defesa < -0.05) partes.push(tr("−{0} vida efetiva", pct(-defesa)));
+  return partes.join(", ") || tr("não muda dano nem vida efetiva");
 }
 
-export const pontosTexto = (n: number) => `${n} ${n === 1 ? "ponto" : "pontos"}`;
+export const pontosTexto = (n: number) => (n === 1 ? tr("1 ponto") : tr("{0} pontos", n));
 
 async function enviar(rota: string, corpo: object): Promise<ArvoreDados> {
   const r = await fetch(rota, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
@@ -374,7 +375,7 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
       const mesmo = pelo && pelo.length === m.caminho.length && pelo.every((i) => m.caminho.includes(i));
       setSel(pelo && !mesmo ? { ...m, caminho: pelo, pontos: pelo.length, dano: NaN, defesa: NaN } : m);
       if (guia) guia.largar();
-    } catch { setErro("Não consegui medir este nó agora."); }
+    } catch { setErro(tr("Não consegui medir este nó agora.")); }
   }, [build, doGuia, rotaDoGuia, guia?.largar]);
 
   // Passar o mouse: mostra o que o nó faz, e o ganho assim que o PoB2 responde
@@ -467,7 +468,7 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
   async function agir(rota: string, corpo: object) {
     setOcupado(true); setErro(null);
     try { aoMudar(await enviar(rota, { build, ...corpo })); setSel(null); }
-    catch { setErro("O painel não conseguiu gravar. Tente de novo."); }
+    catch { setErro(tr("O painel não conseguiu gravar. Tente de novo.")); }
     setOcupado(false);
   }
 
@@ -481,14 +482,14 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
   const etiqueta = naTela(alvo);
   const passaPor = (pr: Proximo) => {
     const n = pr.pontos > 1 ? indice.get(pr.caminho[0]) : undefined;
-    return n ? `Começa em ${n.n}` : "";
+    return n ? tr("Começa em {0}", n.n) : "";
   };
 
   return (
     <div className="tela-arvore">
       <div className="mapa" ref={caixa}>
         <canvas ref={tela} tabIndex={0} role="img"
-          aria-label={`Árvore de passivas: ${p.usados} pontos alocados. Use a lista ao lado para ver os próximos pontos. Setas movem, mais e menos aproximam.`}
+          aria-label={tr("Árvore de passivas: {0} pontos alocados. Use a lista ao lado para ver os próximos pontos. Setas movem, mais e menos aproximam.", p.usados)}
           onPointerDown={aoBaixar} onPointerMove={aoMover} onPointerUp={aoSoltar} onPointerCancel={aoSoltar}
           onPointerLeave={() => { clearTimeout(espera.current); setDica(null); }} onKeyDown={aoTeclar} />
         {pulso && <span className="pulso" style={pulso} aria-hidden="true" />}
@@ -503,64 +504,64 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
           return (
             <div className="dica-no" role="tooltip"
               style={{ left: pos.left + (aDireita ? desvio : -desvio), top: pos.top, transform: `translate(${aDireita ? "0" : "-100%"}, -50%)` }}>
-              <p className="rotulo">{TIPO[dica.no.t] ?? dica.no.t}{guia ? (!dica.no.a && doGuia!.has(dica.no.id) ? ` · ${guia.textos?.falta ?? "falta pôr"}` : dica.no.a && !dica.no.asc && !doGuia!.has(dica.no.id) ? " · o guia não usa" : dica.no.a ? ` · ${guia.textos?.igual ?? "igual ao guia"}` : "") : dica.no.a ? " · alocado" : ""}{dica.no.w ? ` · set ${NOME_SET[dica.no.w]} de armas` : ""}</p>
+              <p className="rotulo">{TIPO[dica.no.t] ?? dica.no.t}{guia ? (!dica.no.a && doGuia!.has(dica.no.id) ? ` · ${guia.textos?.falta ?? tr("falta pôr")}` : dica.no.a && !dica.no.asc && !doGuia!.has(dica.no.id) ? tr(" · o guia não usa") : dica.no.a ? ` · ${guia.textos?.igual ?? tr("igual ao guia")}` : "") : dica.no.a ? tr(" · alocado") : ""}{dica.no.w ? tr(" · set {0} de armas", NOME_SET[dica.no.w]) : ""}</p>
               <h3>{dica.no.n}</h3>
               {m && m.efeitos.length > 0 && <ul>{m.efeitos.map((e, i) => <li key={i}>{e}</li>)}</ul>}
               {m && !m.alocado && m.pontos > 0 && (
                 <p className="ganho-no">{pontosTexto(m.pontos)} · {ganhoTexto(m.dano, m.defesa)}</p>
               )}
-              {!m && <p className="regra">medindo no PoB2…</p>}
+              {!m && <p className="regra">{tr("medindo no PoB2…")}</p>}
             </div>
           );
         })()}
         <div className="zoom">
-          <button onClick={() => ampliar(1.3)} aria-label="Aproximar">+</button>
-          <button onClick={() => ampliar(1 / 1.3)} aria-label="Afastar">−</button>
-          <button onClick={() => enquadrar()} className="com-texto">Centralizar</button>
-          {dados.ascensao && <button onClick={() => enquadrar(dados.nos.filter((n) => n.asc).map((n) => n.id))} className="com-texto">Ascendência</button>}
+          <button onClick={() => ampliar(1.3)} aria-label={tr("Aproximar")}>+</button>
+          <button onClick={() => ampliar(1 / 1.3)} aria-label={tr("Afastar")}>−</button>
+          <button onClick={() => enquadrar()} className="com-texto">{tr("Centralizar")}</button>
+          {dados.ascensao && <button onClick={() => enquadrar(dados.nos.filter((n) => n.asc).map((n) => n.id))} className="com-texto">{tr("Ascendência")}</button>}
         </div>
         <div className="topo-arvore">
           {porSet[1] + porSet[2] + porSet[3] > 0 && (
-            <div className="sets-arvore" role="group" aria-label="Pontos por set de armas">
-              <span className="rotulo">Set de armas</span>
-              <button className={setArma === 0 ? "ativo" : undefined} aria-pressed={setArma === 0} onClick={() => setSetArma(0)}>Todos</button>
+            <div className="sets-arvore" role="group" aria-label={tr("Pontos por set de armas")}>
+              <span className="rotulo">{tr("Set de armas")}</span>
+              <button className={setArma === 0 ? "ativo" : undefined} aria-pressed={setArma === 0} onClick={() => setSetArma(0)}>{tr("Todos")}</button>
               {[1, 2, 3].filter((w) => porSet[w] > 0).map((w) => (
                 <button key={w} className={setArma === w ? "ativo" : undefined} aria-pressed={setArma === w} onClick={() => setSetArma(setArma === w ? 0 : w)}>
-                  <i style={{ background: COR_SET[w] }} />Set {NOME_SET[w]} <span className="mono">{porSet[w]}</span>
+                  <i style={{ background: COR_SET[w] }} />{tr("Set")} {NOME_SET[w]} <span className="mono">{porSet[w]}</span>
                 </button>
               ))}
             </div>
           )}
           {guia ? (
-            <ul className="legenda do-guia" aria-label="Legenda">
-              <li><i className="l-alocado" />{guia.textos?.igual ?? "igual ao guia"}</li>
-              <li><i className="l-caminho" />{guia.textos?.falta ?? "falta pôr"}</li>
-              {!guia.escolher && <li><i className="l-sobra" />o guia não usa</li>}
+            <ul className="legenda do-guia" aria-label={tr("Legenda")}>
+              <li><i className="l-alocado" />{guia.textos?.igual ?? tr("igual ao guia")}</li>
+              <li><i className="l-caminho" />{guia.textos?.falta ?? tr("falta pôr")}</li>
+              {!guia.escolher && <li><i className="l-sobra" />{tr("o guia não usa")}</li>}
             </ul>
-          ) : <ul className="legenda" aria-label="Legenda">
-            <li><i className="l-alocado" />alocado</li>
-            <li><i className="l-marcado" />marcado aqui</li>
-            <li><i className="l-caminho" />caminho sugerido</li>
+          ) : <ul className="legenda" aria-label={tr("Legenda")}>
+            <li><i className="l-alocado" />{tr("alocado")}</li>
+            <li><i className="l-marcado" />{tr("marcado aqui")}</li>
+            <li><i className="l-caminho" />{tr("caminho sugerido")}</li>
           </ul>}
         </div>
       </div>
 
-      <aside className="lateral-arvore" aria-label="Pontos de passiva">
+      <aside className="lateral-arvore" aria-label={tr("Pontos de passiva")}>
         {troca}
         {guia?.lateral}
         {!guia && <>
         <div className="pontos-livres">
-          <h1 className="titulo">{p.livres} {p.livres === 1 ? "ponto livre" : "pontos livres"}</h1>
+          <h1 className="titulo">{p.livres} {p.livres === 1 ? tr("ponto livre") : tr("pontos livres")}</h1>
           <div className="passo">
-            <button onClick={() => agir("/api/arvore/ajuste", { delta: -1 })} disabled={ocupado} aria-label="Tenho um ponto a menos">−</button>
-            <button onClick={() => agir("/api/arvore/ajuste", { delta: 1 })} disabled={ocupado} aria-label="Tenho um ponto a mais">+</button>
+            <button onClick={() => agir("/api/arvore/ajuste", { delta: -1 })} disabled={ocupado} aria-label={tr("Tenho um ponto a menos")}>−</button>
+            <button onClick={() => agir("/api/arvore/ajuste", { delta: 1 })} disabled={ocupado} aria-label={tr("Tenho um ponto a mais")}>+</button>
           </div>
         </div>
         <p className="regra">
-          {p.usados} de {p.total} usados: nível {p.nivel} dá {p.por_nivel}, missões até aqui dão {p.missoes} (estimativa do PoB2)
-          {p.ajuste ? `, ajuste seu de ${p.ajuste > 0 ? "+" : "−"}${Math.abs(p.ajuste)}` : ""}.
-          {p.nivel_no_jogo && p.nivel_no_jogo > p.nivel_build ? ` O log do jogo mostra nível ${p.nivel_no_jogo}; a build salva está no ${p.nivel_build}.` : ""}
-          {p.livres < 0 ? " Há mais pontos alocados do que essa conta dá: some os que faltam com +." : " Se não bater com o jogo, acerte com − e +."}
+          {p.usados} {tr("de")} {p.total} {tr("usados: nível")} {p.nivel} {tr("dá")} {p.por_nivel}{tr(", missões até aqui dão")} {p.missoes} {tr("(estimativa do PoB2)")}
+          {p.ajuste ? tr(", ajuste seu de {0}{1}", p.ajuste > 0 ? "+" : "−", Math.abs(p.ajuste)) : ""}.
+          {p.nivel_no_jogo && p.nivel_no_jogo > p.nivel_build ? tr(" O log do jogo mostra nível {0}; a build salva está no {1}.", p.nivel_no_jogo, p.nivel_build) : ""}
+          {p.livres < 0 ? tr(" Há mais pontos alocados do que essa conta dá: some os que faltam com +.") : tr(" Se não bater com o jogo, acerte com − e +.")}
         </p>
         </>}
 
@@ -570,25 +571,25 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
             <h3>{sel.nome}</h3>
             {sel.efeitos.length > 0 && <ul>{sel.efeitos.map((e, i) => <li key={i}>{e}</li>)}</ul>}
             {sel.alocado ? (
-              <p className="regra">✓ Já está alocado.</p>
+              <p className="regra">{tr("✓ Já está alocado.")}</p>
             ) : sel.pontos === 0 ? (
-              <p className="regra">Não dá para chegar neste nó a partir dos seus pontos.</p>
+              <p className="regra">{tr("Não dá para chegar neste nó a partir dos seus pontos.")}</p>
             ) : (
               <>
                 {!Number.isNaN(sel.dano) && <p className="ganho-no">{ganhoTexto(sel.dano, sel.defesa)}</p>}
                 <p className="regra">
-                  {pontosTexto(sel.pontos)} {Number.isNaN(sel.dano) && !guia?.escolher ? "pelo caminho do guia" : "até aqui, contando o caminho"}.
-                  {guia && !guia.escolher && !doGuia!.has(sel.id) && " O guia não usa esta passiva."}
-                  {guia?.sets[sel.id] && guia.sets[sel.id] > 1 ? ` O guia a põe no set ${NOME_SET[guia.sets[sel.id]]} de armas.` : ""}
+                  {pontosTexto(sel.pontos)} {Number.isNaN(sel.dano) && !guia?.escolher ? tr("pelo caminho do guia") : tr("até aqui, contando o caminho")}.
+                  {guia && !guia.escolher && !doGuia!.has(sel.id) && tr(" O guia não usa esta passiva.")}
+                  {guia?.sets[sel.id] && guia.sets[sel.id] > 1 ? tr(" O guia a põe no set {0} de armas.", NOME_SET[guia.sets[sel.id]]) : ""}
                 </p>
                 <div className="acoes">
                   <button className="botao solido" disabled={ocupado || guia?.ocupado} onClick={() => {
                     if (guia?.escolher) { guia.escolher.fazer(sel.id); setSel(null); }
                     else if (guia && doGuia!.has(sel.id)) { guia.marcar(sel.caminho); setSel(null); } else agir("/api/arvore/marcar", { id: sel.id });
                   }}>
-                    {guia?.escolher?.rotulo ?? "Já aloquei no jogo"}
+                    {guia?.escolher?.rotulo ?? tr("Já aloquei no jogo")}
                   </button>
-                  <button className="botao" onClick={() => setSel(null)}>Fechar</button>
+                  <button className="botao" onClick={() => setSel(null)}>{tr("Fechar")}</button>
                 </div>
               </>
             )}
@@ -596,9 +597,9 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
         )}
 
         {!guia && <>
-        <h3 className="secao">{p.livres > 0 ? "Onde pôr agora" : "Próximos pontos"}</h3>
+        <h3 className="secao">{p.livres > 0 ? tr("Onde pôr agora") : tr("Próximos pontos")}</h3>
         {dados.proximos.length === 0 ? (
-          <p className="vazio">Nenhum notável a até 5 pontos melhora dano ou vida efetiva no cálculo do PoB2.</p>
+          <p className="vazio">{tr("Nenhum notável a até 5 pontos melhora dano ou vida efetiva no cálculo do PoB2.")}</p>
         ) : (
           <ol className="proximos">
             {dados.proximos.map((pr, i) => (
@@ -614,15 +615,15 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
           </ol>
         )}
         </>}
-        {erro && <p className="aviso" role="alert"><b>Não deu:</b> {erro}</p>}
+        {erro && <p className="aviso" role="alert"><b>{tr("Não deu:")}</b> {erro}</p>}
 
         {!guia && <>
         {dados.ascensao && (
           <>
-            <h3 className="secao">Ascendência <span className="rotulo">{p.asc_usados} pontos usados</span></h3>
+            <h3 className="secao">{tr("Ascendência")} <span className="rotulo">{p.asc_usados} {tr("pontos usados")}</span></h3>
             {dados.ascendencia.length === 0 ? (
               <p className="vazio">
-                Não há ponto de ascendência livre a até 2 pontos.
+                {tr("Não há ponto de ascendência livre a até 2 pontos.")}
               </p>
             ) : (
               <ol className="proximos">
@@ -630,25 +631,24 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
                   <li key={pr.id}>
                     <button className={sel?.id === pr.id ? "ativo" : undefined} onClick={() => { setSel(pr); enquadrar(pr.caminho); }}>
                       <b>{pr.nome}</b><span className="rotulo">{pontosTexto(pr.pontos)}</span>
-                      <small className="sit-ok">{pr.dano + pr.defesa > 0.05 ? ganhoTexto(pr.dano, pr.defesa) : "sem ganho medido"}</small>
+                      <small className="sit-ok">{pr.dano + pr.defesa > 0.05 ? ganhoTexto(pr.dano, pr.defesa) : tr("sem ganho medido")}</small>
                     </button>
                   </li>
                 ))}
               </ol>
             )}
-            <button className="botao" onClick={() => enquadrar(dados.nos.filter((n) => n.asc).map((n) => n.id))}>Ver a ascendência na árvore</button>
-            <p className="regra">Cada provação dá 2 pontos de ascendência. O painel não sabe quantas você já fez: a lista mostra o que dá para pegar com até 2 pontos, do maior ganho por ponto para o menor.</p>
+            <button className="botao" onClick={() => enquadrar(dados.nos.filter((n) => n.asc).map((n) => n.id))}>{tr("Ver a ascendência na árvore")}</button>
+            <p className="regra">{tr("Cada provação dá 2 pontos de ascendência. O painel não sabe quantas você já fez: a lista mostra o que dá para pegar com até 2 pontos, do maior ganho por ponto para o menor.")}</p>
           </>
         )}
 
         {dados.marcados.length > 0 && (
           <button className="botao" disabled={ocupado} onClick={() => agir("/api/arvore/desfazer", {})}>
-            Desfazer a última marca
+            {tr("Desfazer a última marca")}
           </button>
         )}
         <p className="regra">
-          Ordem pelo ganho por ponto: % de dano mais % de vida efetiva, com o caminho inteiro, calculado pelo PoB2. Toque num nó para ver o que ele dá.
-          O painel não mexe no jogo: você aloca lá e marca aqui. As marcas valem até a build ser salva de novo no PoB2.
+          {tr("Ordem pelo ganho por ponto: % de dano mais % de vida efetiva, com o caminho inteiro, calculado pelo PoB2. Toque num nó para ver o que ele dá. O painel não mexe no jogo: você aloca lá e marca aqui. As marcas valem até a build ser salva de novo no PoB2.")}
         </p>
         </>}
       </aside>

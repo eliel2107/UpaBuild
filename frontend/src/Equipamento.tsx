@@ -7,6 +7,7 @@ import { SimularNaPeca } from "./Simulacao";
 import { Melhorar } from "./Melhorar";
 import { LUGARES } from "./lugares";
 
+import { tr } from "./idioma";
 const ROMANO = ["", "I", "II", "III"];
 
 /** Uma peça aberta: do set I, com nota e medidas, ou de outro set de armas, só com o item. */
@@ -21,9 +22,9 @@ export function TelaEquipamento(dados: Dados) {
   const mudar = (p: "trocar" | "melhorar") => { setParte(p); localStorage.setItem("equipamento", p); };
   return (
     <>
-      <div className="segmentos partes" role="group" aria-label="O que fazer com as peças">
-        <button aria-pressed={parte === "trocar"} onClick={() => mudar("trocar")}>Trocar peça</button>
-        <button aria-pressed={parte === "melhorar"} onClick={() => mudar("melhorar")}>Melhorar o que uso</button>
+      <div className="segmentos partes" role="group" aria-label={tr("O que fazer com as peças")}>
+        <button aria-pressed={parte === "trocar"} onClick={() => mudar("trocar")}>{tr("Trocar peça")}</button>
+        <button aria-pressed={parte === "melhorar"} onClick={() => mudar("melhorar")}>{tr("Melhorar o que uso")}</button>
       </div>
       {parte === "trocar" ? <TrocarPeca {...dados} pedida={pedida} />
         : <Melhorar painel={dados.painel} motor={dados.motor} versao={dados.versao} verTroca={(s) => { setPedida(s); mudar("trocar"); }} />}
@@ -70,10 +71,10 @@ function TrocarPeca({ painel, motor, economia, versao, pedida }: Dados) {
         <div className="coluna">
           <div className="bloco">
             <header>
-              <h2>Equipamento</h2>
+              <h2>{tr("Equipamento")}</h2>
               {sets.length > 0 && (
-                <div className="segmentos" role="group" aria-label="Set de armas">
-                  {[1, ...sets.map((x) => x.set)].map((n) => <button key={n} aria-pressed={setArmas === n} aria-label={`Set ${ROMANO[n]}`} onClick={() => trocarSet(n)}>{ROMANO[n]}</button>)}
+                <div className="segmentos" role="group" aria-label={tr("Set de armas")}>
+                  {[1, ...sets.map((x) => x.set)].map((n) => <button key={n} aria-pressed={setArmas === n} aria-label={tr("Set {0}", ROMANO[n])} onClick={() => trocarSet(n)}>{ROMANO[n]}</button>)}
                 </div>
               )}
             </header>
@@ -82,20 +83,20 @@ function TrocarPeca({ painel, motor, economia, versao, pedida }: Dados) {
                 const p = noLugar(l.slot), item = p?.item ?? null;
                 return (
                   <button key={l.slot} className={"vaga " + (item ? RARIDADE[item.raridade] ?? "normal" : "")} style={{ gridArea: l.area }} disabled={!p}
-                    aria-pressed={!!p && p.slot === slot} aria-label={`${p?.rotulo ?? l.curto}: ${item ? nomeDoItem(item) : "vazio"}`} onClick={() => p && abrir(p.slot)}>
+                    aria-pressed={!!p && p.slot === slot} aria-label={`${p?.rotulo ?? l.curto}: ${item ? nomeDoItem(item) : tr("vazio")}`} onClick={() => p && abrir(p.slot)}>
                     {item ? <ArteDaPeca build={b.arquivo} versao={b.modificado} slot={p!.slot} alternativa={item.base_pt ?? item.base} /> : l.curto}
-                    {!escolha.medindo && p?.avaliada && escolha.slot?.slot === p.slot && <em>{escolha.ganho ? "trocar" : "fraca"}</em>}
+                    {!escolha.medindo && p?.avaliada && escolha.slot?.slot === p.slot && <em>{escolha.ganho ? tr("trocar") : tr("fraca")}</em>}
                   </button>
                 );
               })}
             </div>
-            <p className="regra" style={{ marginTop: 14 }}>Clique numa peça para ver o que procurar no lugar dela ou simular um item que você achou.</p>
+            <p className="regra" style={{ marginTop: 14 }}>{tr("Clique numa peça para ver o que procurar no lugar dela ou simular um item que você achou.")}</p>
           </div>
           <div className="bloco"><CampoDeOrcamento economia={economia} /></div>
         </div>
         <div className="bloco" ref={ficha}>
           {aberta ? <Ficha key={aberta.slot} peca={aberta} painel={painel} motor={motor} escolha={escolha} />
-            : <div className="esqueleto" style={{ height: 420 }} aria-busy="true" aria-label="Medindo qual peça trocar primeiro" />}
+            : <div className="esqueleto" style={{ height: 420 }} aria-busy="true" aria-label={tr("Medindo qual peça trocar primeiro")} />}
         </div>
       </section>
       <PorOndeComecar painel={painel} motor={motor} escolha={escolha} aberta={slot} abrir={abrir} />
@@ -111,17 +112,17 @@ function Ficha({ peca, painel, motor, escolha }: { peca: Peca; painel: Painel; m
   const daHoje = valor ? MEDIDAS.filter((m) => m.chave !== "TotalEHP" && valor[m.chave]).map((m) => `${medida(valor[m.chave], m.tipo, true)} ${m.nome.toLowerCase()}`) : [];
   const oQueTem = (
     <div>
-      <h3>O que você usa</h3>
-      {!item ? <p className="vazio">Nada equipado.</p> : (
+      <h3>{tr("O que você usa")}</h3>
+      {!item ? <p className="vazio">{tr("Nada equipado.")}</p> : (
         <ul className="mods">
-          {item.implicitos.map((m, i) => <li key={"i" + i}><span>{m}</span><span>implícito</span></li>)}
+          {item.implicitos.map((m, i) => <li key={"i" + i}><span>{m}</span><span>{tr("implícito")}</span></li>)}
           {(avaliada?.mods ?? item.mods.map((texto) => ({ texto, tier: null, total_tiers: null }))).map((m, i) => (
-            <li key={i}><span>{m.texto}</span>{m.tier && <span>tier {m.tier} de {m.total_tiers}</span>}</li>
+            <li key={i}><span>{m.texto}</span>{m.tier && <span>{tr("tier")} {m.tier} {tr("de")} {m.total_tiers}</span>}</li>
           ))}
         </ul>
       )}
-      {avaliada?.nota != null && <p className="regra">Nota {num(avaliada.nota)} de 100: quão perto cada mod está do melhor tier que cabe no seu nível. Tier 1 é o melhor.</p>}
-      {daHoje.length > 0 && <p className="regra">Hoje ela te dá: {daHoje.join(", ")}.</p>}
+      {avaliada?.nota != null && <p className="regra">{tr("Nota")} {num(avaliada.nota)} {tr("de 100: quão perto cada mod está do melhor tier que cabe no seu nível. Tier 1 é o melhor.")}</p>}
+      {daHoje.length > 0 && <p className="regra">{tr("Hoje ela te dá:")} {daHoje.join(", ")}.</p>}
     </div>
   );
   const procurar = (
@@ -129,12 +130,12 @@ function Ficha({ peca, painel, motor, escolha }: { peca: Peca; painel: Painel; m
       {oQueTem}
       <div>
         {comMotor ? <ItemRecomendado build={build} slot={peca.slot} rotulo={peca.rotulo} /> : <>
-          <h3>O que procurar</h3>
+          <h3>{tr("O que procurar")}</h3>
           {avaliada?.busca.url ? <>
             <ul className="mods">{avaliada.busca.filtros.map((f) => <li key={f.id_trade}><span>{f.rotulo}</span><span>≥ {f.minimo}</span></li>)}</ul>
-            <div className="acoes"><LinkTrade className="botao solido" href={avaliada.busca.url}>Buscar no trade ↗</LinkTrade></div>
-          </> : <p className="vazio">{avaliada?.busca.observacao ?? "A busca precisa do motor do PoB2."}</p>}
-          {motor && <p className="regra">Motor do PoB2 desligado: {motor.motivo}.</p>}
+            <div className="acoes"><LinkTrade className="botao solido" href={avaliada.busca.url}>{tr("Buscar no trade ↗")}</LinkTrade></div>
+          </> : <p className="vazio">{avaliada?.busca.observacao ?? tr("A busca precisa do motor do PoB2.")}</p>}
+          {motor && <p className="regra">{tr("Motor do PoB2 desligado:")} {motor.motivo}.</p>}
         </>}
       </div>
     </div>
@@ -143,11 +144,11 @@ function Ficha({ peca, painel, motor, escolha }: { peca: Peca; painel: Painel; m
     <div className={item ? RARIDADE[item.raridade] ?? "normal" : undefined}>
       <h1 className="titulo">{peca.rotulo}</h1>
       <p className="porque">
-        {item ? <><span className="nome-do-item">{nomeDoItem(item)}</span>{(item.base_pt ?? item.base) !== nomeDoItem(item) && `, ${item.base_pt ?? item.base}`}. </> : "Nada equipado aqui. "}
-        {mede && <>O item recomendado dá <Ganho dano={ganho.dano} vida={ganho.vida} />.</>}
+        {item ? <><span className="nome-do-item">{nomeDoItem(item)}</span>{(item.base_pt ?? item.base) !== nomeDoItem(item) && `, ${item.base_pt ?? item.base}`}. </> : tr("Nada equipado aqui. ")}
+        {mede && <>{tr("O item recomendado dá")} <Ganho dano={ganho.dano} vida={ganho.vida} />.</>}
       </p>
-      {item && (item.nome_pt || item.base_pt) && <p className="regra">{RARIDADE_NOME[item.raridade] ?? item.raridade}. No jogo em inglês: {item.nome}{item.nome !== item.base && `, ${item.base}`}</p>}
-      {doSet && <p className="cuidado">Peça do set {ROMANO[doSet]}. Os números do painel são do set I; aqui a conta é com este set na mão.</p>}
+      {item && (item.nome_pt || item.base_pt) && <p className="regra">{RARIDADE_NOME[item.raridade] ?? item.raridade}{tr(". No jogo em inglês:")} {item.nome}{item.nome !== item.base && `, ${item.base}`}</p>}
+      {doSet && <p className="cuidado">{tr("Peça do set")} {ROMANO[doSet]}{tr(". Os números do painel são do set I; aqui a conta é com este set na mão.")}</p>}
       {comMotor && !doSet
         ? <SimularNaPeca build={build} slot={peca.slot} vazia={procurar} outra={comArtigo} />
         : procurar}
@@ -162,18 +163,18 @@ function PorOndeComecar({ painel, motor, escolha, aberta, abrir }: { painel: Pai
   const emOrdem = ganhos ? [...painel.slots].sort((a, b) => (g(a) === g(b) ? 0 : g(b) - g(a))) : painel.slots;
   return (
     <section className="bloco">
-      <h2>Qual peça trocar primeiro</h2>
+      <h2>{tr("Qual peça trocar primeiro")}</h2>
       <div className="rolagem" style={{ marginTop: 10 }}>
         <table className="troca-de-peca">
-          <thead><tr><th scope="col">Peça</th>{comMotor && <><th scope="col">Dano</th><th scope="col">Vida efetiva</th></>}<th scope="col">Nota</th></tr></thead>
+          <thead><tr><th scope="col">{tr("Peça")}</th>{comMotor && <><th scope="col">{tr("Dano")}</th><th scope="col">{tr("Vida efetiva")}</th></>}<th scope="col">{tr("Nota")}</th></tr></thead>
           <tbody>
             {emOrdem.map((s) => {
               const v = ganhos?.[s.slot], mediu = v && v.soma > -Infinity;
               return (
                 <tr key={s.slot} className={aberta === s.slot ? "ativa" : undefined} onClick={() => abrir(s.slot)}>
-                  <th scope="row"><button>{s.rotulo}</button><small>{s.item ? nomeDoItem(s.item) : "vazio"}</small></th>
-                  {comMotor && (["dano", "vida"] as const).map((k) => <td key={k} className={mediu ? corDoGanho(v[k]) : "sit-neutra"}>{mediu ? pctComSinal(v[k]) : ganhos ? "sem ganho" : "…"}</td>)}
-                  <td>{s.nota === null ? <span className="sit-neutra">{s.item?.raridade === "UNIQUE" ? "único" : "—"}</span> : num(s.nota)}</td>
+                  <th scope="row"><button>{s.rotulo}</button><small>{s.item ? nomeDoItem(s.item) : tr("vazio")}</small></th>
+                  {comMotor && (["dano", "vida"] as const).map((k) => <td key={k} className={mediu ? corDoGanho(v[k]) : "sit-neutra"}>{mediu ? pctComSinal(v[k]) : ganhos ? tr("sem ganho") : "…"}</td>)}
+                  <td>{s.nota === null ? <span className="sit-neutra">{s.item?.raridade === "UNIQUE" ? tr("único") : "—"}</span> : num(s.nota)}</td>
                 </tr>
               );
             })}
@@ -181,8 +182,8 @@ function PorOndeComecar({ painel, motor, escolha, aberta, abrir }: { painel: Pai
         </table>
       </div>
       <p className="regra" style={{ marginTop: 12 }}>
-        {comMotor ? `Ganho do item recomendado contra a peça de hoje, medido no PoB2${painel.build!.skill_principal ? ` pela skill ${painel.build!.skill_principal}` : ""}. ` : `Motor do PoB2 desligado: ${motor?.motivo}. `}
-        A nota, de 0 a 100, é só a qualidade dos mods. Imagens e nomes: poe2db.tw. Nome de item raro é sorteado pelo jogo e fica em inglês.
+        {comMotor ? tr("Ganho do item recomendado contra a peça de hoje, medido no PoB2{0}. ", painel.build!.skill_principal ? tr(" pela skill {0}", painel.build!.skill_principal) : "") : tr("Motor do PoB2 desligado: {0}. ", motor?.motivo)}
+        {tr("A nota, de 0 a 100, é só a qualidade dos mods. Imagens e nomes: poe2db.tw. Nome de item raro é sorteado pelo jogo e fica em inglês.")}
       </p>
     </section>
   );

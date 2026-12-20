@@ -18,6 +18,7 @@ from concurrent.futures import Future
 from pathlib import Path
 
 from . import config, principal
+from .idioma import t
 
 PASTA_POB = config.RAIZ / "motor" / "pob2"
 PASTA_SHIM = config.RAIZ / "motor" / "shim"
@@ -939,7 +940,7 @@ class Motor:
                 except Exception as e:  # sem motor o painel continua com os números do XML
                     self.erro = f"{type(e).__name__}: {e}"
             if self._lua is None:
-                futuro.set_exception(MotorIndisponivel(self.erro or "motor não iniciou"))
+                futuro.set_exception(MotorIndisponivel(self.erro or t("motor não iniciou")))
                 continue
             try:
                 futuro.set_result(funcao())
@@ -948,7 +949,7 @@ class Motor:
 
     def _executar(self, funcao, espera: float = 120):
         if not self.instalado():
-            raise MotorIndisponivel("o código do PoB2 não está em motor/pob2")
+            raise MotorIndisponivel(t("o código do PoB2 não está em motor/pob2"))
         with self._trava:
             if self._thread is None:
                 self._thread = threading.Thread(target=self._laco, daemon=True, name="motor-pob2")
@@ -985,7 +986,7 @@ class Motor:
             self._garantir_build(caminho)
             resultado = self._lua.globals().cc_trocar(slot, texto_item)
             if not isinstance(resultado, tuple) or resultado[0] is None:
-                raise ItemInvalido("Não reconheci a base do item. Copie com Ctrl+C dentro do jogo, com o mouse em cima da peça.")
+                raise ItemInvalido(t("Não reconheci a base do item. Copie com Ctrl+C dentro do jogo, com o mouse em cima da peça."))
             saida, nome, tipo = resultado
             return {"base": dict(self._base), "novo": dict(saida.items()), "nome": nome, "tipo": tipo}
         return self._executar(tarefa)
@@ -1124,7 +1125,7 @@ class Motor:
             xml = self._lua.globals().cc_importar(json.dumps(dados), xml_existente, nome)
             self._carregada = None
             if not xml:
-                raise MotorIndisponivel("o PoB2 não conseguiu montar a build")
+                raise MotorIndisponivel(t("o PoB2 não conseguiu montar a build"))
             return str(xml)
         return self._executar(tarefa, espera=300)
 
@@ -1135,7 +1136,7 @@ class Motor:
             novo = self._lua.globals().cc_bonus(xml, nome, linhas)
             self._carregada = None
             if not novo:
-                raise MotorIndisponivel("o PoB2 não conseguiu refazer a build")
+                raise MotorIndisponivel(t("o PoB2 não conseguiu refazer a build"))
             return str(novo)
         return self._executar(tarefa, espera=300)
 

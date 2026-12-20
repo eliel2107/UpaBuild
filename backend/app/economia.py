@@ -16,6 +16,7 @@ from pathlib import Path
 import httpx
 
 from . import config
+from .idioma import t
 
 AGENTE = f"UpaBuild/{config.VERSAO}"
 FORMATO = 1  # o campo "versao" do arquivo
@@ -116,8 +117,8 @@ def _precos(liga: str | None = None) -> _Precos:
             p.conferido, p.erro = agora, None
         except (httpx.HTTPError, OSError, ValueError) as e:
             sem_liga = isinstance(e, FileNotFoundError) or isinstance(e, httpx.HTTPStatusError) and e.response.status_code == 404
-            p.erro = (f"ainda não há arquivo de preços para a liga {liga}" if sem_liga
-                      else f"não deu para ler o arquivo de preços ({type(e).__name__})")
+            p.erro = (t("ainda não há arquivo de preços para a liga {0}", liga) if sem_liga
+                      else t("não deu para ler o arquivo de preços ({0})", type(e).__name__))
         return p
 
 
@@ -125,7 +126,7 @@ def moedas(liga: str | None = None, limite: int = 12) -> Economia:
     liga = liga or config.LIGA
     p = _precos(liga)
     if p.dados is None:
-        return Economia(liga=liga, erro=p.erro or "sem dado")
+        return Economia(liga=liga, erro=p.erro or t("sem dado"))
     nomes = {i["id"]: i for i in p.itens("Currency")}
     lista: list[Moeda] = []
     for linha in p.linhas("Currency"):
@@ -155,14 +156,14 @@ def preparar_unicos(liga: str | None = None) -> None:
 
 def _sem_preco(p: _Precos, motivo: str) -> tuple[None, str]:
     if p.dados is None:
-        erro = p.erro or "sem arquivo de preços"
+        erro = p.erro or t("sem arquivo de preços")
         return None, f"{erro[0].upper()}{erro[1:]}."
     return None, motivo
 
 
 def _referencia(p: _Precos, linha: dict, quantidade: int, volume: float | None) -> tuple[dict | None, str | None]:
     if not p.taxa:
-        return None, "O poe.ninja não informou a cotação do Divine."
+        return None, t("O poe.ninja não informou a cotação do Divine.")
     cada, anuncios = float(linha["primaryValue"]), linha.get("listingCount")
     return {"divine": cada * quantidade, "exalted": round(cada * p.taxa * quantidade, 2), "cada": round(cada * p.taxa, 4),
             "anuncios": anuncios,
@@ -183,7 +184,7 @@ def preco_avulso(nome: str, raridade: str, quantidade: int = 1, liga: str | None
                   if x.get("baseType") == nome and (x.get("variant") or "").upper() == raridade and x.get("primaryValue")), None)
     if linha:
         return _referencia(p, linha, quantidade, None)
-    return _sem_preco(p, "O poe.ninja não tem preço para este item agora.")
+    return _sem_preco(p, t("O poe.ninja não tem preço para este item agora."))
 
 
 def _unicos(p: _Precos) -> list[dict]:
@@ -198,9 +199,9 @@ def preco_do_unico(nome: str, base: str, liga: str | None = None) -> tuple[dict 
     # o mesmo único pode existir em bases diferentes, com preços bem diferentes
     na_base = [x for x in achados if x.get("baseType") == base]
     if achados and not na_base:
-        return None, "O poe.ninja tem esse único em outra base, mas não nesta."
+        return None, t("O poe.ninja tem esse único em outra base, mas não nesta.")
     if not na_base:
-        return _sem_preco(p, "O poe.ninja não tem preço para esse único agora.")
+        return _sem_preco(p, t("O poe.ninja não tem preço para esse único agora."))
     return _referencia(p, max(na_base, key=lambda x: x.get("listingCount") or 0), 1, None)
 
 

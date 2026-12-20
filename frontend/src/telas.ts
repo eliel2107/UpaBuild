@@ -1,15 +1,16 @@
 import { TELAS_EXTRAS } from "./extras";
+import { tr } from "./idioma";
 
 export type Tela = "agora" | "seguir" | "avaliar" | "arvore" | "equipamento" | "personagem" | "sessao" | `extra-${string}`;
 
 export const TELAS: { id: Tela; nome: string }[] = [
-  { id: "agora", nome: "Agora" },
-  { id: "seguir", nome: "Seguir build" },
-  { id: "avaliar", nome: "Avaliar" },
-  { id: "arvore", nome: "Árvore" },
-  { id: "equipamento", nome: "Equipamento" },
-  { id: "personagem", nome: "Personagem" },
-  { id: "sessao", nome: "Sessão" },
+  { id: "agora", nome: tr("Agora") },
+  { id: "seguir", nome: tr("Seguir build") },
+  { id: "avaliar", nome: tr("Avaliar") },
+  { id: "arvore", nome: tr("Árvore") },
+  { id: "equipamento", nome: tr("Equipamento") },
+  { id: "personagem", nome: tr("Personagem") },
+  { id: "sessao", nome: tr("Sessão") },
 ];
 for (const t of TELAS_EXTRAS) TELAS.splice(TELAS.findIndex((x) => x.id === t.depoisDe) + 1, 0, { id: t.id, nome: t.nome });
 

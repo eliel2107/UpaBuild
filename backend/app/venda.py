@@ -6,6 +6,7 @@ import threading
 import uuid
 
 from . import config
+from .idioma import t
 
 ESTADO = config.ESTADO / "venda.json"
 LIMITE = 200
@@ -29,7 +30,7 @@ def por(item: dict) -> list[dict]:
     with _trava:
         itens = listar()
         if len(itens) >= LIMITE:
-            raise ValueError(f"A lista já tem {LIMITE} itens: tire algum antes de pôr outro.")
+            raise ValueError(t("A lista já tem {0} itens: tire algum antes de pôr outro.", LIMITE))
         itens.append({"id": uuid.uuid4().hex[:12], **item})
         _gravar(itens)
         return itens

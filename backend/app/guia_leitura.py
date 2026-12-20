@@ -19,6 +19,7 @@ from pathlib import Path
 import httpx
 
 from . import colar
+from .idioma import t
 
 MAX_ARQUIVO = 5_000_000
 MAX_ABERTO = 20_000_000  # um .zip ou código pequeno pode abrir em muito mais do que isso, de propósito
@@ -97,17 +98,17 @@ def _ordem(nome: str) -> tuple[int, int]:
 
 def ler_arquivo(nome: str, dados: bytes) -> dict:
     if len(dados) > MAX_ARQUIVO:
-        raise GuiaInvalido("Esse arquivo é grande demais para ser uma build.")
+        raise GuiaInvalido(t("Esse arquivo é grande demais para ser uma build."))
     partes: list[tuple[str, bytes]] = []
     if zipfile.is_zipfile(io.BytesIO(dados)):
         try:
             with zipfile.ZipFile(io.BytesIO(dados)) as z:
                 de_build = [i for i in z.infolist() if i.filename.lower().endswith(".build")][:MAX_ETAPAS]
                 if sum(i.file_size for i in de_build) > MAX_ABERTO:
-                    raise GuiaInvalido("Esse arquivo é grande demais para ser uma build.")
+                    raise GuiaInvalido(t("Esse arquivo é grande demais para ser uma build."))
                 partes = [(Path(i.filename).stem, z.read(i)) for i in de_build]
         except (zipfile.BadZipFile, RuntimeError, NotImplementedError, zlib.error, OSError) as e:
-            raise GuiaInvalido("Não consegui abrir esse arquivo. Baixe de novo na página da build.") from e
+            raise GuiaInvalido(t("Não consegui abrir esse arquivo. Baixe de novo na página da build.")) from e
         # os guias guardam da última etapa para a primeira
         partes.reverse()
     else:
@@ -127,11 +128,11 @@ def ler_arquivo(nome: str, dados: bytes) -> dict:
         titulos.append(titulo)
         autor, link, classe = autor or _texto(d.get("author"), 60), link or _endereco(d.get("link")), classe or _texto(d.get("ascendancy"), 40)
     if not etapas:
-        raise GuiaInvalido("Esse arquivo não traz uma build do Path of Exile 2.")
+        raise GuiaInvalido(t("Esse arquivo não traz uma build do Path of Exile 2."))
     etapas.sort(key=lambda e: _ordem(e["nome"]))
     nome_do_zip = re.sub(r"\s*\(\d+\)$", "", Path(nome).stem)
     titulo = nome_do_zip if len(partes) > 1 else titulos[0]
-    return {"origem": "arquivo", "titulo": re.sub(r"^\[[^\]]*\]\s*", "", titulo)[:120] or "Build do arquivo", "autor": autor, "link": link,
+    return {"origem": "arquivo", "titulo": re.sub(r"^\[[^\]]*\]\s*", "", titulo)[:120] or t("Build do arquivo"), "autor": autor, "link": link,
             "ascensao": classe, "notas": "", "principal": None, "etapas": etapas}
 
 
@@ -157,14 +158,14 @@ def _baixar(url: str) -> str:
         # sem seguir desvio: o pedido não sai do site que o jogador colou
         with httpx.stream("GET", url, headers={"User-Agent": "UpaBuild"}, timeout=20) as r:
             if r.status_code == 404:
-                raise GuiaInvalido("Esse link não existe mais. Confira na página da build.")
+                raise GuiaInvalido(t("Esse link não existe mais. Confira na página da build."))
             r.raise_for_status()
             for parte in r.iter_bytes():
                 dados += parte
                 if len(dados) > MAX_ARQUIVO:
-                    raise GuiaInvalido("Esse código é grande demais para ser uma build.")
+                    raise GuiaInvalido(t("Esse código é grande demais para ser uma build."))
     except httpx.HTTPError as e:
-        raise GuiaInvalido("O site não entregou a build. Abra a página e copie o código dela.") from e
+        raise GuiaInvalido(t("O site não entregou a build. Abra a página e copie o código dela.")) from e
     return dados.decode("utf-8", "replace")
 
 
@@ -176,9 +177,9 @@ def ler_link_ou_codigo(colado: str) -> dict:
         if achado := padrao.fullmatch(endereco):
             return {**ler_codigo(_baixar(de_onde.format(achado[1]))), "link": pagina.format(achado[1])}
     if re.match(r"https?://(?:www\.)?(?:poe\.ninja|poe2\.ninja)/", colado):
-        raise GuiaInvalido("O poe.ninja não deixa programas lerem o site. Abra a página da build, copie o código do Path of Building e cole aqui.")
+        raise GuiaInvalido(t("O poe.ninja não deixa programas lerem o site. Abra a página da build, copie o código do Path of Building e cole aqui."))
     if re.match(r"https?://(?:www\.)?mobalytics\.gg/", colado):
-        raise GuiaInvalido("O Mobalytics não entrega a build por link. Na página, clique em Download Build File: o painel acha o arquivo sozinho.")
+        raise GuiaInvalido(t("O Mobalytics não entrega a build por link. Na página, clique em Download Build File: o painel acha o arquivo sozinho."))
     return ler_codigo(colado)
 
 
@@ -186,19 +187,19 @@ def ler_link_ou_codigo(colado: str) -> dict:
 def _abrir_codigo(codigo: str) -> str:
     codigo = re.sub(r"\s+", "", codigo)
     if codigo.lower().startswith(("http://", "https://")):
-        raise GuiaInvalido("Não leio builds desse endereço. Na página, copie o código do Path of Building ou o link do pobb.in.")
+        raise GuiaInvalido(t("Não leio builds desse endereço. Na página, copie o código do Path of Building ou o link do pobb.in."))
     if len(codigo) < 100 or len(codigo) > MAX_ARQUIVO or not re.fullmatch(r"[A-Za-z0-9_\-+/=]+", codigo):
-        raise GuiaInvalido("Isso não parece um código do Path of Building. Ele é um texto bem comprido, sem espaços.")
+        raise GuiaInvalido(t("Isso não parece um código do Path of Building. Ele é um texto bem comprido, sem espaços."))
     codigo = codigo.rstrip("=").replace("+", "-").replace("/", "_")
     try:
         bruto = base64.urlsafe_b64decode(codigo + "=" * (-len(codigo) % 4))
         abre = zlib.decompressobj()
         xml = abre.decompress(bruto, MAX_ABERTO)
         if abre.unconsumed_tail:
-            raise GuiaInvalido("Esse código é grande demais para ser uma build.")
+            raise GuiaInvalido(t("Esse código é grande demais para ser uma build."))
         return xml.decode("utf-8")
     except (binascii.Error, zlib.error, UnicodeDecodeError) as e:
-        raise GuiaInvalido("O código veio incompleto ou estragado. Copie de novo na página da build.") from e
+        raise GuiaInvalido(t("O código veio incompleto ou estragado. Copie de novo na página da build.")) from e
 
 
 def _item_do_codigo(texto: str) -> dict | None:
@@ -244,14 +245,14 @@ def _da_primeira_a_ultima(etapas: list[dict], em_uso: dict | None, um_so_conjunt
 def ler_codigo(codigo: str) -> dict:
     xml = _abrir_codigo(codigo)
     if "<!DOCTYPE" in xml or "<!ENTITY" in xml:
-        raise GuiaInvalido("Esse código não é uma build do Path of Building.")
+        raise GuiaInvalido(t("Esse código não é uma build do Path of Building."))
     try:
         raiz = ET.fromstring(xml)
     except ET.ParseError as e:
-        raise GuiaInvalido("O código veio incompleto ou estragado. Copie de novo na página da build.") from e
+        raise GuiaInvalido(t("O código veio incompleto ou estragado. Copie de novo na página da build.")) from e
     geral, arvores = raiz.find("Build"), raiz.findall("Tree/Spec")
     if raiz.tag != "PathOfBuilding2" or geral is None or not arvores:
-        raise GuiaInvalido("Esse código é de outro jogo. O UpaBuild lê só builds do Path of Exile 2.")
+        raise GuiaInvalido(t("Esse código é de outro jogo. O UpaBuild lê só builds do Path of Exile 2."))
     textos = {i.get("id"): i.text or "" for i in raiz.findall("Items/Item")}
     em_uso = int(re.sub(r"\D", "", raiz.find("Tree").get("activeSpec") or "") or 1) - 1
     nivel = int(re.sub(r"\D", "", geral.get("level") or "") or 0) or None
@@ -278,15 +279,15 @@ def ler_codigo(codigo: str) -> dict:
         for s in conjunto.findall("Slot") if conjunto is not None else ():
             if s.get("name") in SLOTS and (item := _item_do_codigo(textos.get(s.get("itemId"), ""))):
                 itens[s.get("name")] = item
-        etapas.append({"nome": titulo[:40] or (f"Etapa {n + 1}" if len(arvores) > 1 else "Versão final"),
+        etapas.append({"nome": titulo[:40] or (f"Etapa {n + 1}" if len(arvores) > 1 else t("Versão final")),
                        "nivel": nivel if n == em_uso else None, "nos": nos, "sets": sets, "skills": skills, "itens": itens})
         usada = etapas[-1] if n == em_uso else usada
     etapas = _da_primeira_a_ultima(etapas, usada, len(raiz.findall("Items/ItemSet")) == 1)
     if not etapas:
-        raise GuiaInvalido("Esse código não tem nenhuma passiva alocada.")
+        raise GuiaInvalido(t("Esse código não tem nenhuma passiva alocada."))
     notas = re.sub(r"\n{3,}", "\n\n", _COR.sub("", raiz.findtext("Notes") or "").strip())
     ascensao = _texto(geral.get("ascendClassName"), 40)
-    return {"origem": "codigo", "titulo": "Build do código", "autor": "", "link": None, "classe": _texto(geral.get("className"), 40),
+    return {"origem": "codigo", "titulo": t("Build do código"), "autor": "", "link": None, "classe": _texto(geral.get("className"), 40),
             "ascensao": "" if ascensao == "None" else ascensao, "notas": notas[:MAX_NOTAS], "principal": principal, "etapas": etapas}
 
 
@@ -325,5 +326,5 @@ def abrir_baixado(nome: str, pasta: Path | None = None) -> dict:
     """Só um dos arquivos que `baixados` mostrou: o nome vindo da tela nunca vira caminho."""
     pasta = pasta or _pasta_de_downloads()
     if nome not in {a["arquivo"] for a in baixados(pasta)}:
-        raise GuiaInvalido("Esse arquivo não está mais nos seus downloads.")
+        raise GuiaInvalido(t("Esse arquivo não está mais nos seus downloads."))
     return ler_arquivo(nome, (pasta / nome).read_bytes())

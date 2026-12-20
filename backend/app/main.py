@@ -23,6 +23,8 @@ from . import (
 )
 from .atalho import atalho
 from .motor import ItemInvalido, MotorIndisponivel, motor
+from . import idioma
+from .idioma import t
 
 
 @asynccontextmanager
@@ -32,7 +34,13 @@ async def _vida(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="UpaBuild", lifespan=_vida)
+class _Resposta(JSONResponse):
+    """Resposta em JSON no idioma do pedido (as listas fixas dos módulos são trocadas aqui)."""
+    def render(self, content) -> bytes:
+        return super().render(idioma.traduzir_textos(content))
+
+
+app = FastAPI(title="UpaBuild", lifespan=_vida, default_response_class=_Resposta)
 
 _LOCAIS = ("127.0.0.1", "localhost", "[::1]")
 
@@ -41,11 +49,12 @@ _LOCAIS = ("127.0.0.1", "localhost", "[::1]")
 async def so_este_computador(pedido: Request, seguir):
     """O painel só atende a própria máquina. Recusa pedido que chegue com outro nome de host (uma página
     da internet apontada para 127.0.0.1) e escrita vinda de outro site."""
+    idioma.definir(pedido.cookies.get("idioma"))
     anfitriao = (pedido.headers.get("host") or "").rsplit(":", 1)[0]
     origem = pedido.headers.get("origin")
     if anfitriao not in _LOCAIS or (
             pedido.method not in ("GET", "HEAD") and origem and origem.split("://")[-1].rsplit(":", 1)[0] not in _LOCAIS):
-        return JSONResponse({"detail": "O UpaBuild só responde a este computador."}, status_code=403)
+        return JSONResponse({"detail": t("O UpaBuild só responde a este computador.")}, status_code=403)
     return await seguir(pedido)
 
 
@@ -155,7 +164,7 @@ def painel(build: str | None = None) -> dict:
     if build:
         escolhido = next((a for a in arquivos if a.name == build), None)
         if escolhido is None:
-            raise HTTPException(404, "Build não encontrada na pasta do PoB2")
+            raise HTTPException(404, t("Build não encontrada na pasta do PoB2"))
         criterio = "manual"
     else:
         escolhido, criterio = _escolher_build(arquivos, log["personagem"])
@@ -186,7 +195,7 @@ def painel(build: str | None = None) -> dict:
     # Sets de armas 2 e 3: só mostrados (as contas do PoB2 usam o set 1)
     sets_de_armas = []
     for numero, sufixo in ((2, " Swap"), (3, " Set 3")):
-        pecas = [{"slot": f"Weapon {i}{sufixo}", "rotulo": f"{'Arma principal' if i == 1 else 'Mão secundária'} · set {numero}",
+        pecas = [{"slot": f"Weapon {i}{sufixo}", "rotulo": t("{0} · set {1}", t("Arma principal") if i == 1 else t("Mão secundária"), numero),
                   "item": _json(b.slots.get(f"Weapon {i}{sufixo}"))} for i in (1, 2)]
         # o set 2 existe para todo personagem, mesmo vazio; o 3 só quando há arma nele
         if numero == 2 or any(pc["item"] for pc in pecas):
@@ -200,15 +209,13 @@ def painel(build: str | None = None) -> dict:
     if p and criterio != "manual":
         if criterio == "recente":
             avisos.append(
-                f"Não há build de {p['nome']} na pasta do PoB2. Mostrando {b.arquivo} "
-                f"({b.classe}), a mais recente. Importe o personagem no PoB2 e salve."
+                t("Não há build de {0} na pasta do PoB2. Mostrando {1} ({2}), a mais recente. Importe o personagem no PoB2 e salve.", p['nome'], b.arquivo, b.classe)
             )
         elif criterio == "classe":
-            avisos.append(f"Não há build com o nome {p['nome']}; usando {b.arquivo}, da mesma classe.")
+            avisos.append(t("Não há build com o nome {0}; usando {1}, da mesma classe.", p['nome'], b.arquivo))
     if p and criterio in ("nome", "classe") and p["nivel"] > b.nivel:
         avisos.append(
-            f"A build do PoB2 está no nível {b.nivel}, mas o log mostra {p['nome']} no nível "
-            f"{p['nivel']}. Reimporte o personagem no PoB2 para atualizar os números."
+            t("A build do PoB2 está no nível {0}, mas o log mostra {1} no nível {2}. Reimporte o personagem no PoB2 para atualizar os números.", b.nivel, p['nome'], p['nivel'])
         )
 
     return {
@@ -235,7 +242,7 @@ def painel(build: str | None = None) -> dict:
 def _arquivo_da_build(nome: str) -> Path:
     escolhido = next((a for a in pob.listar_builds() if a.name == nome), None)
     if escolhido is None:
-        raise HTTPException(404, "Build não encontrada na pasta do PoB2")
+        raise HTTPException(404, t("Build não encontrada na pasta do PoB2"))
     return escolhido
 
 
@@ -264,7 +271,7 @@ _buscas_medidas: dict[tuple, dict] = {}  # medir um slot leva alguns segundos; g
 def _medir_slot(caminho: Path, slot: str) -> dict:
     """A busca do slot, medida uma vez e guardada até a build mudar. Devolve uma cópia."""
     arvore.aplicar_marcas(caminho)
-    chave = (*motor.chave(caminho), slot)
+    chave = (*motor.chave(caminho), slot, idioma.atual())  # os textos guardados já vêm traduzidos
     if chave not in _buscas_medidas:
         r = traducao.traduzir_resposta(_json(busca.montar(pob.ler_build(caminho), caminho, slot)))
         for s in ((r.get("recomendado") or {}).get("skills") or []):
@@ -302,7 +309,7 @@ def api_melhorar(p: PedidoDeMelhoria) -> dict:
     try:
         return melhorar.montar(_arquivo_da_build(p.build), p.modo, p.teto, p.trocas)
     except MotorIndisponivel as e:
-        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+        raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
 
 
 class MelhoriaFeita(BaseModel):
@@ -327,11 +334,11 @@ def api_busca_exata(pedido: BuscaExata) -> dict:
     try:
         medida = _medir_slot(_arquivo_da_build(pedido.build), pedido.slot)
     except MotorIndisponivel as e:
-        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+        raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
     conhecidos = {m["id_trade"] for m in medida["mods"] + medida["outros"]}
     exigidos = {m.id: m.minimo for m in pedido.mods if m.id in conhecidos}
     if not exigidos or not medida.get("consulta"):
-        raise HTTPException(422, "Marque pelo menos um mod deste slot")
+        raise HTTPException(422, t("Marque pelo menos um mod deste slot"))
     c = busca.consulta_exata(medida["consulta"], exigidos, medida["atributos"] if pedido.so_equipavel else None)
     return {"url": busca.link_com_preco(c, pedido.preco, pedido.moeda)}
 
@@ -355,7 +362,7 @@ def api_busca(build: str, slot: str, preco: float | None = None, moeda: str = "q
                 rec["url"] = busca.link_com_preco(consulta, preco, moeda)
         return saida
     except MotorIndisponivel as e:
-        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+        raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
 
 
 class Simulacao(BaseModel):
@@ -372,16 +379,16 @@ def _erros_do_item():
     except (colar.NaoEntendi, ItemInvalido) as e:
         raise HTTPException(422, str(e)) from e
     except MotorIndisponivel as e:
-        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+        raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
     except Exception as e:
         logging.getLogger("upabuild").exception("item não avaliado")
-        raise HTTPException(422, "O PoB2 não conseguiu ler este item.") from e
+        raise HTTPException(422, t("O PoB2 não conseguiu ler este item.")) from e
 
 
 def _texto_do_item(texto: str) -> str:
     texto = texto.strip()
     if not texto or len(texto) > 4000:
-        raise HTTPException(422, "Cole o texto de um item")
+        raise HTTPException(422, t("Cole o texto de um item"))
     return texto
 
 
@@ -438,7 +445,7 @@ def api_por_a_venda(pedido: AVender) -> dict:
     if pedido.moeda == "divine":
         taxa = economia.exalted_por_divine()
         if not taxa:
-            raise HTTPException(503, "Sem a cotação do Divine agora. Anote o preço em Exalted.")
+            raise HTTPException(503, t("Sem a cotação do Divine agora. Anote o preço em Exalted."))
         item["preco"] = round(pedido.preco * taxa, 2)
     try:
         return _venda(venda.por(item))
@@ -539,7 +546,7 @@ def api_conta() -> dict:
 @app.post("/api/conta/ligar")
 def api_conta_ligar(pedido: LigarConta) -> dict:
     if not pedido.aceito:
-        raise HTTPException(422, "É preciso concordar com o aviso para ligar.")
+        raise HTTPException(422, t("É preciso concordar com o aviso para ligar."))
     conta.ligar()
     return _estado_da_conta()
 
@@ -608,7 +615,7 @@ def api_campanha(pedido: BonusPegos) -> dict:
     except ValueError as e:
         raise HTTPException(409, str(e)) from e
     except MotorIndisponivel as e:
-        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+        raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
     return {"ok": True}
 
 
@@ -631,7 +638,7 @@ def api_abrir(pedido: PedidoDeAbrir) -> dict:
     trade = pedido.url.startswith("https://www.pathofexile.com/trade2/") and len(pedido.url) <= 12000
     conhecida = pedido.url in (PAGINA_DO_POB, PAGINA_DO_PROJETO, *PAGINAS_DE_BUILDS) or _GUIA_NO_SITE.fullmatch(pedido.url) or guia_leitura.pagina_de_codigo(pedido.url)
     if not trade and not conhecida:
-        raise HTTPException(422, "Só abro links de busca do trade oficial, a página do PoB2 e as de builds")
+        raise HTTPException(422, t("Só abro links de busca do trade oficial, a página do PoB2 e as de builds"))
     import webbrowser
     return {"aberto": bool(webbrowser.open(pedido.url, new=2))}
 
@@ -643,7 +650,7 @@ def api_icone(build: str, slot: str) -> FileResponse:
     item = b.slots.get(slot)
     arquivo = icones.icone(item.nome, item.base, item.raridade) if item else None
     if not arquivo:
-        raise HTTPException(404, "sem imagem para este item")
+        raise HTTPException(404, t("sem imagem para este item"))
     return FileResponse(arquivo, media_type="image/webp", headers={"Cache-Control": "max-age=86400"})
 
 
@@ -652,7 +659,7 @@ def api_icone_do_item(base: str, nome: str = "", raridade: Literal["NORMAL", "MA
     """Imagem de um item avaliado ou de uma runa sugerida, que não estão na build."""
     arquivo = icones.icone(nome, base, raridade) if colar.base(base) or melhorar.com_imagem(base) else None
     if not arquivo:
-        raise HTTPException(404, "sem imagem para este item")
+        raise HTTPException(404, t("sem imagem para este item"))
     return FileResponse(arquivo, media_type="image/webp", headers={"Cache-Control": "max-age=86400"})
 
 
@@ -694,9 +701,9 @@ def api_skill_principal(pedido: SkillPrincipal) -> dict:
     try:
         nome = motor.nome_da_skill(caminho, pedido.grupo)
     except MotorIndisponivel as e:
-        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+        raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
     if not nome:
-        raise HTTPException(422, "Essa skill não está na build")
+        raise HTTPException(422, t("Essa skill não está na build"))
     principal.escolher(caminho, pedido.grupo, nome)
     return {"nome": traducao.gema(nome)}
 
@@ -709,7 +716,7 @@ def api_suportes(build: str, grupo: int) -> dict:
     """Suportes que mais aumentam o dano de uma skill, medidos pelo motor (leva alguns segundos na 1ª vez)."""
     caminho = _arquivo_da_build(build)
     arvore.aplicar_marcas(caminho)
-    chave = (*motor.chave(caminho), grupo)
+    chave = (*motor.chave(caminho), grupo, idioma.atual())
     if chave not in _suportes_medidos:
         try:
             r = motor.suportes(caminho, grupo)
@@ -743,7 +750,7 @@ def api_arte(build: str) -> dict:
     try:
         a = motor.arte(_arquivo_da_build(build))
     except MotorIndisponivel as e:
-        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+        raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
     a["base"] = f"/arte/{a['versao']}/"
     traducao.nomes_da_galeria(a.get("galeria") or [])
     return a
@@ -754,9 +761,9 @@ def api_no(build: str, id: int) -> dict:
     try:
         r = arvore.medir(_arquivo_da_build(build), id)
     except MotorIndisponivel as e:
-        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+        raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
     if r is None:
-        raise HTTPException(404, "Nó não encontrado na árvore")
+        raise HTTPException(404, t("Nó não encontrado na árvore"))
     return r
 
 
@@ -770,11 +777,11 @@ class MarcaDeNo(BaseModel):
 def api_marcar(pedido: MarcaDeNo) -> dict:
     """Marca um nó (e o caminho até ele) como já alocado no jogo. Só muda a conta do painel."""
     if pedido.id is None:
-        raise HTTPException(422, "Informe o nó")
+        raise HTTPException(422, t("Informe o nó"))
     try:
         arvore.marcar(_arquivo_da_build(pedido.build), pedido.id)
     except MotorIndisponivel as e:
-        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+        raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
     return _arvore(pedido.build)
 
 
@@ -787,7 +794,7 @@ def api_desfazer(pedido: MarcaDeNo) -> dict:
 @app.post("/api/arvore/ajuste")
 def api_ajuste(pedido: MarcaDeNo) -> dict:
     if pedido.delta not in (-1, 1):
-        raise HTTPException(422, "O ajuste é de um ponto por vez")
+        raise HTTPException(422, t("O ajuste é de um ponto por vez"))
     arvore.ajustar(_arquivo_da_build(pedido.build), pedido.delta)
     return _arvore(pedido.build)
 
@@ -799,7 +806,7 @@ def _erros_do_guia():
     except guia_leitura.GuiaInvalido as e:
         raise HTTPException(422, str(e)) from e
     except MotorIndisponivel as e:
-        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+        raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
 
 
 def _do_guia(caminho: Path) -> dict:
@@ -885,7 +892,7 @@ async def api_arquivo_do_guia(pedido: Request, build: str, nome: str) -> dict:
     async for parte in pedido.stream():
         dados += parte
         if len(dados) > guia_leitura.MAX_ARQUIVO:
-            raise HTTPException(413, "Esse arquivo é grande demais para ser uma build.")
+            raise HTTPException(413, t("Esse arquivo é grande demais para ser uma build."))
 
     def trazer() -> dict:
         return _guardada(caminho, guia_leitura.ler_arquivo(nome, bytes(dados)))

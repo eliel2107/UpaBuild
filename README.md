@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/icone.png" alt="Ícone do UpaBuild" width="96" /></p>
 
 # UpaBuild
-**Painel de apoio para Path of Exile 2, em português, para deixar aberto na segunda tela.**
+**Painel de apoio para Path of Exile 2, em português, inglês ou espanhol, para deixar aberto na segunda tela.**
 
 O UpaBuild lê a build que você salvou no Path of Building 2 (PoB2), calcula tudo com o próprio motor do PoB2 e
 mostra, em português, o que melhorar: onde pôr o próximo ponto, qual peça trocar e por quê.
@@ -72,10 +72,15 @@ Não precisa baixar o código nem montar nada: os dois arquivos já vêm prontos
 * **Bônus permanentes da campanha**: o que você já pegou entra nas contas; do que falta, o painel avisa a área e o que
   fazer. Vale para personagens trazidos pela atualização automática.
 * **Sessão**: áreas, mortes e níveis lidos do log do jogo, e a cotação das moedas.
-* **Do seu jeito**: quatro perfis de cores, a atualização automática e a tecla do atalho ficam em Ajustes.
+* **Do seu jeito**: idioma (português, inglês ou espanhol), quatro perfis de cores, a atualização automática e a tecla
+  do atalho ficam em Ajustes.
 * **Leve**: com você no jogo, o painel fica parado e quase não usa processador.
 
-Mods de item, bases, gemas e passivas aparecem em português, mesmo com o jogo em inglês.
+Mods de item, bases, gemas e passivas aparecem no idioma escolhido (em português ou espanhol, com os textos do próprio
+jogo; em inglês, como no PoB2), mesmo com o jogo em outro idioma. A tela Avaliar lê o item copiado nos três idiomas.
+
+*English and Spanish: open **Ajustes** (Settings) at the bottom of the left menu and pick the language. / Inglés y
+español: abre **Ajustes** al final del menú de la izquierda y elige el idioma.*
 
 ## O que vem por aí
 

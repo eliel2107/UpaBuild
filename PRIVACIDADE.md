@@ -60,7 +60,7 @@ Para funcionar, o programa faz pedidos pela internet a serviços de terceiros, a
 | Serviço | O que é enviado | Para quê |
 |---|---|---|
 | github.com (raw.githubusercontent.com) | Nome da liga | Baixar o arquivo de preços, que o repositório do UpaBuild monta de hora em hora com os dados do poe.ninja: cotação das moedas e preços de únicos e de itens que se trocam (runas, essências, gemas, tabuletas e outros). A lista vem inteira e a comparação é feita no seu computador: ninguém fica sabendo qual item você avaliou |
-| poe2db.tw | Nomes de itens e de gemas da sua build, da build que você segue e dos itens que você avaliar, e das runas e emoções líquidas sugeridas | Imagens e textos em português |
+| poe2db.tw | Nomes de itens e de gemas da sua build, da build que você segue e dos itens que você avaliar, e das runas e emoções líquidas sugeridas | Imagens e textos no idioma escolhido (português ou espanhol; em inglês, só a descrição das gemas) |
 | pathofexile.com | A busca montada (filtros de item), só quando você clica num botão de busca | Abrir o trade oficial no seu navegador |
 | api.pathofexile.com e pathofexile.com | O login feito no PoB2 e o nome do personagem, **só com a atualização automática ligada** | Ler os seus personagens e renovar o acesso |
 | mobalytics.gg e poe.ninja (páginas de builds) | Nada além do acesso à página, quando você clica no botão | Abrir no seu navegador para você escolher uma build. O programa não lê essas páginas |

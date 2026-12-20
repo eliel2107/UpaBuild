@@ -1,6 +1,6 @@
-"""Item copiado do jogo (Ctrl+C), em português ou inglês, no texto em inglês que o PoB2 lê.
+"""Item copiado do jogo (Ctrl+C), em português, espanhol ou inglês, no texto em inglês que o PoB2 lê.
 
-O caminho contrário de `traducao.py`: as mesmas listas, do português para o inglês. Linha sem tradução conhecida não
+O caminho contrário de `traducao.py`: as mesmas listas, do português (ou espanhol) para o inglês. Linha sem tradução conhecida não
 é adivinhada: fica fora da conta e volta em `nao_lidas`, para a tela avisar.
 """
 from __future__ import annotations
@@ -27,6 +27,10 @@ _ROTULOS = {
     "qualidade": "Quality", "armadura": "Armour", "evasao": "Evasion Rating", "escudo de energia": "Energy Shield",
     "salvaguarda runica": "Runic Ward", "chance de bloqueio": "Block chance", "espirito": "Spirit", "requer": "Requires",
     "concede habilidade": "Grants Skill",
+    # espanhol
+    "clase de objeto": "Item Class", "rareza": "Rarity", "nivel de objeto": "Item Level", "engarces": "Sockets",
+    "calidad": "Quality", "probabilidad de bloqueo": "Block chance", "espiritu": "Spirit", "requiere": "Requires",
+    "otorga habilidad": "Grants Skill", "otorga la habilidad": "Grants Skill",
 }
 _INGLES = {v.lower(): v for v in _ROTULOS.values()} | {"evasion": "Evasion Rating"}
 # O PoB2 calcula sozinho, ou não usa
@@ -35,18 +39,21 @@ _IGNORAR = {
     "chance de golpe critico", "ataques por segundo", "tempo de recarga", "requisitos", "physical damage", "note",
     "sum", "soma", "elemental damage", "lightning damage", "cold damage", "fire damage", "chaos damage", "critical hit chance",
     "attacks per second", "reload time", "requirements",
+    "dano de rayo", "dano de fuego", "probabilidad de golpe critico", "tiempo de recarga", "suma",
 }
 _RARIDADES = {"normal": "Normal", "magico": "Magic", "raro": "Rare", "unico": "Unique", "magic": "Magic", "rare": "Rare", "unique": "Unique"}
 _MARCAS = {
     "rune": "rune", "runa": "rune", "implicit": "implicit", "implicito": "implicit", "enchant": "enchant",
     "encantamento": "enchant", "melhoria": "enchant", "crafted": "crafted", "criado": "crafted", "fractured": "fractured",
     "rompido": "fractured", "desecrated": "desecrated", "profanado": "desecrated",
+    "encantamiento": "enchant", "creado": "crafted", "fracturado": "fractured",
 }
 _ESTADOS = {
     "corrompido": "Corrupted", "espelhado": "Mirrored", "corrupted": "Corrupted", "mirrored": "Mirrored",
     "item rompido": "", "santificado": "", "nao modificavel": "", "fractured item": "", "sanctified": "", "unmodifiable": "",
+    "corrupto": "Corrupted", "reflejado": "Mirrored", "objeto fracturado": "", "no modificable": "",
 }
-_ATRIBUTOS = (("nivel", "Level"), ("for", "Str"), ("des", "Dex"), ("int", "Int"))
+_ATRIBUTOS = (("nivel", "Level"), ("for", "Str"), ("fue", "Str"), ("des", "Dex"), ("int", "Int"))
 
 _POR_TIPO = {
     "Helmet": "Helmet", "Body Armour": "Body Armour", "Gloves": "Gloves", "Boots": "Boots", "Amulet": "Amulet",
@@ -58,7 +65,10 @@ _TIPOS = {
     "body armour": "Body Armour", "peitoral": "Body Armour", "shield": "Shield", "escudo": "Shield", "focus": "Focus",
     "foco": "Focus", "quiver": "Quiver", "aljava": "Quiver", "ring": "Ring", "anel": "Ring", "amulet": "Amulet",
     "amuleto": "Amulet", "belt": "Belt", "cinto": "Belt",
+    "guantes": "Gloves", "yelmo": "Helmet", "armadura corporal": "Body Armour", "carcaj": "Quiver", "anillo": "Ring",
+    "cinturon": "Belt",
 }
+_LINGUAS = ("pt", "es")  # idiomas do jogo que o painel lê, além do inglês
 _SEM_SLOT = {"Flask", "Charm", "Jewel", "Transcendent Limb"}
 
 
@@ -152,25 +162,28 @@ def e_arma(nome: str) -> bool:
 
 @lru_cache(maxsize=1)
 def _nomes() -> tuple[dict[str, str], dict[str, str]]:
-    """(bases, únicos): nome em português ou inglês, sem acento -> nome em inglês."""
-    d = traducao._dados()
-    bases = {_norma(pt): en for pt, en in d.get("bases", {}).items() if en in _bases()}
+    """(bases, únicos): nome em português, espanhol ou inglês, sem acento -> nome em inglês."""
+    bases: dict[str, str] = {}
+    unicos: dict[str, str] = {}
+    for lingua in _LINGUAS:
+        d = traducao._dados(lingua)
+        bases.update({_norma(pt): en for pt, en in d.get("bases", {}).items() if en in _bases()})
+        unicos.update({_norma(pt): en for pt, en in d.get("unicos", {}).items()})
+        unicos.update({_norma(en): en for en in d.get("unicos", {}).values()})
     bases.update({_norma(b): b for b in _bases()})
-    unicos = {_norma(pt): en for pt, en in d.get("unicos", {}).items()}
-    unicos.update({_norma(en): en for en in d.get("unicos", {}).values()})
     return bases, unicos
 
 
 @lru_cache(maxsize=1)
 def _mods() -> dict[str, str]:
-    """Mod em português, sem acento e com # no lugar dos números -> o mesmo mod em inglês."""
+    """Mod em português ou espanhol, sem acento e com # no lugar dos números -> o mesmo mod em inglês."""
     de_item = Counter(
         _NUMERO.sub("#", re.sub(r"\([\d.]+-[\d.]+\)", "1", linha)).lower()
         for m in json.loads((config.DADOS / "mods_item.json").read_text(encoding="utf-8")).values()
         for k, linha in m.items() if k.isdigit() and isinstance(linha, str)
     )
     saida: dict[str, str] = {}
-    for en, pt in traducao._dados()["mods"].items():
+    for en, pt in ((en, pt) for lingua in _LINGUAS for en, pt in traducao._dados(lingua)["mods"].items()):
         chave = _norma(pt)
         # duas formas em inglês com a mesma tradução: vale a que mais sai em item (a outra é de mapa ou de passiva)
         if chave not in saida or de_item[en.lower()] > de_item[saida[chave].lower()]:
@@ -214,7 +227,8 @@ def mod_em_ingles(linha: str) -> str | None:
     if achado:
         return achado
     # as listas só têm "aumentado" e "mais"; "reduzido" e "menos" são a mesma frase com o sentido trocado
-    for de, para, en_de, en_para in ((r"reduzid", "aumentad", "increased", "reduced"), (r"\bmenos\b", "mais", "more", "less")):
+    for de, para, en_de, en_para in ((r"reduzid", "aumentad", "increased", "reduced"), (r"\bmenos\b", "mais", "more", "less"),
+                                     (r"reducid", "aumentad", "increased", "reduced"), (r"\bmenos\b", "más", "more", "less")):
         if re.search(de, linha, re.I):
             achado = _procurar(re.sub(de, para, linha, count=1, flags=re.I))
             if achado and en_de in achado:
@@ -249,7 +263,7 @@ def _requisitos(valor: str) -> str:
 def _concede(valor: str) -> str | None:
     m = re.search(r"(?:N[ií]vel|Level) (\d+) (.+)", valor, re.I) or re.search(r"()(.+)", valor)
     nome = m.group(2).strip()
-    en = next((k for k, g in traducao._dados()["gemas"].items() if _norma(nome) in (_norma(k), _norma(g["n"]))), None)
+    en = next((k for lingua in _LINGUAS for k, g in traducao._dados(lingua)["gemas"].items() if _norma(nome) in (_norma(k), _norma(g["n"]))), None)
     return f"Grants Skill: Level {m.group(1)} {en}" if en and m.group(1) else None
 
 

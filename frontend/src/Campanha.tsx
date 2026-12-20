@@ -2,8 +2,9 @@ import { Fragment, useState } from "react";
 import type { Painel, Recompensa } from "./tipos";
 import { num } from "./formato";
 import { enviar } from "./base";
+import { tr } from "./idioma";
 
-export const NOME_DO_ATO = (ato: number) => (ato === 7 ? "Depois da campanha" : `Ato ${ato}`);
+export const NOME_DO_ATO = (ato: number) => (ato === 7 ? tr("Depois da campanha") : tr("Ato {0}", ato));
 
 /** Quanto o bônus ainda soma nas resistências até o limite. 0 = não é de resistência; -1 = só daria resistência que já está no limite. */
 export function rendeDeRes(o: Recompensa["opcoes"][number], stats: Record<string, number>, cap: number): number {
@@ -47,28 +48,28 @@ export function BonusDaCampanha({ painel, aoSalvar }: { painel: Painel; aoSalvar
   async function salvar() {
     setSalvando(true); setErro(null);
     try { await enviar("/api/campanha", { build: b.arquivo, marcas }); aoSalvar(); }
-    catch (e) { setErro(e instanceof Error ? e.message : "Não deu para salvar."); }
+    catch (e) { setErro(e instanceof Error ? e.message : tr("Não deu para salvar.")); }
     finally { setSalvando(false); }
   }
   return (
     <section className="bloco campanha" id="campanha">
       <header>
-        <h2>Bônus permanentes da campanha</h2>
-        {editavel && <span className="rotulo">{pegas} de {recompensas.length} marcados</span>}
+        <h2>{tr("Bônus permanentes da campanha")}</h2>
+        {editavel && <span className="rotulo">{pegas} {tr("de")} {recompensas.length} {tr("marcados")}</span>}
       </header>
       {editavel ? (
         <div className="campanha-topo">
-          <p>O site do jogo não informa estes bônus. Marque os que você já pegou até as resistências abaixo baterem com as da tela do personagem no jogo.</p>
+          <p>{tr("O site do jogo não informa estes bônus. Marque os que você já pegou até as resistências abaixo baterem com as da tela do personagem no jogo.")}</p>
           <p className="campanha-res" aria-live="polite">
             {RESISTENCIAS_DA_CAMPANHA.map(([stat, nome]) => <span key={stat}>{nome} <b>{num(Math.min(painel.cap_resistencia, resistencia(stat)))}%</b></span>)}
           </p>
           <button className="botao solido" disabled={!mudou || salvando} onClick={salvar}>
-            {salvando ? "Refazendo os números…" : "Salvar e refazer os números"}
+            {salvando ? tr("Refazendo os números…") : tr("Salvar e refazer os números")}
           </button>
-          {erro && <p className="aviso" role="alert"><b>Não salvou.</b> {erro}</p>}
+          {erro && <p className="aviso" role="alert"><b>{tr("Não salvou.")}</b> {erro}</p>}
         </div>
       ) : (
-        <p className="regra">Esta build é um arquivo do PoB2, que o UpaBuild não altera. Marque lá, em Configuration, Quest Rewards, e salve. Abaixo, onde fica cada bônus.</p>
+        <p className="regra">{tr("Esta build é um arquivo do PoB2, que o UpaBuild não altera. Marque lá, em Configuration, Quest Rewards, e salve. Abaixo, onde fica cada bônus.")}</p>
       )}
       {[...new Set(visiveis.map((r) => r.ato))].map((ato) => (
         <Fragment key={ato}>
@@ -86,12 +87,12 @@ export function BonusDaCampanha({ painel, aoSalvar }: { painel: Painel; aoSalvar
                     <label htmlFor={editavel ? "bonus-" + r.id : undefined}>{texto}</label>
                     {editavel && r.opcoes.length > 1 && (
                       <select id={"bonus-" + r.id} value={marcas[r.id] ?? ""} onChange={(e) => marcar(r.id, e.target.value === "" ? null : Number(e.target.value))}>
-                        <option value="">Ainda não peguei</option>
-                        {r.opcoes.map((o, i) => <option key={i} value={i}>Peguei: {o.texto}</option>)}
+                        <option value="">{tr("Ainda não peguei")}</option>
+                        {r.opcoes.map((o, i) => <option key={i} value={i}>{tr("Peguei:")} {o.texto}</option>)}
                       </select>
                     )}
-                    {pega ? <small>✓ Já pego · {r.area}</small>
-                      : <small><b>{r.area}</b>{r.ao_alcance ? "" : ` · mais adiante, área de nível ${r.nivel}`}. {r.como}</small>}
+                    {pega ? <small>{tr("✓ Já pego ·")} {r.area}</small>
+                      : <small><b>{r.area}</b>{r.ao_alcance ? "" : tr(" · mais adiante, área de nível {0}", r.nivel)}. {r.como}</small>}
                   </div>
                 </li>
               );
@@ -101,11 +102,11 @@ export function BonusDaCampanha({ painel, aoSalvar }: { painel: Painel; aoSalvar
       ))}
       {jaSalvas > 0 && (
         <button className="botao" aria-expanded={tudo} onClick={() => setTudo(!tudo)}>
-          {tudo ? "Recolher os já pegos" : `Mostrar os já pegos (${jaSalvas})`}
+          {tudo ? tr("Recolher os já pegos") : tr("Mostrar os já pegos ({0})", jaSalvas)}
         </button>
       )}
     </section>
   );
 }
 
-export const RESISTENCIAS_DA_CAMPANHA = [["FireResist", "Fogo"], ["ColdResist", "Gelo"], ["LightningResist", "Raio"]] as const;
+export const RESISTENCIAS_DA_CAMPANHA = [["FireResist", tr("Fogo")], ["ColdResist", tr("Gelo")], ["LightningResist", tr("Raio")]] as const;

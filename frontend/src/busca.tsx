@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Economia, Painel, Slot } from "./tipos";
 import { num } from "./formato";
 import { LinkTrade, buscar, pct, type Motor } from "./base";
+import { LOCAL, tr } from "./idioma";
 
 export interface ModMedido { texto: string; ganho_dano: number; ganho_defesa: number; id_trade: string; tier?: number; valor: number; menor: number; atual: number | null }
 
@@ -32,7 +33,7 @@ export type Moeda = "qualquer" | "exalted" | "chaos" | "divine";
 
 export interface Orcamento { preco: number; moeda: Moeda }  // preco 0 = sem teto
 
-export const MOEDA_NOME: Record<Moeda, string> = { qualquer: "Qualquer moeda", exalted: "Exalted", chaos: "Chaos", divine: "Divine" };
+export const MOEDA_NOME: Record<Moeda, string> = { qualquer: tr("Qualquer moeda"), exalted: "Exalted", chaos: "Chaos", divine: "Divine" };
 
 export const lerOrcamento = (): Orcamento | null => {
   try {
@@ -67,9 +68,9 @@ export function CamposDePreco() {
   const aplicar = (preco: number, m: Moeda) => gravar(preco > 0 || m !== "qualquer" ? { preco, moeda: m } : null);
   return (
     <span className="orcamento-campos">
-      <input inputMode="decimal" placeholder="sem teto" value={texto} aria-label="Preço máximo por peça"
+      <input inputMode="decimal" placeholder={tr("sem teto")} value={texto} aria-label={tr("Preço máximo por peça")}
         onChange={(e) => { setTexto(e.target.value); aplicar(valor(e.target.value), moeda); }} />
-      <select value={moeda} aria-label="Moeda" onChange={(e) => aplicar(valor(texto), e.target.value as Moeda)}>
+      <select value={moeda} aria-label={tr("Moeda")} onChange={(e) => aplicar(valor(texto), e.target.value as Moeda)}>
         {(Object.keys(MOEDA_NOME) as Moeda[]).map((m) => <option key={m} value={m}>{MOEDA_NOME[m]}</option>)}
       </select>
     </span>
@@ -78,10 +79,10 @@ export function CamposDePreco() {
 
 /** O que a escolha de moeda e teto faz na busca, em uma frase. */
 export const frasePreco = (o: Orcamento | null) =>
-  !o ? "Anúncios em qualquer moeda e de qualquer preço."
-    : o.moeda === "qualquer" ? `Anúncios em qualquer moeda, até o equivalente a ${num(o.preco)} Exalted.`
-    : o.preco > 0 ? `Só anúncios em ${MOEDA_NOME[o.moeda]}, até ${num(o.preco)}. O que está em outra moeda não aparece.`
-    : `Só anúncios em ${MOEDA_NOME[o.moeda]}, de qualquer preço.`;
+  !o ? tr("Anúncios em qualquer moeda e de qualquer preço.")
+    : o.moeda === "qualquer" ? tr("Anúncios em qualquer moeda, até o equivalente a {0} Exalted.", num(o.preco))
+    : o.preco > 0 ? tr("Só anúncios em {0}, até {1}. O que está em outra moeda não aparece.", MOEDA_NOME[o.moeda], num(o.preco))
+    : tr("Só anúncios em {0}, de qualquer preço.", MOEDA_NOME[o.moeda]);
 
 export function CampoDeOrcamento({ economia }: { economia: Economia | null }) {
   const [o] = useOrcamento();
@@ -90,10 +91,10 @@ export function CampoDeOrcamento({ economia }: { economia: Economia | null }) {
   const divine = emExalted("divine");
   return (
     <div>
-      <div className="orcamento-linha"><span className="rotulo">Orçamento por peça, em todas as buscas</span><CamposDePreco /></div>
+      <div className="orcamento-linha"><span className="rotulo">{tr("Orçamento por peça, em todas as buscas")}</span><CamposDePreco /></div>
       <p className="regra">
         {frasePreco(o)}
-        {o && o.preco > 0 && taxa && divine ? ` São ≈ ${num(o.preco * taxa)} Exalted ou ${(o.preco * taxa / divine).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} Divine pelo poe.ninja.` : ""}
+        {o && o.preco > 0 && taxa && divine ? tr(" São ≈ {0} Exalted ou {1} Divine pelo poe.ninja.", num(o.preco * taxa), (o.preco * taxa / divine).toLocaleString(LOCAL, { maximumFractionDigits: 2 })) : ""}
       </p>
     </div>
   );
@@ -162,7 +163,7 @@ export function useSlotEscolhido(painel: Painel, motor: Motor | null, versao = "
 }
 
 export const ganhoDoMod = (m: ModMedido) =>
-  [m.ganho_dano > 0.05 ? `+${pct(m.ganho_dano)} dano` : "", m.ganho_defesa > 0.05 ? `+${pct(m.ganho_defesa)} vida efetiva` : ""].filter(Boolean).join(" · ");
+  [m.ganho_dano > 0.05 ? tr("+{0} dano", pct(m.ganho_dano)) : "", m.ganho_defesa > 0.05 ? tr("+{0} vida efetiva", pct(m.ganho_defesa)) : ""].filter(Boolean).join(" · ");
 
 /** Busca do jogador: ele marca os mods que o item precisa ter, e o link do trade sai só com eles, todos obrigatórios. */
 export function MontarBusca({ build, slot, busca }: { build: string; slot: string; busca: BuscaPesada }) {
@@ -222,13 +223,13 @@ export function MontarBusca({ build, slot, busca }: { build: string; slot: strin
               <label>
                 <input type="checkbox" checked={ligado} onChange={() => alternar(m)} />
                 <span>{semValor ? nome : m.texto}<small>
-                  {ganho ? <span className="sit-ok">{ganho}{semValor && ` com ${num(m.valor)}`}</span> : "não muda dano nem vida efetiva"}
-                  {m.atual !== null && ` · na sua peça: ${num(m.atual)}`}
+                  {ganho ? <span className="sit-ok">{ganho}{semValor && ` com ${num(m.valor)}`}</span> : tr("não muda dano nem vida efetiva")}
+                  {m.atual !== null && tr(" · na sua peça: {0}", num(m.atual))}
                 </small></span>
               </label>
               {ligado && (
-                <label className="minimo" title="Valor mínimo na busca"><span className="mono" aria-hidden="true">≥</span>
-                  <input inputMode="decimal" value={marcados[m.id_trade]} aria-label={`Valor mínimo de ${nome}`}
+                <label className="minimo" title={tr("Valor mínimo na busca")}><span className="mono" aria-hidden="true">≥</span>
+                  <input inputMode="decimal" value={marcados[m.id_trade]} aria-label={tr("Valor mínimo de {0}", nome)}
                     onChange={(e) => gravar({ ...marcados, [m.id_trade]: e.target.value })} />
                 </label>
               )}
@@ -240,25 +241,25 @@ export function MontarBusca({ build, slot, busca }: { build: string; slot: strin
   );
   return (
     <fieldset className="montar-busca">
-      <legend className="secao-titulo">O que procurar</legend>
-      <p className="regra">Os mods recomendados para a sua build. Marque os que o item precisa ter: o trade abre só com eles, do mais barato ao mais caro.</p>
-      <div><div className="orcamento-linha"><span className="rotulo">Pagar até</span><CamposDePreco /></div>
+      <legend className="secao-titulo">{tr("O que procurar")}</legend>
+      <p className="regra">{tr("Os mods recomendados para a sua build. Marque os que o item precisa ter: o trade abre só com eles, do mais barato ao mais caro.")}</p>
+      <div><div className="orcamento-linha"><span className="rotulo">{tr("Pagar até")}</span><CamposDePreco /></div>
         <p className="regra">{frasePreco(orcamento)}</p></div>
       {n > 0 && url
-        ? <LinkTrade className="botao solido" href={url}>Buscar com {n === 1 ? "este mod" : `estes ${n} mods`} <span aria-hidden="true">↗</span></LinkTrade>
-        : <button type="button" className="botao solido" disabled>{n === 0 ? "Marque pelo menos um mod" : "Montando a busca…"}</button>}
-      {grupo("Recomendados, do que mais rende ao que menos rende", listaRec)}
-      {grupo("Outros mods", outrosAVista, true)}
+        ? <LinkTrade className="botao solido" href={url}>{tr("Buscar com")} {n === 1 ? tr("este mod") : tr("estes {0} mods", n)} <span aria-hidden="true">↗</span></LinkTrade>
+        : <button type="button" className="botao solido" disabled>{n === 0 ? tr("Marque pelo menos um mod") : tr("Montando a busca…")}</button>}
+      {grupo(tr("Recomendados, do que mais rende ao que menos rende"), listaRec)}
+      {grupo(tr("Outros mods"), outrosAVista, true)}
       {outros.length > 0 && (
         <button type="button" className="botao contorno" aria-expanded={todos} onClick={() => setTodos(!todos)}>
-          {todos ? "Recolher os outros mods" : `Escolher outro mod (${outros.length})`}
+          {todos ? tr("Recolher os outros mods") : tr("Escolher outro mod ({0})", outros.length)}
         </button>
       )}
       {busca.atributos && Object.keys(busca.atributos).length > 0 && <label className="so-equipavel">
         <input type="checkbox" checked={soEquipavel} onChange={(e) => setSoEquipavel(e.target.checked)} />
-        <span>Só o que consigo equipar<small>até {num(exige.Str ?? 0)} de Força, {num(exige.Dex ?? 0)} de Destreza e {num(exige.Int ?? 0)} de Inteligência (o que você tem sem esta peça)</small></span>
+        <span>{tr("Só o que consigo equipar")}<small>{tr("até")} {num(exige.Str ?? 0)} {tr("de Força,")} {num(exige.Dex ?? 0)} {tr("de Destreza e")} {num(exige.Int ?? 0)} {tr("de Inteligência (o que você tem sem esta peça)")}</small></span>
       </label>}
-      <p className="regra">Poucos resultados? Baixe os mínimos ou desmarque um mod. Um item com todos os recomendados é raríssimo: comece por 2 ou 3.</p>
+      <p className="regra">{tr("Poucos resultados? Baixe os mínimos ou desmarque um mod. Um item com todos os recomendados é raríssimo: comece por 2 ou 3.")}</p>
     </fieldset>
   );
 }
@@ -275,10 +276,10 @@ export function ItemRecomendado({ build, slot, rotulo }: { build: string; slot: 
       .then((b) => vivo && setBusca(b)).catch(() => vivo && setFalhou(true));
     return () => { vivo = false; };
   }, [build, slot, orcamento?.preco, orcamento?.moeda]);
-  if (falhou) return <p className="regra">Não consegui medir este slot agora.</p>;
-  if (!busca) return <div className="esqueleto" style={{ height: 180, marginTop: 12 }} aria-busy="true" aria-label="Testando cada mod no PoB2" />;
+  if (falhou) return <p className="regra">{tr("Não consegui medir este slot agora.")}</p>;
+  if (!busca) return <div className="esqueleto" style={{ height: 180, marginTop: 12 }} aria-busy="true" aria-label={tr("Testando cada mod no PoB2")} />;
   const r = busca.recomendado;
-  if (!r) return <p className="regra" style={{ marginTop: 12 }}>{busca.observacao ?? "Nenhum mod deste slot melhorou a build no cálculo do PoB2."}</p>;
+  if (!r) return <p className="regra" style={{ marginTop: 12 }}>{busca.observacao ?? tr("Nenhum mod deste slot melhorou a build no cálculo do PoB2.")}</p>;
   const troca = (chave: string, sufixo = "") => {
     const a = r.antes[chave] ?? 0, d = r.depois[chave] ?? 0;
     if (Math.abs(d - a) < 0.5) return null;
@@ -286,8 +287,8 @@ export function ItemRecomendado({ build, slot, rotulo }: { build: string; slot: 
     return <><span className="mono">{num(a)}{sufixo}</span> <span aria-hidden="true">→</span> <b className={"mono " + (d >= a ? "sit-ok" : "sit-erro")}>{num(d)}{sufixo}</b><span className="mono">{pc}</span></>;
   };
   const linhas: [string, ReturnType<typeof troca>][] = [
-    ["Dano por segundo", troca("CombinedDPS")], ["Vida efetiva", troca("TotalEHP")], ["Vida", troca("Life")],
-    ["Res. fogo", troca("FireResist", "%")], ["Res. gelo", troca("ColdResist", "%")], ["Res. raio", troca("LightningResist", "%")], ["Res. caos", troca("ChaosResist", "%")],
+    [tr("Dano por segundo"), troca("CombinedDPS")], [tr("Vida efetiva"), troca("TotalEHP")], [tr("Vida"), troca("Life")],
+    [tr("Res. fogo"), troca("FireResist", "%")], [tr("Res. gelo"), troca("ColdResist", "%")], [tr("Res. raio"), troca("LightningResist", "%")], [tr("Res. caos"), troca("ChaosResist", "%")],
   ];
   const skills = r.skills.filter((s) => Math.abs(s.depois - s.antes) / Math.max(1, s.antes) > 0.005)
     .filter((s, i, todas) => todas.findIndex((x) => x.nome === s.nome) === i)
@@ -297,35 +298,34 @@ export function ItemRecomendado({ build, slot, rotulo }: { build: string; slot: 
     <>
       <MontarBusca key={`${build}|${slot}`} build={build} slot={slot} busca={busca} />
       <details className="mais-do-item">
-        <summary>Como a build fica com um item assim</summary>
+        <summary>{tr("Como a build fica com um item assim")}</summary>
         {(busca.conjunto ?? 1) > 1 && (
           <p className="regra">
-            Calculado com o set {["", "I", "II", "III"][busca.conjunto!]} na mão e os pontos de passiva dele. Dano medido em {busca.skill}.
-            {busca.base_do_set1 && ` O set está vazio, então testei o mesmo tipo de arma do set I (${busca.base_testada}).`}
+            {tr("Calculado com o set")} {["", "I", "II", "III"][busca.conjunto!]} {tr("na mão e os pontos de passiva dele. Dano medido em")} {busca.skill}.
+            {busca.base_do_set1 && tr(" O set está vazio, então testei o mesmo tipo de arma do set I ({0}).", busca.base_testada)}
           </p>
         )}
         <table className="muda"><tbody>
           {linhas.filter(([, v]) => v).map(([nome, v]) => <tr key={nome}><th scope="row">{nome}</th><td>{v}</td></tr>)}
         </tbody></table>
         {skills.length > 0 && (
-          <table className="muda"><thead><tr><th scope="col">Skills que ganham com ele</th><th scope="col">Dano por segundo</th></tr></thead><tbody>
+          <table className="muda"><thead><tr><th scope="col">{tr("Skills que ganham com ele")}</th><th scope="col">{tr("Dano por segundo")}</th></tr></thead><tbody>
             {skills.slice(0, 6).map((s) => (
               <tr key={s.grupo}>
-                <th scope="row">{s.pt ?? s.nome}{s.principal && <small className="sit-neutra"> mede o dano</small>}</th>
+                <th scope="row">{s.pt ?? s.nome}{s.principal && <small className="sit-neutra"> {tr("mede o dano")}</small>}</th>
                 <td>{num(s.antes)} → <b className="sit-ok">{num(s.depois)}</b>{s.antes > 0 && ` (+${pct((100 * (s.depois - s.antes)) / s.antes)})`}</td>
               </tr>
             ))}
           </tbody></table>
         )}
         <p className="regra">
-          Os três melhores prefixos e os três melhores sufixos que cabem em {rotulo.toLowerCase()}, no melhor tier do seu nível, testados juntos
-          numa {busca.base_testada}{busca.base_do_set1 ? "" : " no lugar do item de hoje"}. É um alvo, não um item à venda.
+          {tr("Os três melhores prefixos e os três melhores sufixos que cabem em")} {rotulo.toLowerCase()}{tr(", no melhor tier do seu nível, testados juntos numa")} {busca.base_testada}{busca.base_do_set1 ? "" : tr(" no lugar do item de hoje")}{tr(". É um alvo, não um item à venda.")}
         </p>
         <div className="acoes">
-          {r.url && <LinkTrade className="botao" href={r.url}>Buscar itens assim ↗</LinkTrade>}
-          {busca.url && <LinkTrade className="botao" href={busca.url}>Busca ampla por ganho ↗</LinkTrade>}
+          {r.url && <LinkTrade className="botao" href={r.url}>{tr("Buscar itens assim ↗")}</LinkTrade>}
+          {busca.url && <LinkTrade className="botao" href={busca.url}>{tr("Busca ampla por ganho ↗")}</LinkTrade>}
         </div>
-        <p className="regra">"Buscar itens assim" pede dois terços desses mods, do mais barato ao mais caro. Na "Busca ampla por ganho", clique em "Sum" num item para ver do maior ganho ao menor.</p>
+        <p className="regra">{tr("\"Buscar itens assim\" pede dois terços desses mods, do mais barato ao mais caro. Na \"Busca ampla por ganho\", clique em \"Sum\" num item para ver do maior ganho ao menor.")}</p>
       </details>
     </>
   );

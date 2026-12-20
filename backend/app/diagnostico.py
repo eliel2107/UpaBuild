@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from . import config
 from .mods import ModReconhecido, base
 from .pob import Build, Item
+from .idioma import t
 
 ELEMENTOS = [
     ("FireResist", "Fogo", "fogo"),
@@ -77,9 +78,9 @@ def problemas(build: Build) -> list[Problema]:
             saida.append(Problema(
                 id=f"res-{chave}",
                 gravidade="critico" if falta >= 30 else "atencao",
-                titulo=f"Resistência a {nome.lower()} em {valor:.0f}%",
-                detalhe=f"Faltam {falta:.0f} pontos para o limite de {cap}%.",
-                regra=f"Resistência elemental abaixo de {cap}%, já com a penalidade da campanha.",
+                titulo=t("Resistência a {0} em {1}%", nome.lower(), f'{valor:.0f}'),
+                detalhe=t("Faltam {0} pontos para o limite de {1}%.", f'{falta:.0f}', cap),
+                regra=t("Resistência elemental abaixo de {0}%, já com a penalidade da campanha.", cap),
             ))
 
     for stat, nome in ATRIBUTOS:
@@ -88,9 +89,9 @@ def problemas(build: Build) -> list[Problema]:
             saida.append(Problema(
                 id=f"attr-{stat.lower()}",
                 gravidade="critico",
-                titulo=f"{nome} insuficiente: {tem:.0f} de {precisa:.0f}",
-                detalhe=f"Faltam {precisa - tem:.0f} pontos; alguma gema ou item fica desativado.",
-                regra="Atributo menor que o maior requisito das gemas e itens equipados.",
+                titulo=t("{0} insuficiente: {1} de {2}", nome, f'{tem:.0f}', f'{precisa:.0f}'),
+                detalhe=t("Faltam {0} pontos; alguma gema ou item fica desativado.", f'{precisa - tem:.0f}'),
+                regra=t("Atributo menor que o maior requisito das gemas e itens equipados."),
             ))
 
     spirit = build.stat("SpiritUnreserved")
@@ -98,9 +99,9 @@ def problemas(build: Build) -> list[Problema]:
         saida.append(Problema(
             id="spirit",
             gravidade="critico",
-            titulo=f"Spirit estourado em {abs(spirit):.0f}",
+            titulo=t("Spirit estourado em {0}", f'{abs(spirit):.0f}'),
             detalhe=f"As skills reservam mais Spirit do que os {build.stat('Spirit'):.0f} disponíveis.",
-            regra="Spirit livre negativo no PoB2.",
+            regra=t("Spirit livre negativo no PoB2."),
         ))
 
     caos = build.stat("ChaosResist")
@@ -108,9 +109,9 @@ def problemas(build: Build) -> list[Problema]:
         saida.append(Problema(
             id="res-caos",
             gravidade="info",
-            titulo=f"Resistência a caos em {caos:.0f}%",
-            detalhe="Negativa. Caos não sofre a penalidade da campanha, então costuma ficar para depois.",
-            regra="Resistência a caos abaixo de 0%.",
+            titulo=t("Resistência a caos em {0}%", f'{caos:.0f}'),
+            detalhe=t("Negativa. Caos não sofre a penalidade da campanha, então costuma ficar para depois."),
+            regra=t("Resistência a caos abaixo de 0%."),
         ))
 
     botas = build.slots.get("Boots")
@@ -118,9 +119,9 @@ def problemas(build: Build) -> list[Problema]:
         saida.append(Problema(
             id="botas-velocidade",
             gravidade="info",
-            titulo="Botas sem velocidade de movimento",
-            detalhe="Velocidade de movimento só sai em botas e é o mod mais procurado nelas.",
-            regra="Nenhum mod de Movement Speed nas botas.",
+            titulo=t("Botas sem velocidade de movimento"),
+            detalhe=t("Velocidade de movimento só sai em botas e é o mod mais procurado nelas."),
+            regra=t("Nenhum mod de Movement Speed nas botas."),
         ))
 
     ordem = {"critico": 0, "atencao": 1, "info": 2}
@@ -141,7 +142,7 @@ def avaliar_slots(build: Build) -> list[SlotAvaliado]:
         if item.raridade == "UNIQUE":
             saida.append(SlotAvaliado(
                 slot, rotulo, categoria, tags, item, None,
-                "Item único: não entra na nota por tiers",
+                t("Item único: não entra na nota por tiers"),
                 mods=[ModAvaliado(m) for m in item.mods],
             ))
             continue
@@ -161,11 +162,11 @@ def avaliar_slots(build: Build) -> list[SlotAvaliado]:
         livres = max(0, MAX_AFIXOS - len(item.mods))
         nota = round(100 * soma / MAX_AFIXOS, 0)
         if item.raridade != "RARE":
-            motivo = f"Item {'mágico' if item.raridade == 'MAGIC' else 'comum'}: só {len(item.mods)} de {MAX_AFIXOS} mods"
+            motivo = t("Item mágico: só {0} de {1} mods" if item.raridade == "MAGIC" else "Item comum: só {0} de {1} mods", len(item.mods), MAX_AFIXOS)
         elif livres:
-            motivo = f"{livres} espaço(s) de mod sem uso"
+            motivo = t("{0} espaço(s) de mod sem uso", livres)
         else:
-            motivo = "6 mods; a nota vem dos tiers"
+            motivo = t("6 mods; a nota vem dos tiers")
         saida.append(SlotAvaliado(slot, rotulo, categoria, tags, item, nota, motivo, avaliados, livres))
     return saida
 

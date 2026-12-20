@@ -21,9 +21,10 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import arvore, avaliar, colar, config, economia, pob, traducao
+from . import arvore, avaliar, colar, config, economia, idioma, pob, traducao
 from .guia_leitura import GuiaInvalido
 from .motor import motor
+from .idioma import t
 
 ESTADO = config.ESTADO / "guias.json"
 PASTA = config.ESTADO / "guia"
@@ -98,7 +99,7 @@ def _seguido(caminho: Path) -> dict | None:
 def _guia(caminho: Path) -> dict:
     g = _seguido(caminho)
     if not g:
-        raise GuiaInvalido("Nenhuma build para seguir neste personagem.")
+        raise GuiaInvalido(t("Nenhuma build para seguir neste personagem."))
     return g
 
 
@@ -107,7 +108,7 @@ def seguir(caminho: Path, id_: str | None) -> None:
     with _trava:
         tudo = _tudo()
         if id_ and id_ not in tudo["builds"]:
-            raise GuiaInvalido("Essa build não está mais na lista.")
+            raise GuiaInvalido(t("Essa build não está mais na lista."))
         _de(tudo, caminho)["atual"] = id_
         _salvar(tudo)
 
@@ -116,7 +117,7 @@ def apagar(id_: str) -> None:
     with _trava:
         tudo = _tudo()
         if not tudo["builds"].pop(id_, None):
-            raise GuiaInvalido("Essa build não está mais na lista.")
+            raise GuiaInvalido(t("Essa build não está mais na lista."))
         for p in tudo["personagens"].values():
             p["atual"] = None if p["atual"] == id_ else p["atual"]
             p["feitos"].pop(id_, None)
@@ -130,7 +131,7 @@ def renomear(id_: str, nome: str) -> None:
         tudo = _tudo()
         g = tudo["builds"].get(id_)
         if not g:
-            raise GuiaInvalido("Essa build não está mais na lista.")
+            raise GuiaInvalido(t("Essa build não está mais na lista."))
         nome = " ".join(nome.split())
         g["apelido"] = nome if nome != g["titulo"] else ""
         _salvar(tudo)
@@ -188,7 +189,7 @@ def escolher_principal(caminho: Path, skill: str) -> None:
     with _trava:
         g, tudo = _guia(caminho), _tudo()
         if not any(s["nome"] == skill for e in g["etapas"] for s in e["skills"]):
-            raise GuiaInvalido("Essa skill não é do guia.")
+            raise GuiaInvalido(t("Essa skill não é do guia."))
         _de(tudo, caminho)["principal"][g["id"]] = skill
         _salvar(tudo)
 
@@ -197,14 +198,14 @@ def marcar(caminho: Path, etapa: int, nos: list[int]) -> None:
     """O jogador pôs no jogo estas passivas do guia."""
     e = _etapa(_guia(caminho), etapa)
     if not nos or not set(nos) <= set(e["nos"]):
-        raise GuiaInvalido("Essas passivas não são desta etapa do guia.")
+        raise GuiaInvalido(t("Essas passivas não são desta etapa do guia."))
     sets = {i: e["sets"][str(i)] for i in nos if str(i) in e["sets"]}
     arvore.marcar_caminho(caminho, nos, sets)
 
 
 def _etapa(g: dict, i: int) -> dict:
     if not 0 <= i < len(g["etapas"]):
-        raise GuiaInvalido("Essa etapa não existe no guia.")
+        raise GuiaInvalido(t("Essa etapa não existe no guia."))
     return g["etapas"][i]
 
 
@@ -268,7 +269,7 @@ def trazer(caminho: Path, lido: dict) -> str:
     if not g["principal"]:
         g["principal"] = _adivinhar_principal(caminho, g)
     if g["origem"] == "codigo" and g["principal"]:  # o código não traz nome
-        g["titulo"] = f"Build de {traducao.gema(g['principal']) or g['principal']}"
+        g["titulo"] = t("Build de {0}", traducao.gema(g['principal']) or g['principal'])
     with _trava:
         tudo, id_ = _tudo(), _id(g)
         antes = tudo["builds"].pop(id_, {})  # trazida de novo: volta para o topo da lista, com o nome que o jogador deu
@@ -740,7 +741,7 @@ def etapa(caminho: Path, i: int, nivel_no_jogo: int | None = None) -> dict:
         g = _guia(caminho)
         arvore.aplicar_marcas(caminho)
         impressao = zlib.crc32(json.dumps({k: v for k, v in g.items() if k != "feitos"}, sort_keys=True).encode())
-        chave = (motor.chave(caminho), nivel_no_jogo, arvore.ajuste(caminho), impressao, i)
+        chave = (motor.chave(caminho), nivel_no_jogo, arvore.ajuste(caminho), impressao, i, idioma.atual())
         if chave not in _medidas:
             if len(_medidas) > 40:
                 _medidas.clear()

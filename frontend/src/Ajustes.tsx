@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { buscar, enviar } from "./base";
 import { AtualizacaoAutomatica, useConta } from "./Conta";
 import type { AbrirBuild } from "./Menu";
+import { IDIOMAS, idioma, mudarIdioma, tr } from "./idioma";
 
 const TEMAS = [
   { id: "brasa", nome: "Brasa" },
@@ -47,21 +48,28 @@ export function Ajustes({ escolha, abrirBuild }: { escolha: string; abrirBuild: 
   const configurar = async (ligado: boolean, tecla: string, direto: boolean) => {
     setErro(null);
     try { avisar(await enviar<ConfigDoAtalho>("/api/atalho", { ligado, tecla, direto })); }
-    catch (e) { setErro(e instanceof Error ? e.message : "Não deu para salvar."); }
+    catch (e) { setErro(e instanceof Error ? e.message : tr("Não deu para salvar.")); }
   };
   return (
     <>
       <button className="botao abre-ajustes" onClick={abrir}>
         <i aria-hidden="true" />
-        <span>Ajustes<small className={!ligada ? undefined : ultimo && !ultimo.ok ? "sit-atencao" : "sit-ok"}>{!ligada ? "cores e atualização" : ultimo && !ultimo.ok ? "▲ atualização com problema" : "✓ atualização ligada"}</small></span>
+        <span>{tr("Ajustes")}<small className={!ligada ? undefined : ultimo && !ultimo.ok ? "sit-atencao" : "sit-ok"}>{!ligada ? tr("idioma, cores e atualização") : ultimo && !ultimo.ok ? tr("▲ atualização com problema") : tr("✓ atualização ligada")}</small></span>
       </button>
       <dialog ref={caixa} className="dialogo" aria-labelledby="titulo-ajustes" onClose={() => setAberta(false)}>
         <header>
-          <h2 id="titulo-ajustes">Ajustes</h2>
-          <button className="fechar" aria-label="Fechar" onClick={() => { setAberta(false); caixa.current?.close(); }}>✕</button>
+          <h2 id="titulo-ajustes">{tr("Ajustes")}</h2>
+          <button className="fechar" aria-label={tr("Fechar")} onClick={() => { setAberta(false); caixa.current?.close(); }}>✕</button>
         </header>
-        <h3>Perfil de cores</h3>
-        <div className="temas" role="group" aria-label="Cores do painel">
+        <h3>{tr("Idioma")}</h3>
+        <div className="temas" role="group" aria-label={tr("Idioma do painel")}>
+          {IDIOMAS.map((i) => (
+            <button key={i.id} lang={i.id} aria-pressed={idioma() === i.id} onClick={() => idioma() !== i.id && mudarIdioma(i.id)}>{i.nome}</button>
+          ))}
+        </div>
+        <p className="regra" style={{ marginTop: 8 }}>{tr("Os nomes de itens, mods e gemas seguem o idioma do jogo quando há tradução.")}</p>
+        <h3>{tr("Perfil de cores")}</h3>
+        <div className="temas" role="group" aria-label={tr("Cores do painel")}>
           {TEMAS.map((t) => (
             <button key={t.id} aria-pressed={tema === t.id} onClick={() => trocarTema(t.id)}><Amostra id={t.id} />{t.nome}</button>
           ))}
@@ -69,25 +77,24 @@ export function Ajustes({ escolha, abrirBuild }: { escolha: string; abrirBuild: 
         <AtualizacaoAutomatica {...daConta} aberta={aberta} escolha={escolha} abrirBuild={abrirBuild} />
         {atalho?.disponivel && (
           <>
-            <h3>Avaliar sem sair do jogo</h3>
+            <h3>{tr("Avaliar sem sair do jogo")}</h3>
             <div className="ajuste-linha">
               <label className="aceite" style={{ margin: 0 }}>
                 <input type="checkbox" checked={atalho.ligado} onChange={(e) => configurar(e.target.checked, atalho.tecla, atalho.direto)} />
-                <span>Usar o atalho</span>
+                <span>{tr("Usar o atalho")}</span>
               </label>
-              <select className="entrada" value={atalho.tecla} disabled={!atalho.ligado} aria-label="Tecla do atalho" onChange={(e) => configurar(atalho.ligado, e.target.value, atalho.direto)}>
+              <select className="entrada" value={atalho.tecla} disabled={!atalho.ligado} aria-label={tr("Tecla do atalho")} onChange={(e) => configurar(atalho.ligado, e.target.value, atalho.direto)}>
                 {atalho.teclas.map((t) => <option key={t}>{t}</option>)}
               </select>
             </div>
             <label className="aceite" style={{ margin: "12px 0 0" }}>
               <input type="checkbox" checked={atalho.ligado && atalho.direto} disabled={!atalho.ligado} onChange={(e) => configurar(atalho.ligado, atalho.tecla, e.target.checked)} />
-              <span>Com a tela Avaliar aberta, só o Ctrl+C basta</span>
+              <span>{tr("Com a tela Avaliar aberta, só o Ctrl+C basta")}</span>
             </label>
             <p className="regra" style={{ marginTop: 8 }}>
-              No jogo, passe o mouse na peça e aperte Ctrl+C. De outra tela do painel, aperte {atalho.tecla} em seguida. Só funciona com o jogo na
-              frente. O UpaBuild lê uma vez o que você copiou e descarta o que não for item.
+              {tr("No jogo, passe o mouse na peça e aperte Ctrl+C. De outra tela do painel, aperte")} {atalho.tecla} {tr("em seguida. Só funciona com o jogo na frente. O UpaBuild lê uma vez o que você copiou e descarta o que não for item.")}
             </p>
-            {atalho.ligado && atalho.ocupada && <p className="ultima-vez sit-atencao" role="status">Outro programa já usa {atalho.tecla}. Escolha outra tecla.</p>}
+            {atalho.ligado && atalho.ocupada && <p className="ultima-vez sit-atencao" role="status">{tr("Outro programa já usa")} {atalho.tecla}{tr(". Escolha outra tecla.")}</p>}
           </>
         )}
         {erro && <p className="ultima-vez sit-erro" role="alert">{erro}</p>}

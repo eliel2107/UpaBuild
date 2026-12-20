@@ -44,8 +44,9 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `economia.py` | Cotações e preços, lidos do arquivo de preços da liga |
 | `conta.py` | Atualização automática pela conta, opcional e desligada de fábrica |
 | `campanha.py` | Bônus permanentes da campanha: onde ficam, o que o jogador já pegou e a entrada deles na build importada |
-| `traducao.py` | Textos em português de mods, gemas e itens |
-| `colar.py` | Item copiado do jogo (português ou inglês) no texto que o PoB2 lê |
+| `idioma.py` | Idioma do pedido (cookie `idioma`: pt, en ou es) e `t()`, que traduz as mensagens pelos dicionários de `dados/idiomas/` |
+| `traducao.py` | Textos do jogo no idioma do painel: mods, gemas e itens em português ou espanhol; em inglês, o original |
+| `colar.py` | Item copiado do jogo (português, espanhol ou inglês) no texto que o PoB2 lê |
 | `avaliar.py` | Simula o item na build e decide entre usar, vender e deixar |
 | `avulsos.py` | Reconhece o item que não se equipa (moeda, runa, gema, pedra-guia, tabuleta) |
 | `melhorar.py` | Runas, passiva do amuleto e joias: o que rende mais sem trocar nenhuma peça |
@@ -145,6 +146,18 @@ Link colado: `guia_leitura.ler_link_ou_codigo` baixa só o código, dos mesmos e
 pob.codes e poe2db), um link por vez e só quando o jogador cola; não segue desvio para outro site e tem o mesmo limite
 de tamanho. O poe.ninja e o Mobalytics não são lidos: a tela pede o código ou o arquivo, e só abre essas páginas no
 navegador (lista fechada em `main.py`).
+
+## Idiomas
+
+O texto de origem é o português e é a própria chave dos dicionários. Na tela, `frontend/src/idioma.ts` tem `tr()`
+(dicionários em `frontend/src/idiomas/en.json` e `es.json`); no servidor, `backend/app/idioma.py` tem `t()`
+(dicionários em `dados/idiomas/`). A escolha fica em `localStorage["idioma"]` e num cookie, que o servidor lê a cada
+pedido; trocar recarrega a janela. Sem escolha, vale o idioma do Windows. Os textos fixos dos módulos (bônus da
+campanha, nomes de atributo) são trocados na resposta inteira (`traduzir_textos`), e o que é medido e guardado em
+memória leva o idioma na chave. Textos do jogo: `dados/traducao_<idioma>.json` e `dados/arvore_<idioma>.json`, gerados
+por `ferramentas/baixar_traducoes_pt.py [es]` e `ferramentas/baixar_arvore_pt.py 1.0 [es]`; o que vem do poe2db.tw
+fica guardado por idioma na pasta de estado. Texto novo na tela: envolver em `tr()` e pôr a tradução nos dois
+dicionários; o que fica sem tradução aparece em português.
 
 ## Onde os dados ficam
 

@@ -18,6 +18,7 @@ from urllib.parse import quote
 
 from . import arvore, avulsos, config, economia, pob, traducao
 from .motor import motor
+from .idioma import t
 
 ESTADO = config.ESTADO / "melhorias.json"
 COM_RUNA = ("Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves", "Boots")
@@ -141,26 +142,26 @@ def contra(x: dict, mana: dict, perdem: list[str], fraco: bool) -> list[str]:
     texto, saida = " ".join(x["linhas"]), []
     if "taken from Mana before Life" in texto:
         s = _segundos_de_mana(mana)
-        saida.append("Só protege enquanto você tem mana." + (
-            f" Usando a skill sem parar, o seu acaba em cerca de {_decimal(s)} s, sem contar frasco." if s and s < 20 else ""))
+        saida.append(t("Só protege enquanto você tem mana.") + (
+            t(" Usando a skill sem parar, o seu acaba em cerca de {0} s, sem contar frasco.", _decimal(s)) if s and s < 20 else ""))
     if "not on Low Mana" in texto:
-        saida.append("Parte do ganho some quando o mana fica baixo.")
+        saida.append(t("Parte do ganho some quando o mana fica baixo."))
     if re.search(r"Rare (or|and) Unique", texto):
-        saida.append("Só vale contra inimigos raros e únicos, como os chefes. Nos monstros comuns, não muda.")
+        saida.append(t("Só vale contra inimigos raros e únicos, como os chefes. Nos monstros comuns, não muda."))
     if re.search(r"\bRecently\b", texto):
-        saida.append("Depende do que aconteceu nos últimos segundos da luta.")
+        saida.append(t("Depende do que aconteceu nos últimos segundos da luta."))
     if perdem:
-        saida.append(("As runas de hoje se perdem: " if len(perdem) > 1 else "A runa de hoje se perde: ") + "; ".join(perdem) + ".")
+        saida.append((t("As runas de hoje se perdem: ") if len(perdem) > 1 else t("A runa de hoje se perde: ")) + "; ".join(perdem) + ".")
     if x.get("presa"):
-        saida.append("Depois de posta, não dá para trocar.")
+        saida.append(t("Depois de posta, não dá para trocar."))
     if x.get("longe") and x["longe"] <= PERTO:
         n = x["longe"]
-        saida.append(f"Esta passiva está a {n} {'ponto' if n == 1 else 'pontos'} da sua árvore: dá para pegar sem usar o amuleto.")
+        saida.append(t("Esta passiva está a {0} {1} da sua árvore: dá para pegar sem usar o amuleto.", n, 'ponto' if n == 1 else 'pontos'))
     if fraco:
-        saida.append("Pouca negociação hoje: confira o preço no trade antes de comprar.")
-    for chave, o_que in (("dano", "do seu dano"), ("vida", "da sua vida efetiva")):
+        saida.append(t("Pouca negociação hoje: confira o preço no trade antes de comprar."))
+    for chave, o_que in (("dano", t("do seu dano")), ("vida", t("da sua vida efetiva"))):
         if x[chave] < -0.05:
-            saida.append(f"Tira {_decimal(-x[chave])}% {o_que}.")
+            saida.append(t("Tira {0}% {1}.", _decimal(-x[chave]), o_que))
     return saida
 
 
@@ -246,7 +247,7 @@ def montar(caminho: Path, modo: str, teto: float | None, trocas: dict[str, str])
             "contra": [c for x in joia["mods"] for c in contra({**x, "dano": 0, "vida": 0}, m["mana"], [], False)],
             "url": _link_da_joia(joia, b.nivel)}
         resposta["joia"]["contra"] = list(dict.fromkeys(
-            "Parte do ganho só vale contra inimigos raros e únicos." if c.startswith("Só vale contra") else c for c in resposta["joia"]["contra"]))
+            t("Parte do ganho só vale contra inimigos raros e únicos.") if c.startswith("Só vale contra") else c for c in resposta["joia"]["contra"]))
     return resposta
 
 
@@ -293,7 +294,7 @@ def feitos(caminho: Path) -> list[str]:
 
 def marcar(caminho: Path, slot: str, sim: bool) -> list[str]:
     if slot != "joias" and slot != "Amulet" and slot not in COM_RUNA:
-        raise NaoServe("Essa peça não leva melhoria.")
+        raise NaoServe(t("Essa peça não leva melhoria."))
     with _trava:
         tudo, agora = _tudo(), set(feitos(caminho))
         agora = agora | {slot} if sim else agora - {slot}
