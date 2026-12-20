@@ -137,7 +137,14 @@ para "o que não copiar". O porquê de um item sai de compará-lo com ele mesmo 
 únicos do mesmo tipo que o jogador já pode usar, até 1 Divine. Os pontos dos sets II e III aparecem sem ganho porque a
 conta usa o set I. Cada etapa é medida quando é aberta e fica em memória até a build, as marcas ou o guia mudarem.
 
-O painel não lê os sites de builds: só abre as páginas no navegador (lista fechada em `main.py`).
+Etapas fora de ordem (a versão final guardada antes das de upar) são ordenadas pelo número de passivas. Quando a
+ascendência do guia não é a do personagem, a árvore dele não a traz: `guia.py` a manda à parte (`outra_ascendencia`),
+com os notáveis de cada etapa, para a tela dizer qual escolher.
+
+Link colado: `guia_leitura.ler_link_ou_codigo` baixa só o código, dos mesmos endereços que o PoB2 usa (pobb.in, Maxroll,
+pob.codes e poe2db), um link por vez e só quando o jogador cola; não segue desvio para outro site e tem o mesmo limite
+de tamanho. O poe.ninja e o Mobalytics não são lidos: a tela pede o código ou o arquivo, e só abre essas páginas no
+navegador (lista fechada em `main.py`).
 
 ## Onde os dados ficam
 

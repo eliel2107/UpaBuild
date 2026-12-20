@@ -23,8 +23,13 @@ Não precisa baixar o código nem montar nada: os dois arquivos já vêm prontos
 **Para usar**
 
 - [Recursos](#recursos)
+- [O que vem por aí](#o-que-vem-por-aí)
 - [Requisitos](#requisitos)
 - [Passo a passo](#passo-a-passo)
+  - [Veja o que fazer agora](#5-veja-o-que-fazer-agora)
+  - [Avalie um item que caiu](#6-avalie-um-item-que-caiu)
+  - [Siga a build de alguém](#7-siga-a-build-de-alguém)
+  - [Troque ou melhore as suas peças](#8-troque-ou-melhore-as-suas-peças)
   - [Depois de jogar](#depois-de-jogar)
 - [Atualização automática (opcional)](#atualização-automática-opcional)
 - [Problemas comuns](#problemas-comuns)
@@ -72,6 +77,20 @@ Não precisa baixar o código nem montar nada: os dois arquivos já vêm prontos
 
 Mods de item, bases, gemas e passivas aparecem em português, mesmo com o jogo em inglês.
 
+## O que vem por aí
+
+Em teste, ainda fora do programa. Pode mudar até chegar:
+
+* **Criar build**: monte a sua própria build, sem seguir ninguém. Você escolhe a ideia (classe, arma, a skill de
+  limpar mapa e a de chefe) e o painel explica o que faz essa skill crescer. Depois monta um roteiro por ato, com o
+  próximo passo medido no motor do PoB2: suporte, passiva ou peça. Dá para voltar a um ato, trocar a skill no meio do
+  caminho sem começar de novo, tirar um suporte e colar a peça que caiu no jogo para ver se ela entra no plano.
+* **Evolução**: uma foto da build a cada ato, com o dano no mapa, o dano no chefe e a vida efetiva, para ver o quanto
+  ela cresceu e o que mais pesou nisso. Também compara duas builds, uma mudança por vez, e no Seguir build mostra a
+  distância até a etapa do guia.
+
+Também na lista: comparar joias, frascos e patuás no Seguir build, e escudo, foco e aljava no roteiro do Criar build.
+
 ## Requisitos
 
 - Windows 10 ou 11 de 64 bits.
@@ -107,28 +126,71 @@ vá em **Import/Export Build**, clique em **Authorize** (só na primeira vez), e
 Abra o **UpaBuild** pelo menu Iniciar (na portátil, o `UpaBuild.exe`). Leia o aviso da primeira vez e clique em
 **Li e entendi**. A build que você salvou já aparece.
 
-### 5. Leia o painel
+### 5. Veja o que fazer agora
 
 <img alt="Tela Agora" src="docs/agora.jpg" width="100%" />
 
-A tela **Agora** resume o que fazer primeiro: os problemas da build, o próximo ponto de passiva e a peça que mais
-rende trocar. Na primeira vez, cada tela leva alguns segundos para medir; depois fica guardado enquanto o painel
-está aberto.
+A tela **Agora** abre com a resposta: o que fazer primeiro. Se você tem ponto de passiva parado, ela mostra onde pôr;
+senão, a peça que mais rende trocar. Embaixo ficam as resistências, a vida, o espírito e o dano, e a lista do que
+está errado na build. Na primeira vez, cada tela leva alguns segundos para medir; depois fica guardado enquanto o
+painel está aberto.
 
-Achou um item no jogo? Com a tela **Avaliar** aberta, passe o mouse nele e aperte **Ctrl+C**: ela responde na segunda
-tela, sem você sair do jogo. Com o painel em outra tela, aperte **Ctrl+D** em seguida. Com item do site de trade, copie o texto e cole na tela Avaliar, ou clique na peça em
-**Equipamento** e cole ali. A tecla só funciona com o jogo na frente; troque ou desligue em **Ajustes**.
+### 6. Avalie um item que caiu
 
-Quer copiar a build de alguém? Abra **Seguir build**. No Mobalytics, clique em **Download Build File** na página da
-build: o painel acha o arquivo nos seus downloads, vê a classe e liga a build ao seu personagem. Dá para guardar várias
-em **Minhas builds**, dar a cada uma o nome que quiser e trocar quem segue sem perder o que já marcou. Sem baixar nada: cole o link do
-pobb.in, do Maxroll, do pob.codes ou do poe2db. No poe.ninja, copie o código do Path of Building do personagem e cole
-na tela. O painel só abre as páginas do Mobalytics e do poe.ninja no seu navegador; não lê nada delas.
+<img alt="Tela Avaliar com um anel único" src="docs/avaliar.jpg" width="100%" />
+
+1. Abra a tela **Avaliar** no painel.
+2. No jogo, passe o mouse no item e aperte **Ctrl+C**. A resposta aparece na segunda tela, sem você sair do jogo. Com o
+   painel em outra tela, aperte **Ctrl+D** em seguida.
+3. O painel diz **Usa**, **Vende** ou **Deixa**, com o que muda no dano, na vida e nas resistências e quanto cada mod
+   rende. Único, moeda, runa, essência, gema e tabuleta vêm com o preço de referência; raro e azul abrem a busca de
+   parecidos no trade.
+4. Vai vender? Clique em **Pôr em Pra vender**: a soma aparece no rodapé, para saber quanto dá para gastar no próximo
+   upgrade.
+
+Item do site de trade também vale: copie o texto e cole no campo da tela. A tecla só funciona com o jogo na frente;
+troque ou desligue em **Ajustes**.
+
+### 7. Siga a build de alguém
+
+<img alt="Tela Seguir build com as etapas de uma build" src="docs/seguir.jpg" width="100%" />
+
+1. Abra **Seguir build** e clique em **Adicionar outra build**.
+2. Traga a build de um destes jeitos:
+   - **Mobalytics**: na página da build, clique em **Download Build File**. O painel acha o arquivo nos seus downloads;
+     é só clicar em **Adicionar esta build**. É o jeito mais completo: costuma vir do ato 1 ao fim de jogo.
+   - **Link**: cole o endereço da build no pobb.in, no Maxroll, no pob.codes ou no poe2db.
+   - **Código**: no poe.ninja ou no Path of Building, copie o código da build e cole no mesmo campo.
+3. O painel vê a classe e liga a build ao seu personagem. Cada etapa (ato, mapas, fim de jogo) vira uma lista de
+   passos em ordem: passivas, skills, suportes e peças, cada um com o ganho medido no **seu** personagem.
+4. Fez no jogo? Clique em **Já fiz**. **Ver na árvore** mostra o que é igual, o que falta e o que sobra.
+
+Se quem fez a build guardou só a versão final, vem uma etapa só, e a tela avisa. Em **Minhas builds** você guarda
+várias, dá o nome que quiser e escolhe qual personagem segue qual, sem perder o que já marcou. O painel só baixa a build
+do link que você colar; as páginas do Mobalytics e do poe.ninja ele só abre no seu navegador.
+
+### 8. Troque ou melhore as suas peças
+
+Na tela **Equipamento** (a imagem do topo desta página), clique numa peça: o painel mostra o que procurar no lugar
+dela, com o dano e a vida de antes e depois. Marque os mods que o item precisa ter e clique em **Buscar**: o trade
+oficial abre no seu navegador já preenchido, se quiser com teto de preço e moeda. Achou um? Cole o texto do item no
+campo **Achou um no trade?** e veja quanto ele rende antes de comprar.
+
+<img alt="Melhorar o que uso, na tela Equipamento" src="docs/melhorar.jpg" width="100%" />
+
+Em **Melhorar o que uso**, na mesma tela, ficam as melhorias sem trocar nenhuma peça: a runa de cada encaixe, a
+passiva do amuleto e as joias. Escolha se quer mais dano, mais vida ou os dois e quanto quer gastar; os números nas
+peças são a ordem do que rende mais. Pôs no jogo? Clique em **Já pus no jogo**.
+
+### 9. Árvore e personagem
 
 | | |
 |---|---|
 | <img alt="Tela Árvore" src="docs/arvore.jpg" /> | <img alt="Tela Personagem" src="docs/personagem.jpg" /> |
-| **Árvore**: onde pôr os próximos pontos | **Personagem**: skills, suportes e resistências |
+| **Árvore**: onde pôr os próximos pontos. Pôs no jogo? Marque no painel | **Personagem**: skills, suportes que mais aumentam o dano e bônus da campanha |
+
+Na tela **Personagem**, marque os bônus permanentes da campanha que você já pegou: o site do jogo não os informa, e
+sem eles as resistências e o espírito aparecem mais baixos que no jogo.
 
 ### Depois de jogar
 
