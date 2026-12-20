@@ -21,7 +21,7 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `backend/app` | O servidor. Um módulo por assunto (tabela abaixo) |
 | `backend/painel.py` | Entrada do programa instalado: sobe o servidor e abre a janela |
 | `backend/tests` | Testes (`pytest`) |
-| `frontend/src` | A tela: `App.tsx` (telas e blocos), `Arvore.tsx` (árvore em canvas), `Fundo.tsx` (fundo em galeria), `estilo.css` |
+| `frontend/src` | A tela, um arquivo por assunto (tabela abaixo) |
 | `dados` | Dados do jogo em JSON e as traduções. Ver `dados/LEIA-ME.md` |
 | `ferramentas` | Scripts que geram os arquivos de `dados` |
 | `motor/shim` | Substituto mínimo de um módulo nativo do PoB2 |
@@ -36,18 +36,43 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `pob.py` | Lê o XML de build do PoB2 (itens, skills, números salvos) |
 | `mods.py` | Reconhece os mods dos itens e seus tiers |
 | `diagnostico.py` | Problemas da build e nota de cada slot |
-| `motor.py` | Roda o código do PoB2 numa thread própria e expõe as medições |
+| `motor.py` | Roda o código do PoB2 numa thread própria e expõe as medições. Nas skills que o PoB2 mostra por golpe, o dano vira por segundo e soma o dano ao longo do tempo |
 | `busca.py` | Testa cada mod no motor, monta o item recomendado e o link do trade |
 | `trade.py` | Link de busca simples, usado quando o motor não está disponível |
 | `arvore.py` | Árvore de passivas: pontos livres, sugestões e marcas do jogador |
 | `registro.py` | Lê o `Client.txt` aos poucos (nível, áreas, mortes); ignora o chat |
-| `economia.py` | Cotações do poe.ninja, com cache |
+| `economia.py` | Cotações e preços, lidos do arquivo de preços da liga |
 | `conta.py` | Atualização automática pela conta, opcional e desligada de fábrica |
 | `campanha.py` | Bônus permanentes da campanha: onde ficam, o que o jogador já pegou e a entrada deles na build importada |
 | `traducao.py` | Textos em português de mods, gemas e itens |
 | `colar.py` | Item copiado do jogo (português ou inglês) no texto que o PoB2 lê |
+| `avaliar.py` | Simula o item na build e decide entre usar, vender e deixar |
+| `avulsos.py` | Reconhece o item que não se equipa (moeda, runa, gema, pedra-guia, tabuleta) |
+| `melhorar.py` | Runas, passiva do amuleto e joias: o que rende mais sem trocar nenhuma peça |
+| `venda.py` | Lista "Pra vender" |
+| `atalho.py` | Tecla que avalia o item copiado, só com o jogo na frente |
+| `guia_leitura.py` | Lê a build a seguir: arquivo do Mobalytics, código do PoB2 (colado ou pelo link de pobb.in, Maxroll, pob.codes e poe2db) e busca nos downloads |
+| `guia.py` | Compara a build seguida com a do jogador e monta os passos |
+| `principal.py` | Skill que mede o dano, quando o jogador escolhe outra |
 | `icones.py` | Imagens dos itens, baixadas uma vez e guardadas |
 | `main.py` | A API e a entrega da tela |
+
+## Arquivos da tela
+
+| Arquivo | Faz |
+|---|---|
+| `App.tsx` | A casca: escolhe a build, troca de tela e ouve os avisos do servidor |
+| `Agora.tsx`, `Seguir.tsx`, `Avaliar.tsx`, `Arvore.tsx`, `Equipamento.tsx`, `Personagem.tsx`, `Sessao.tsx` | Uma tela cada |
+| `Campanha.tsx`, `Faixa.tsx` | Bônus da campanha e faixa de medidas, usados na tela Personagem |
+| `Simulacao.tsx` | Campo de colar e tabelas de antes e depois, usados em Avaliar e Equipamento |
+| `Melhorar.tsx` | "Melhorar o que uso", a segunda parte da tela Equipamento |
+| `busca.tsx` | Item recomendado, orçamento e montagem da busca |
+| `Menu.tsx` | Menu da esquerda e avisos legais |
+| `Ajustes.tsx`, `Conta.tsx` | Perfis de cores, tecla do atalho e a atualização automática, numa janela só |
+| `extras.ts` | Vazio: ponto onde uma compilação de teste encaixa telas próprias |
+| `base.tsx`, `tipos.ts`, `telas.ts`, `lugares.ts` | Peças pequenas, tipos da API, lista de telas e lugar de cada peça no boneco |
+| `Fundo.tsx` | Fundo em galeria |
+| `estilo.css` | Todo o estilo; cores e temas ficam no topo |
 
 ## O motor
 
@@ -59,6 +84,61 @@ seguinte.
 As recomendações seguem sempre a mesma ideia: aplicar uma mudança (um mod, uma gema, um ponto de passiva), pedir ao
 PoB2 que recalcule e comparar dano por segundo e vida efetiva com a build de hoje.
 
+## Melhorar o que uso
+
+`melhorar.py` mede três coisas, uma por vez: cada runa que cabe na peça (sem encaixe, mede com um aberto e soma o Orbe do
+Artífice ao custo), cada passiva que as emoções líquidas põem no amuleto e cada mod de joia no primeiro engaste vazio da
+árvore. Entre as que cabem no teto e chegam a 85% do melhor ganho, vale a mais barata; o que tira mais de 1% do outro
+lado, ou está sem preço, aparece só como opção. "Tudo junto" equipa todas numa cópia e recalcula a build.
+
+- As receitas do amuleto ficam em `dados/emocoes.json` (`ferramentas/baixar_emocoes.py`), porque a árvore do PoB2 0.26.0
+  veio sem elas. Refaça a cada liga.
+- "Já pus no jogo" fica em `estado/melhorias.json` e some quando a build é salva de novo.
+- Os avisos de "O que pesa contra" saem do texto do mod em inglês (`contra`).
+
+## Avaliar item
+
+O veredito soma o ganho de dano e o de vida efetiva, em %. A partir de +3 o item serve; se ele derruba uma resistência
+elemental abaixo do limite, ou falta nível ou atributo, o painel manda arrumar antes. Se não serve, vale vender a partir
+do preço que o jogador definiu (5 Exalted de fábrica). Raro não tem preço de referência: o painel abre a busca de
+parecidos. Azul e branco só pedem isso com um mod entre os dois melhores da base, ou base do topo com nível de item 75
+ou mais. Preço com pouca negociação (menos de 5 Divine, ou de 5 anúncios) nunca vira "Vende": manda conferir.
+
+`atalho.py` registra a tecla no Windows só enquanto a janela do jogo está na frente e a devolve quando ela sai. A cada
+toque lê a área de transferência uma vez e avisa a tela por `/api/log/fluxo`. Com a tela
+Avaliar aberta (`/api/atalho/tela`, conexão que cai quando ela fecha), a cópia feita no jogo já basta: o contador de
+cópias do Windows diz quando ler. Nenhuma tecla é enviada ao jogo.
+
+## Preços
+
+O poe.ninja pede que programas instalados não consultem a API dele direto. Por isso `.github/workflows/precos.yml` roda
+`ferramentas/gerar_precos.py` de hora em hora e publica um arquivo por liga no ramo `precos`, que tem sempre um commit
+só. O programa lê esse arquivo e, a cada 15 minutos de uso, pergunta se ele mudou. Sem resposta, vale o último lido; a
+data que aparece na tela é a do arquivo.
+
+- Liga nova: acrescente o nome em `LIGAS`, no gerador, e troque a liga em `config.py`.
+- Mudou o formato do arquivo: aumente `versao` no gerador e `FORMATO` em `economia.py`. Programas antigos passam a
+  avisar que não conseguem ler.
+- Para testar sem o GitHub: gere numa pasta e aponte `POE2CC_PRECOS` (ou `precos` no `config.json`) para ela.
+
+## Seguir build
+
+`guia_leitura.py` aceita dois formatos e devolve o mesmo modelo: etapas, cada uma com passivas, skills e itens. O `.zip`
+(ou `.build`) é o arquivo que o próprio jogo usa no planejador, com passivas e gemas pelo código interno; o código do
+PoB2 é XML comprimido, e cada árvore dele vira uma etapa. Os dois são dado de fora: há limite de tamanho antes e depois
+de descomprimir, nada é extraído para o disco e XML com DOCTYPE é recusado.
+
+`guia.py` troca os códigos pelos dados do motor e guarda as builds em `guias.json`, junto de quem
+segue cada uma. O vínculo é com o personagem, e não com o arquivo (a build do PoB2 e a automática dividem o mesmo), e os
+passos feitos são de cada par personagem e build. Build nova é ligada sozinha se só um personagem é da classe dela. A conta usa uma cópia
+da build do jogador com a skill do guia como principal; `motor.testar` aplica passivas e uma peça nela sem recarregar.
+Vira passo o que soma pelo menos 2% (dano mais vida efetiva) sem derrubar demais nenhum dos dois; o resto das peças vai
+para "o que não copiar". O porquê de um item sai de compará-lo com ele mesmo sem cada mod, e os substitutos são os
+únicos do mesmo tipo que o jogador já pode usar, até 1 Divine. Os pontos dos sets II e III aparecem sem ganho porque a
+conta usa o set I. Cada etapa é medida quando é aberta e fica em memória até a build, as marcas ou o guia mudarem.
+
+O painel não lê os sites de builds: só abre as páginas no navegador (lista fechada em `main.py`).
+
 ## Onde os dados ficam
 
 O que o programa grava vai para `config.ESTADO`: `%LOCALAPPDATA%\UpaBuild` no programa instalado, `meus-dados` na
@@ -67,8 +147,8 @@ no PoB2 nunca são alteradas. A única escrita fora dessa pasta é a renovação
 
 ## Atualização automática
 
-`conta.py` vem desligado. Ligado, uma thread verifica o personagem ao abrir o programa e a cada 30 minutos, se o log do
-jogo mudou. Na primeira conexão traz também os outros personagens da mesma liga. Se falta autorizar a
+`conta.py` vem desligado. Ligado, uma thread verifica o personagem ao abrir o programa, quando a janela volta a ter foco
+(com folga de 5 minutos) e a cada 15 minutos, sempre só se o log do jogo mudou. O personagem é o da build aberta no menu. Na primeira conexão traz também os outros personagens da mesma liga. Se falta autorizar a
 conta no PoB2, a tela mostra o guia e a thread olha a data do `Settings.xml` a cada 4 segundos, sem falar com o site.
 A build só é refeita se itens, skills, joias, passivas, classe ou nível mudaram, e vai para
 `importadas/<Personagem> (automática).xml` na pasta de dados. O acesso vencido é renovado e gravado no `Settings.xml` do
@@ -77,7 +157,7 @@ site de mentira: nunca ponha login ou personagem de verdade neles.
 
 ## Regras que não mudam
 
-- Só ler arquivos (builds e `Client.txt`). Sem memória do jogo, sem injeção, sem automação de teclas ou cliques.
+- Só ler arquivos (builds e `Client.txt`) e, a pedido do jogador, o item copiado. Sem memória do jogo, sem injeção, sem automação de teclas ou cliques.
 - O `Settings.xml` do PoB2, que guarda o login da conta, só é aberto por `conta.py`, e só com a atualização automática
   ligada pelo jogador. Login nunca aparece em tela, registro, erro ou arquivo do programa.
 - Não consultar o trade: só montar o link.

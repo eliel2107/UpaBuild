@@ -1,5 +1,19 @@
 # Histórico de versões
 
+## 1.5.0 (20/12/2026)
+
+- Visual novo: uma tela por vez, letra nova e quatro temas de cor (Brasa, Divino, Vaal e Gelo), em Ajustes.
+- Avaliar: copie um item no jogo com Ctrl+C e o painel diz se ele serve para a sua build, se vale vender ou se é para
+  deixar. Únicos, moedas, runas, essências, gemas e tabuletas vêm com o preço do poe.ninja; raros e azuis abrem a busca
+  de parecidos no trade. Lista "Pra vender" para somar o que separou.
+- Seguir build: traga a build de quem você acompanha (arquivo do Mobalytics, ou link ou código do Path of Building) e
+  receba o passo a passo até ela, etapa por etapa, medido no seu personagem. Dá para guardar várias, dar nome a cada
+  uma e escolher qual personagem segue qual. Links aceitos: pobb.in, Maxroll, pob.codes e poe2db.
+- Melhorar o que uso: runas, passiva do amuleto e joias que mais rendem sem trocar nenhuma peça.
+- Preços pelo arquivo do repositório, atualizado de hora em hora: o programa não chama mais o poe.ninja.
+- A atualização automática segue a build aberta no menu, de 15 em 15 minutos e ao voltar à janela.
+- Textos da árvore em português sem marcação do jogo no meio.
+
 ## 1.4.1 (19/12/2026)
 
 - O aviso de bônus da campanha deixa por último os de resistência que já está no limite.

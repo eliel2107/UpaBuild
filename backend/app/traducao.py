@@ -150,9 +150,14 @@ def descricao_da_gema(nome: str) -> str | None:
         return None
     trecho = re.search(r'<div class="secDescrText">(.*?)</div>', pagina, re.S)
     texto = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", trecho.group(1)))).strip() if trecho else ""
-    guardadas[nome] = texto
-    _GUARDADAS.parent.mkdir(parents=True, exist_ok=True)
-    _GUARDADAS.write_text(json.dumps(guardadas, ensure_ascii=False), encoding="utf-8")
+    with _trava:  # relê antes de gravar: outra busca em paralelo pode ter guardado a dela
+        try:
+            guardadas = json.loads(_GUARDADAS.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            guardadas = {}
+        guardadas[nome] = texto
+        _GUARDADAS.parent.mkdir(parents=True, exist_ok=True)
+        _GUARDADAS.write_text(json.dumps(guardadas, ensure_ascii=False), encoding="utf-8")
     return texto or None
 
 
@@ -226,7 +231,7 @@ def nomes_do_item(item: dict) -> None:
     if base_pt:
         item["base_pt"] = base_pt
     if raridade == "UNIQUE" and nome and nome != base:
-        titulo = _pagina_pt(nome)
+        titulo = (_pagina_pt(nome) or "").replace("_", " ")  # sem tradução, a página traz o nome do endereço
         if titulo:
             item["nome_pt"] = (titulo[: -len(base_pt)] if base_pt and titulo.endswith(base_pt) else titulo).strip() or titulo
 

@@ -7,6 +7,7 @@ salva de novo no PoB2 (o XML novo já traz os pontos).
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -22,12 +23,14 @@ QUANTOS = 8
 def _pt() -> dict:
     """Nomes e efeitos dos nós em português (dados/arvore_pt.json, de ferramentas/baixar_arvore_pt.py)."""
     try:
-        return json.loads((config.DADOS / "arvore_pt.json").read_text(encoding="utf-8"))["nos"]
+        texto = (config.DADOS / "arvore_pt.json").read_text(encoding="utf-8")
+        # a fonte traz marcação do jogo (<underline>{Nome}) e um espaço invisível no começo de algumas linhas
+        return json.loads(re.sub(r"<\w+>\{([^{}]*)\}", r"\1", texto).replace("\u3164", ""))["nos"]
     except (OSError, ValueError, KeyError):
         return {}
 
 
-def _traduzir(r: dict) -> dict:
+def em_portugues(r: dict) -> dict:
     """Troca nome e efeitos de um nó medido pelos textos em português, quando existem."""
     t = _pt().get(str(r.get("id")))
     if t:
@@ -66,7 +69,7 @@ def manter_marcas(caminho: Path, salvo_em: float) -> None:
 
 
 def _aplicar(caminho: Path, e: dict) -> None:
-    motor.marcar_alocados(caminho, tuple(i for grupo in e["grupos"] for i in grupo))
+    motor.marcar_alocados(caminho, tuple(i for grupo in e["grupos"] for i in grupo), {int(i): w for i, w in e.get("sets", {}).items()})
 
 
 ASC_TOTAL = 8
@@ -75,6 +78,30 @@ ASC_TOTAL = 8
 def aplicar_marcas(caminho: Path) -> None:
     """Deixa o motor com os pontos que o jogador marcou no painel."""
     _aplicar(caminho, _estado(caminho))
+
+
+def _pontos(pt: dict, ajuste: int, nivel_no_jogo: int | None) -> dict:
+    nivel = max(pt["nivel"], nivel_no_jogo or 0)
+    total = (nivel - 1) + pt["missoes"] + ajuste
+    return {
+        "usados": pt["usados"], "asc_usados": pt["asc_usados"], "asc_total": ASC_TOTAL,
+        "nivel_build": pt["nivel"], "nivel_no_jogo": nivel_no_jogo, "nivel": nivel,
+        "por_nivel": nivel - 1, "missoes": pt["missoes"], "ajuste": ajuste,
+        "total": total, "livres": total - pt["usados"],
+    }
+
+
+def ajuste(caminho: Path) -> int:
+    return _estado(caminho)["ajuste"]
+
+
+def com_marcas(caminho: Path, nivel_no_jogo: int | None = None) -> dict:
+    """A árvore com os pontos marcados no painel, sem medir sugestões."""
+    e = _estado(caminho)
+    _aplicar(caminho, e)
+    a = motor.arvore(caminho)
+    a["pontos"] = _pontos(a["pontos"], e["ajuste"], nivel_no_jogo)
+    return a
 
 
 def montar(caminho: Path, nivel_no_jogo: int | None = None) -> dict:
@@ -87,7 +114,7 @@ def montar(caminho: Path, nivel_no_jogo: int | None = None) -> dict:
         if t:
             n["n"] = t["n"]
     a["em_portugues"] = bool(pt)
-    proximos = [_traduzir(p) for p in motor.proximos_pontos(caminho, ALCANCE) if p["dano"] + p["defesa"] > 0.05]
+    proximos = [em_portugues(p) for p in motor.proximos_pontos(caminho, ALCANCE) if p["dano"] + p["defesa"] > 0.05]
     for p in proximos:
         p["por_ponto"] = (p["dano"] + p["defesa"]) / p["pontos"]
     proximos.sort(key=lambda p: p["por_ponto"], reverse=True)
@@ -96,21 +123,13 @@ def montar(caminho: Path, nivel_no_jogo: int | None = None) -> dict:
     # então mostra sempre o que dá para pegar com até 2 pontos.
     ascendencia = []
     if a.get("ascensao"):
-        ascendencia = [_traduzir(p) for p in motor.proximos_de_ascendencia(caminho, 2)]
+        ascendencia = [em_portugues(p) for p in motor.proximos_de_ascendencia(caminho, 2)]
         for p in ascendencia:
             p["por_ponto"] = (p["dano"] + p["defesa"]) / p["pontos"]
         ascendencia.sort(key=lambda p: (p["por_ponto"], -p["pontos"]), reverse=True)
     a["ascendencia"] = ascendencia[:6]
 
-    pt = a["pontos"]
-    nivel = max(pt["nivel"], nivel_no_jogo or 0)
-    total = (nivel - 1) + pt["missoes"] + e["ajuste"]
-    a["pontos"] = {
-        "usados": pt["usados"], "asc_usados": pt["asc_usados"], "asc_total": ASC_TOTAL,
-        "nivel_build": pt["nivel"], "nivel_no_jogo": nivel_no_jogo, "nivel": nivel,
-        "por_nivel": nivel - 1, "missoes": pt["missoes"], "ajuste": e["ajuste"],
-        "total": total, "livres": total - pt["usados"],
-    }
+    a["pontos"] = _pontos(a["pontos"], e["ajuste"], nivel_no_jogo)
     a["disponivel"] = True
     a["build"] = caminho.name
     a["marcados"] = [i for grupo in e["grupos"] for i in grupo]
@@ -121,7 +140,7 @@ def montar(caminho: Path, nivel_no_jogo: int | None = None) -> dict:
 def medir(caminho: Path, no: int) -> dict | None:
     _aplicar(caminho, _estado(caminho))
     r = motor.medir_no(caminho, no)
-    return _traduzir(r) if r else None
+    return em_portugues(r) if r else None
 
 
 def marcar(caminho: Path, no: int) -> None:
@@ -133,10 +152,22 @@ def marcar(caminho: Path, no: int) -> None:
         _gravar(caminho, e)
 
 
+def marcar_caminho(caminho: Path, nos: list[int], sets: dict[int, int]) -> None:
+    """Marca estas passivas, do ponto já alocado até a última. `sets`: as que valem só num set de armas."""
+    e = _estado(caminho)
+    ja = {i for grupo in e["grupos"] for i in grupo}
+    novos = [i for i in nos if i not in ja]
+    if novos:
+        e["grupos"].append(novos)
+        e["sets"] = {**e.get("sets", {}), **{str(i): sets[i] for i in novos if sets.get(i)}}
+        _gravar(caminho, e)
+
+
 def desfazer(caminho: Path) -> None:
     e = _estado(caminho)
     if e["grupos"]:
-        e["grupos"].pop()
+        for i in e["grupos"].pop():
+            e.get("sets", {}).pop(str(i), None)
         _gravar(caminho, e)
 
 

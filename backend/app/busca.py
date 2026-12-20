@@ -128,7 +128,7 @@ def _base_para_o_slot(build: Build, slot: str) -> dict | None:
     return max(candidatas, key=lambda b: (b.get("req") or {}).get("level", 1)) if candidatas else None
 
 
-def _categoria(slot: str, dados_base: dict) -> str | None:
+def categoria_do_item(slot: str, dados_base: dict) -> str | None:
     fixa = next((c for s, _, _, c in SLOTS if s == slot), None)
     if fixa:
         return fixa
@@ -186,7 +186,7 @@ def montar(build: Build, caminho: Path, slot: str, liga: str | None = None) -> B
         base_do_set1 = dados_base is not None
     if dados_base is None:
         return BuscaPesada(slot, observacao="Equipe algo neste slot no PoB2 para eu saber que tipo de item buscar.")
-    categoria = _categoria(slot, dados_base)
+    categoria = categoria_do_item(slot, dados_base)
     if categoria is None:
         return BuscaPesada(slot, observacao=f"Ainda não sei buscar itens do tipo {dados_base['type']}.")
 

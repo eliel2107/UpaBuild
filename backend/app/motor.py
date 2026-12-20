@@ -12,16 +12,18 @@ import json
 import os
 import queue
 import threading
+import time
 import zlib
 from concurrent.futures import Future
 from pathlib import Path
 
-from . import config
+from . import config, principal
 
 PASTA_POB = config.RAIZ / "motor" / "pob2"
 PASTA_SHIM = config.RAIZ / "motor" / "shim"
 
 OCIOSO = 180  # segundos sem uso até soltar o motor da memória
+OCIOSO_AVALIANDO = 900  # quem avalia itens no jogo volta logo: espera mais, para o próximo sair na hora
 
 # Números que o painel compara antes e depois de uma troca.
 CHAVES = [
@@ -50,6 +52,20 @@ end
 dofile("HeadlessWrapper.lua")
 Inflate = function(d) return py_inflate(d) end
 Deflate = function(d) return py_deflate(d) end
+
+-- Em algumas skills o PoB2 mostra o dano por golpe no lugar do dano por segundo, sem veneno, queimadura e
+-- sangramento. Aqui o CombinedDPS é sempre por segundo e com tudo: dá para comparar uma skill com a outra.
+do
+  local calcs = build.calcsTab.calcs
+  local original = calcs.offence
+  calcs.offence = function(env, actor, skill)
+    original(env, actor, skill)
+    local o = actor.output
+    if skill.skillData.showAverage and (o.TotalDPS or 0) > 0 then
+      o.CombinedDPS = o.TotalDPS + (o.TotalDotDPS or 0)
+    end
+  end
+end
 
 local function escolher(out)
   local t = {}
@@ -175,7 +191,7 @@ function cc_arte()
     if spec.curAscendClassId ~= 0 and c.classes[spec.curAscendClassId] and c.classes[spec.curAscendClassId].background then
       img = c.classes[spec.curAscendClassId].background.image
     end
-    usar(img); usar("BGTree"); usar("BGTreeActive")
+    usar(img)
     local inicio = spec.nodes[c.startNodeId]
     local x, y = c.background.x * tree.scaleImage, c.background.y * tree.scaleImage
     classe = {
@@ -474,13 +490,39 @@ function cc_mod_lido(linha)
   return mods ~= nil and #mods > 0 and not (sobra and sobra:match("%S"))
 end
 
--- Aloca na build carregada os nós que o jogador marcou no painel (com o caminho até eles).
-function cc_alocar(ids)
-  local spec = build.spec
-  for _, id in ipairs(ids) do
-    local n = spec.nodes[id]
-    if n and not n.alloc and n.path then spec:AllocNode(n) end
+-- Skill que mede o dano: a da posição guardada, se o nome bater, ou a primeira com esse nome.
+function cc_nome_da_skill(gi)
+  local grupo = build.skillsTab.socketGroupList[gi]
+  if not grupo or grupo.enabled == false then return nil end
+  for _, gema in ipairs(grupo.gemList) do
+    local ef = gema.gemData and gema.gemData.grantedEffect or gema.grantedEffect
+    if ef and not ef.support and gema.enabled ~= false then return gema.nameSpec or ef.name end
   end
+end
+
+function cc_principal(gi, nome)
+  if cc_nome_da_skill(gi) ~= nome then
+    gi = nil
+    for i = 1, #build.skillsTab.socketGroupList do
+      if cc_nome_da_skill(i) == nome then gi = i break end
+    end
+  end
+  if gi then build.mainSocketGroup = gi end
+  return escolher(cc_recalcular())
+end
+
+-- Aloca na build carregada os nós que o jogador marcou no painel (com o caminho até eles).
+-- `sets`: set de armas de cada um (0 = vale sempre).
+function cc_alocar(ids, sets)
+  local spec = build.spec
+  for i, id in ipairs(ids) do
+    local n = spec.nodes[id]
+    if n and not n.alloc and n.path then
+      spec.allocMode = sets[i] or 0
+      spec:AllocNode(n)
+    end
+  end
+  spec.allocMode = 0
   spec:AddUndoState()
   build.buildFlag = true
   runCallback("OnFrame")
@@ -564,6 +606,275 @@ function cc_trocar(slot, texto)
   local saida = escolher(calcFunc({ repSlotName = slot, repItem = item }))
   return saida, item.name or "", item.base.type or item.type or ""
 end
+
+-- ---- Seguir build ----------------------------------------------------
+-- Gemas, passivas e únicos pelos códigos que os arquivos de build usam.
+function cc_dicionario()
+  local nos, gemas, unicos, asc = {}, {}, {}, {}
+  for id, n in pairs(build.spec.tree.nodes) do
+    if n.stringId then nos[n.stringId] = id end
+    if n.ascendancyName then asc[tostring(id)] = { de = n.ascendancyName, forte = n.type == "Notable" or nil } end
+  end
+  for id, x in pairs(data.gems) do
+    local g = { id = id, nome = x.name, skill = x.grantedEffectId, variante = x.variantId }
+    gemas[id] = g
+    if x.gameId and not gemas[x.gameId] then gemas[x.gameId] = g end
+  end
+  for _, lista in pairs(data.uniques) do
+    if type(lista) == "table" then
+      for _, texto in ipairs(lista) do
+        if type(texto) == "string" then unicos[#unicos + 1] = texto end
+      end
+    end
+  end
+  return cc_json.encode({ nos = nos, gemas = gemas, unicos = unicos, asc = asc })
+end
+
+-- Maior nível da gema que um personagem deste nível usa.
+function cc_nivel_da_gema(id, nivel)
+  local g = data.gems[id]
+  local melhor = 1
+  for n, dados in pairs(g and g.grantedEffect and g.grantedEffect.levels or {}) do
+    if n <= 20 and n > melhor and (dados.levelRequirement or 0) <= nivel then melhor = n end
+  end
+  return melhor
+end
+
+function cc_dano_por_skill()
+  local principal, lista = build.mainSocketGroup, {}
+  for gi = 1, #build.skillsTab.socketGroupList do
+    local nome = cc_nome_da_skill(gi)
+    if nome then
+      build.mainSocketGroup = gi
+      lista[#lista + 1] = { grupo = gi, nome = nome, dano = cc_recalcular().CombinedDPS or 0 }
+    end
+  end
+  build.mainSocketGroup = principal
+  cc_recalcular()
+  return cc_json.encode(lista)
+end
+
+-- A build com estas passivas e, se vier texto, com este item no slot.
+function cc_testar(ids, slot, texto)
+  local ov = { addNodes = {} }
+  for _, id in ipairs(ids) do
+    local n = build.spec.nodes[id]
+    if n and not n.alloc then ov.addNodes[n] = true end
+  end
+  if texto then
+    ov.repSlotName, ov.repItem = slot, new("Item"):Item(texto)
+    if not ov.repItem.base then return nil end
+  end
+  return escolher((build.calcsTab:GetMiscCalculator())(ov))
+end
+
+-- ---- Melhorar o que uso: runas, passiva do amuleto e joias ------------
+local function cc_equipado(slot)
+  local s = build.itemsTab.activeItemSet[slot]
+  return s and build.itemsTab.items[s.selItemId]
+end
+
+local function cc_copia(item)
+  local novo = new("Item"):Item(item:BuildRaw())
+  novo.id = item.id
+  return novo
+end
+
+local function cc_abrir_encaixe(item)
+  item.itemSocketCount, item.sockets, item.runes = 1, { { group = 0 } }, { "None" }
+  item:UpdateRunes()
+  item:BuildAndParseRaw()
+end
+
+-- A runa em `n` encaixes, primeiro nos vazios. Devolve também quais runas saíram.
+local function cc_com_runa(item, nome, n)
+  local novo, saem, postas = cc_copia(item), {}, 0
+  for _, vazios in ipairs({ true, false }) do
+    for i = 1, novo.itemSocketCount do
+      local tem = item.runes[i] or "None"
+      if postas < n and (tem == "None") == vazios then
+        novo.runes[i], postas = nome, postas + 1
+        if not vazios then saem[#saem + 1] = tem end
+      end
+    end
+  end
+  novo:UpdateRunes()
+  novo:BuildAndParseRaw()
+  return novo, saem
+end
+
+local function cc_com_passiva(amuleto, nome)
+  local novo = cc_copia(amuleto)
+  for i = #novo.enchantModLines, 1, -1 do
+    if novo.enchantModLines[i].line:find("^Allocates ") then table.remove(novo.enchantModLines, i) end
+  end
+  table.insert(novo.enchantModLines, 1, { enchant = true, line = "Allocates " .. nome })
+  novo:BuildAndParseRaw()
+  return novo
+end
+
+local function cc_ganhos()
+  local calcFunc, ref = build.calcsTab:GetMiscCalculator()
+  return function(ov)
+    local saida = calcFunc(ov)
+    return cc_ganho(saida, ref, "CombinedDPS"), cc_ganho(saida, ref, "TotalEHP")
+  end, ref
+end
+
+-- Cada runa que cabe na peça. Peça sem encaixe é medida com um, como se o jogador o abrisse.
+function cc_runas(slot)
+  local item = cc_equipado(slot)
+  if not item or item.corrupted or not (item.base.weapon or item.base.armour) or (item.base.socketLimit or 0) < 1 then return nil end
+  local abre = (item.itemSocketCount or 0) == 0
+  if abre then item = cc_copia(item); cc_abrir_encaixe(item) end
+  local vagas, vazias, linhas, lista = item.itemSocketCount, 0, {}, {}
+  for i = 1, vagas do if (item.runes[i] or "None") == "None" then vazias = vazias + 1 end end
+  local ganhos = cc_ganhos()
+  for _, runa in ipairs(build.itemsTab:GetValidRunesForItem(item)) do
+    if runa.name ~= "None" then
+      linhas[runa.name] = runa.lines
+      if (runa.req or 0) <= (build.characterLevel or 1) then
+        local teto, quantas = math.min(vagas, runa.limit or vagas), {}
+        if vazias > 0 and vazias < teto then quantas[1] = vazias end
+        quantas[#quantas + 1] = teto
+        for _, n in ipairs(quantas) do
+          local ok, novo, saem = pcall(cc_com_runa, item, runa.name, n)
+          if ok then
+            local dano, vida = ganhos({ repSlotName = slot, repItem = novo })
+            if dano > 0.3 or vida > 0.3 then
+              lista[#lista + 1] = { nome = runa.name, n = n, dano = dano, vida = vida, linhas = runa.lines, saem = saem,
+                                    presa = runa.isSocketBound or false, limite = runa.limit }
+            end
+          end
+        end
+      end
+    end
+  end
+  local hoje = {}
+  for i = 1, vagas do
+    local nome = item.runes[i] or "None"
+    hoje[i] = { nome = nome, linhas = linhas[nome] or {} }
+  end
+  return cc_json.encode({ abre = abre, vagas = vagas, hoje = abre and {} or hoje, opcoes = lista })
+end
+
+-- A passiva que o amuleto pode dar, entre as que têm receita e ainda não estão na árvore.
+function cc_passivas_do_amuleto(nomes)
+  local item = cc_equipado("Amulet")
+  if not item or item.corrupted then return nil end
+  local querem, hoje, lista, vistos = {}, {}, {}, {}
+  for _, nome in ipairs(nomes) do querem[nome] = true end
+  for _, l in ipairs(item.enchantModLines) do
+    local nome = l.line:match("^Allocates (.+)$")
+    if nome then hoje[#hoje + 1] = { nome = nome, linhas = {} }; querem[nome] = nil end
+  end
+  local ganhos = cc_ganhos()
+  for id, no in pairs(build.spec.tree.nodes) do
+    if no.dn and querem[no.dn] and no.type == "Notable" and not no.ascendancyName and not vistos[no.dn] and not build.spec.allocNodes[id] then
+      vistos[no.dn] = true
+      local ok, dano, vida = pcall(function() return ganhos({ repSlotName = "Amulet", repItem = cc_com_passiva(item, no.dn) }) end)
+      if ok and (dano > 0.3 or vida > 0.3) then
+        local na_arvore = build.spec.nodes[id]
+        local longe = na_arvore and na_arvore.pathDist
+        lista[#lista + 1] = { no = id, nome = no.dn, n = 1, dano = dano, vida = vida, linhas = no.sd or {}, saem = {}, presa = false,
+                              longe = longe and longe < 100 and longe or nil }
+      end
+    end
+  end
+  return cc_json.encode({ abre = false, vagas = 1, hoje = hoje, opcoes = lista })
+end
+
+local function cc_media(linha)
+  return (linha:gsub("%((%-?[%d%.]+)%-(%-?[%d%.]+)%)", function(a, b)
+    return tostring(math.floor((tonumber(a) + tonumber(b)) / 2 + 0.5))
+  end))
+end
+
+local function cc_joia(base, linhas)
+  return new("Item"):Item("Rarity: RARE\nTeste\n" .. base .. "\nImplicits: 0\n" .. table.concat(linhas, "\n"))
+end
+
+local function cc_engastes_vazios()
+  local lista = {}
+  for id, no in pairs(build.spec.allocNodes) do
+    if no.type == "Socket" and build.itemsTab.sockets[id] and not build.itemsTab.items[build.spec.jewels[id] or 0] then lista[#lista + 1] = id end
+  end
+  table.sort(lista)
+  return lista
+end
+
+-- Cada mod que sai em joia comum, sozinho, no primeiro engaste vazio da árvore e com o valor médio.
+function cc_joias()
+  local engastes = cc_engastes_vazios()
+  local lista = {}
+  if engastes[1] then
+    local ganhos = cc_ganhos()
+    for _, base in ipairs({ "Ruby", "Emerald", "Sapphire" }) do
+      local tags = cc_joia(base, {}).base.tags
+      for _, m in pairs(data.itemMods.Jewel) do
+        local sai = false
+        for i, tag in ipairs(m.weightKey) do
+          if tags[tag] or tag == "default" then sai = (m.weightVal[i] or 0) > 0 break end
+        end
+        if sai and (m.type == "Prefix" or m.type == "Suffix") and (m.level or 1) <= (build.characterLevel or 1) then
+          local linhas, hash = {}, nil
+          for i = 1, #m do linhas[i] = cc_media(m[i]) end
+          for h in pairs(m.tradeHashes or {}) do hash = h end
+          local ok, dano, vida = pcall(function() return ganhos({ repSlotName = "Jewel " .. engastes[1], repItem = cc_joia(base, linhas) }) end)
+          if ok and (dano > 0.3 or vida > 0.3) then
+            lista[#lista + 1] = { base = base, tipo = m.type, grupo = m.group, linhas = linhas, hash = hash and string.format("%.0f", hash), dano = dano, vida = vida }
+          end
+        end
+      end
+    end
+  end
+  return cc_json.encode({ engastes = #engastes, mods = lista })
+end
+
+-- Todas as melhorias de uma vez, com a build recalculada por inteiro e devolvida como estava.
+function cc_juntos(pedido)
+  local p = cc_json.decode(pedido)
+  local itens, spec = build.itemsTab, build.spec
+  local ref = escolher(cc_recalcular())
+  local guardados, postas = {}, {}
+  local ok, erro = pcall(function()
+    for slot, x in pairs(p.pecas) do
+      local item = cc_equipado(slot)
+      local novo
+      if slot == "Amulet" then
+        novo = cc_com_passiva(item, x.nome)
+      else
+        local base = item
+        if (item.itemSocketCount or 0) == 0 then base = cc_copia(item); cc_abrir_encaixe(base) end
+        novo = cc_com_runa(base, x.nome, x.n)
+      end
+      novo.id = item.id
+      guardados[item.id], itens.items[item.id] = item, novo
+    end
+    for k, id in ipairs(p.joia and cc_engastes_vazios() or {}) do
+      local joia = cc_joia(p.joia.base, p.joia.linhas)
+      joia.id = 900000 + k
+      itens.items[joia.id], postas[id] = joia, { joia = joia.id, antes = spec.jewels[id], slot = itens.sockets[id].selItemId }
+      spec.jewels[id], itens.sockets[id].selItemId = joia.id, joia.id
+    end
+  end)
+  local depois = ok and escolher(cc_recalcular()) or nil
+  for id, item in pairs(guardados) do itens.items[id] = item end
+  for id, x in pairs(postas) do
+    spec.jewels[id], itens.sockets[id].selItemId = x.antes, x.slot
+    itens.items[x.joia] = nil
+  end
+  cc_recalcular()
+  if not ok then error(erro) end
+  return cc_json.encode({ dano = cc_ganho(depois, ref, "CombinedDPS"), vida = cc_ganho(depois, ref, "TotalEHP") })
+end
+
+-- Mana da skill principal: quanto tem, quanto gasta e quanto volta por segundo.
+function cc_mana()
+  local o = build.calcsTab.mainOutput
+  return cc_json.encode({ mana = o.ManaUnreserved or o.Mana or 0, gasta = o.ManaPerSecondCost or 0,
+                          volta = (o.ManaRegenRecovery or 0) + (o.ManaLeechGainRate or 0) })
+end
 """
 
 
@@ -580,9 +891,10 @@ class Motor:
         self._fila: queue.Queue = queue.Queue()
         self._thread: threading.Thread | None = None
         self._lua = None
-        self._carregada: tuple[str, float] | None = None
+        self._carregada: tuple | None = None
+        self._ate = 0.0  # até quando fica carregado mesmo parado
         self._base: dict[str, float] = {}
-        self._extras: dict[str, tuple[int, ...]] = {}  # nós marcados no painel, por build
+        self._extras: dict[str, tuple[tuple[int, int], ...]] = {}  # (nó, set de armas) marcados no painel, por build
         self._trava = threading.Lock()
         self.erro: str | None = None
 
@@ -615,6 +927,8 @@ class Motor:
             try:
                 funcao, futuro = self._fila.get(timeout=OCIOSO if self._lua else None)
             except queue.Empty:
+                if time.monotonic() < self._ate:
+                    continue
                 # Parado há um tempo: solta o PoB2, que ocupa centenas de MB. O próximo pedido o carrega de novo.
                 self._lua = self._carregada = None
                 gc.collect()
@@ -645,14 +959,17 @@ class Motor:
 
     # --- operações (rodam dentro da thread do Lua) -----------------------
     def _garantir_build(self, caminho: Path) -> None:
-        extras = self._extras.get(str(caminho), ())
-        chave = (str(caminho), caminho.stat().st_mtime, extras)
+        chave = self.chave(caminho)
+        _, _, extras, escolhida = chave
         if self._carregada != chave:
             g = self._lua.globals()
             xml = caminho.read_text(encoding="utf-8")
             self._base = dict(g.cc_carregar(xml, caminho.stem).items())
             if extras:
-                self._base = dict(g.cc_alocar(self._lua.table_from(list(extras))).items())
+                ids, sets = (self._lua.table_from(list(x)) for x in zip(*extras, strict=True))
+                self._base = dict(g.cc_alocar(ids, sets).items())
+            if escolhida:
+                self._base = dict(g.cc_principal(*escolhida).items())
             self._carregada = chave
 
     def valor_dos_itens(self, caminho: Path, slots: list[str]) -> dict:
@@ -691,13 +1008,95 @@ class Motor:
 
 
     # --- árvore de passivas ----------------------------------------------
-    def marcas(self, caminho: Path) -> tuple[int, ...]:
-        """Nós que o jogador marcou no painel para esta build (entram na chave das medições guardadas)."""
+    def chave(self, caminho: Path) -> tuple:
+        """O que define os números desta build: arquivo, pontos marcados no painel e skill que mede o dano."""
+        return (str(caminho), caminho.stat().st_mtime, self._extras.get(str(caminho), ()), principal.escolhida(caminho))
+
+    def base(self, caminho: Path) -> dict:
+        """Os números da build como ela está."""
+        def tarefa():
+            self._garantir_build(caminho)
+            return dict(self._base)
+        return self._executar(tarefa)
+
+    def nome_da_skill(self, caminho: Path, grupo: int) -> str | None:
+        def tarefa():
+            self._garantir_build(caminho)
+            return self._lua.globals().cc_nome_da_skill(grupo)
+        return self._executar(tarefa)
+
+    def segurar(self) -> None:
+        """O jogador está avaliando itens: fica carregado por mais tempo."""
+        self._ate = time.monotonic() + OCIOSO_AVALIANDO
+
+    def marcar_alocados(self, caminho: Path, ids: tuple[int, ...], sets: dict[int, int] | None = None) -> None:
+        """Nós que o jogador já pôs no jogo mas ainda não estão no XML do PoB2. `sets`: set de armas dos que são de um só."""
+        self._extras[str(caminho)] = tuple((i, (sets or {}).get(i, 0)) for i in ids)
+
+    def marcados(self, caminho: Path) -> tuple[tuple[int, int], ...]:
         return self._extras.get(str(caminho), ())
 
-    def marcar_alocados(self, caminho: Path, ids: tuple[int, ...]) -> None:
-        """Nós que o jogador já pôs no jogo mas ainda não estão no XML do PoB2."""
-        self._extras[str(caminho)] = tuple(ids)
+    # --- seguir build ------------------------------------------------------
+    def dicionario(self, caminho: Path) -> dict:
+        """Passivas e gemas pelos códigos do jogo, e o texto dos itens únicos."""
+        def tarefa():
+            self._garantir_build(caminho)
+            return json.loads(self._lua.globals().cc_dicionario())
+        return self._executar(tarefa)
+
+    def nivel_da_gema(self, caminho: Path, gema: str, nivel: int) -> int:
+        def tarefa():
+            self._garantir_build(caminho)
+            return int(self._lua.globals().cc_nivel_da_gema(gema, nivel))
+        return self._executar(tarefa)
+
+    def dano_por_skill(self, caminho: Path) -> list[dict]:
+        def tarefa():
+            self._garantir_build(caminho)
+            r = json.loads(self._lua.globals().cc_dano_por_skill())
+            return r if isinstance(r, list) else []
+        return self._executar(tarefa, espera=300)
+
+    def testar(self, caminho: Path, testes: list[tuple[list[int], str | None, str | None]]) -> list[dict | None]:
+        """Os números da build em cada teste: (passivas a mais, slot, texto do item). O que o PoB2 não lê volta como None."""
+        def tarefa():
+            self._garantir_build(caminho)
+            uma, saidas = self._lua.globals().cc_testar, []
+            for ids, slot, texto in testes:
+                try:
+                    r = uma(self._lua.table_from(list(ids)), slot, texto)
+                    saidas.append(dict(r.items()) if r is not None else None)
+                except Exception:
+                    saidas.append(None)
+            return saidas
+        return self._executar(tarefa, espera=300)
+
+    # --- melhorar o que uso --------------------------------------------------
+    def runas(self, caminho: Path, slot: str) -> dict | None:
+        """O ganho de cada runa que cabe na peça do slot; None quando ela não leva runa."""
+        return self._json_da_build(caminho, lambda g: g.cc_runas(slot))
+
+    def passivas_do_amuleto(self, caminho: Path, nomes: list[str]) -> dict | None:
+        """O ganho de cada passiva, entre as de `nomes` (em inglês), posta no amuleto de hoje."""
+        return self._json_da_build(caminho, lambda g: g.cc_passivas_do_amuleto(self._lua.table_from(nomes)))
+
+    def joias(self, caminho: Path) -> dict:
+        """Quantos engastes da árvore estão sem joia e o ganho de cada mod de joia num deles."""
+        return self._json_da_build(caminho, lambda g: g.cc_joias())
+
+    def juntos(self, caminho: Path, pecas: dict[str, dict], joia: dict | None) -> dict:
+        """Dano e vida efetiva com várias melhorias ao mesmo tempo. `joia`: a mesma em todos os engastes vazios."""
+        return self._json_da_build(caminho, lambda g: g.cc_juntos(json.dumps({"pecas": pecas, "joia": joia})))
+
+    def mana(self, caminho: Path) -> dict:
+        return self._json_da_build(caminho, lambda g: g.cc_mana())
+
+    def _json_da_build(self, caminho: Path, funcao):
+        def tarefa():
+            self._garantir_build(caminho)
+            r = funcao(self._lua.globals())
+            return json.loads(r) if r else None
+        return self._executar(tarefa, espera=300)
 
     def arvore(self, caminho: Path) -> dict:
         def tarefa():

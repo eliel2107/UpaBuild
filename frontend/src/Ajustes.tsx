@@ -1,0 +1,97 @@
+import { useEffect, useRef, useState } from "react";
+import { buscar, enviar } from "./base";
+import { AtualizacaoAutomatica, useConta } from "./Conta";
+import type { AbrirBuild } from "./Menu";
+
+const TEMAS = [
+  { id: "brasa", nome: "Brasa" },
+  { id: "divino", nome: "Divino" },
+  { id: "vaal", nome: "Vaal" },
+  { id: "gelo", nome: "Gelo" },
+];
+const temaGuardado = () => TEMAS.find((t) => t.id === localStorage.getItem("tema"))?.id ?? "brasa";
+export const aplicarTema = (id = temaGuardado()) => { document.documentElement.dataset.tema = id; };
+
+export interface ConfigDoAtalho { ligado: boolean; tecla: string; direto: boolean; teclas: string[]; ocupada: boolean; disponivel: boolean }
+
+/** A tecla que avalia o item copiado no jogo. Quem usa em mais de um lugar vê a mesma escolha. */
+export function useAtalho(): [ConfigDoAtalho | null, (c: ConfigDoAtalho) => void] {
+  const [atalho, setAtalho] = useState<ConfigDoAtalho | null>(null);
+  useEffect(() => {
+    const ouvir = (e: Event) => setAtalho((e as CustomEvent<ConfigDoAtalho>).detail);
+    window.addEventListener("atalho", ouvir);
+    buscar<ConfigDoAtalho>("/api/atalho").then(setAtalho).catch(() => {});
+    return () => window.removeEventListener("atalho", ouvir);
+  }, []);
+  return [atalho, (c) => window.dispatchEvent(new CustomEvent("atalho", { detail: c }))];
+}
+
+/** Amostra do perfil: o próprio atributo do tema pinta a miniatura com as cores dele. */
+const Amostra = ({ id }: { id: string }) => <span className="amostra" data-tema={id} aria-hidden="true"><i /><i /><b /><em /></span>;
+
+/** Cores do painel, atualização automática e tecla do atalho. */
+export function Ajustes({ escolha, abrirBuild }: { escolha: string; abrirBuild: AbrirBuild }) {
+  const [aberta, setAberta] = useState(false);
+  const daConta = useConta(aberta);
+  const { ligada, ultimo } = daConta.conta ?? { ligada: false, ultimo: null };
+  const caixa = useRef<HTMLDialogElement>(null);
+  const [tema, setTema] = useState(temaGuardado);
+  const [atalho, avisar] = useAtalho();
+  const [erro, setErro] = useState<string | null>(null);
+  const trocarTema = (id: string) => { localStorage.setItem("tema", id); aplicarTema(id); setTema(id); };
+  const abrir = () => {
+    setAberta(true);
+    caixa.current?.showModal();
+    buscar<ConfigDoAtalho>("/api/atalho").then(avisar).catch(() => {});  // "ocupada" só se sabe depois de abrir o jogo
+  };
+  const configurar = async (ligado: boolean, tecla: string, direto: boolean) => {
+    setErro(null);
+    try { avisar(await enviar<ConfigDoAtalho>("/api/atalho", { ligado, tecla, direto })); }
+    catch (e) { setErro(e instanceof Error ? e.message : "Não deu para salvar."); }
+  };
+  return (
+    <>
+      <button className="botao abre-ajustes" onClick={abrir}>
+        <i aria-hidden="true" />
+        <span>Ajustes<small className={!ligada ? undefined : ultimo && !ultimo.ok ? "sit-atencao" : "sit-ok"}>{!ligada ? "cores e atualização" : ultimo && !ultimo.ok ? "▲ atualização com problema" : "✓ atualização ligada"}</small></span>
+      </button>
+      <dialog ref={caixa} className="dialogo" aria-labelledby="titulo-ajustes" onClose={() => setAberta(false)}>
+        <header>
+          <h2 id="titulo-ajustes">Ajustes</h2>
+          <button className="fechar" aria-label="Fechar" onClick={() => { setAberta(false); caixa.current?.close(); }}>✕</button>
+        </header>
+        <h3>Perfil de cores</h3>
+        <div className="temas" role="group" aria-label="Cores do painel">
+          {TEMAS.map((t) => (
+            <button key={t.id} aria-pressed={tema === t.id} onClick={() => trocarTema(t.id)}><Amostra id={t.id} />{t.nome}</button>
+          ))}
+        </div>
+        <AtualizacaoAutomatica {...daConta} aberta={aberta} escolha={escolha} abrirBuild={abrirBuild} />
+        {atalho?.disponivel && (
+          <>
+            <h3>Avaliar sem sair do jogo</h3>
+            <div className="ajuste-linha">
+              <label className="aceite" style={{ margin: 0 }}>
+                <input type="checkbox" checked={atalho.ligado} onChange={(e) => configurar(e.target.checked, atalho.tecla, atalho.direto)} />
+                <span>Usar o atalho</span>
+              </label>
+              <select className="entrada" value={atalho.tecla} disabled={!atalho.ligado} aria-label="Tecla do atalho" onChange={(e) => configurar(atalho.ligado, e.target.value, atalho.direto)}>
+                {atalho.teclas.map((t) => <option key={t}>{t}</option>)}
+              </select>
+            </div>
+            <label className="aceite" style={{ margin: "12px 0 0" }}>
+              <input type="checkbox" checked={atalho.ligado && atalho.direto} disabled={!atalho.ligado} onChange={(e) => configurar(atalho.ligado, atalho.tecla, e.target.checked)} />
+              <span>Com a tela Avaliar aberta, só o Ctrl+C basta</span>
+            </label>
+            <p className="regra" style={{ marginTop: 8 }}>
+              No jogo, passe o mouse na peça e aperte Ctrl+C. De outra tela do painel, aperte {atalho.tecla} em seguida. Só funciona com o jogo na
+              frente. O UpaBuild lê uma vez o que você copiou e descarta o que não for item.
+            </p>
+            {atalho.ligado && atalho.ocupada && <p className="ultima-vez sit-atencao" role="status">Outro programa já usa {atalho.tecla}. Escolha outra tecla.</p>}
+          </>
+        )}
+        {erro && <p className="ultima-vez sit-erro" role="alert">{erro}</p>}
+      </dialog>
+    </>
+  );
+}

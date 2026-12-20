@@ -108,3 +108,32 @@ def test_guia_o_authorize_e_percebe_o_login(site):
     assert conta._autorizou(r)
     r = conta.atualizar()  # sem personagem no log: acompanha o de maior nível
     assert r["ok"] and "passo" not in r and conta.estado()["personagem"] == "Velho"
+
+
+def test_acompanha_a_build_aberta_no_painel(site):
+    conta.acompanhar_build("Teste.xml")
+    assert conta.estado()["personagem"] is None and site["pedidos"] == []  # desligada: não faz nada
+    conta.ligar()
+    conta.acompanhar_build("outro (automática).xml")
+    assert conta.estado()["personagem"] == "Outro" and conta.arquivo_do_acompanhado() is None
+    conta.atualizar()
+    assert conta.arquivo_do_acompanhado() == "Outro (automática).xml"
+    conta.acompanhar_build("build de teste.xml")  # não é personagem da conta
+    assert conta.estado()["personagem"] == "Outro"
+    conta.acompanhar_build(None)
+    assert conta.estado()["personagem"] is None
+
+
+def test_verifica_na_volta_so_se_jogou(site, monkeypatch):
+    agora = int(time.time())
+    for ligada, quando, log, passo, verifica in (
+        (True, agora - 400, agora - 10, None, True), (True, agora - 60, agora - 10, None, False),  # acabou de verificar
+        (True, agora - 4000, agora - 9000, None, False),  # não jogou
+        (True, agora - 400, agora - 10, "autorizar", False), (False, agora - 400, agora - 10, None, False),
+    ):
+        conta._acordar.clear()
+        conta._guardar(ligada=ligada, ultimo={"quando": quando, "ok": True, "texto": "", **({"passo": passo} if passo else {})})
+        monkeypatch.setattr(conta.registro, "assinatura", lambda log=log: (1, log))
+        conta.voltou()
+        assert conta._acordar.is_set() is verifica
+    conta._acordar.clear()

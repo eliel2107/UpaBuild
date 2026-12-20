@@ -16,6 +16,7 @@ import re
 import subprocess
 import threading
 import time
+from pathlib import Path
 from urllib.parse import quote
 
 import httpx
@@ -25,7 +26,8 @@ from .motor import MotorIndisponivel, motor
 
 SETTINGS = config.PASTA_BUILDS.parent / "Settings.xml"
 ESCOLHAS = config.ESTADO / "conta.json"
-INTERVALO = 30 * 60  # segundos entre as verificações
+INTERVALO = 15 * 60  # segundos entre as verificações
+FOLGA = 5 * 60  # quem volta ao painel não dispara outra verificação antes disso
 MAXIMO_INICIAL = 8  # personagens trazidos de uma vez na primeira conexão, além do acompanhado
 _NOME = r"[^\\/:*?\"<>|.]{1,40}"
 _API = "https://api.pathofexile.com"
@@ -81,6 +83,43 @@ def acompanhar(nome: str | None) -> None:
     """Personagem a manter atualizado; None = o último visto no log do jogo."""
     _guardar(personagem=nome or None)
     _acordar.set()
+
+
+def acompanhar_build(arquivo: str | None) -> None:
+    """O jogador abriu outra build no painel: se ela é de um personagem da conta, passa a atualizar esse.
+    None = a do personagem do jogo. Com a opção desligada não faz nada."""
+    e = estado()
+    if not e["ligada"]:
+        return
+    nome = None
+    if arquivo:
+        procurado = pob.personagem_do_arquivo(Path(arquivo))
+        nome = next((n for n in e["vistos"] if n.lower() == procurado), None)
+        if not nome:
+            try:
+                nome = next((p["nome"] for p in personagens() if p["nome"].lower() == procurado), None)
+            except ContaIndisponivel:
+                return
+        if not nome:
+            return  # build que não é de personagem da conta: segue com o de antes
+    if nome != e["personagem"]:
+        acompanhar(nome)
+
+
+def voltou() -> None:
+    """O jogador voltou ao painel: verifica logo, se jogou desde a última vez."""
+    e = estado()
+    ultimo = e["ultimo"] or {}
+    quando = ultimo.get("quando", 0)
+    if e["ligada"] and not ultimo.get("passo") and time.time() - quando > FOLGA and _jogou_desde(quando):
+        _acordar.set()
+
+
+def arquivo_do_acompanhado() -> str | None:
+    """A build automática do personagem escolhido, se já chegou."""
+    e = estado()
+    destino = pob.IMPORTADAS / f"{e['personagem']}{pob.SUFIXO}.xml"
+    return destino.name if e["ligada"] and e["personagem"] and destino.is_file() else None
 
 
 def _exigir_ligada() -> None:

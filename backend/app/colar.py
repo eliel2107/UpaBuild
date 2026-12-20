@@ -112,6 +112,9 @@ class Item:
         nivel = re.search(r"Level (\d+)", texto)
         return ({"Level": int(nivel.group(1))} if nivel else {}) | {a: int(n) for n, a in re.findall(r"(\d+) (Str|Dex|Int)", texto)}
 
+    def equipavel(self) -> bool:
+        return _bases()[self.base]["type"] not in _SEM_SLOT
+
     def slot(self, pedido: str) -> str:
         """O slot em que a peça entra: o pedido, se servir, ou o do tipo dela."""
         tipo = _bases()[self.base]["type"]
@@ -132,6 +135,19 @@ def _norma(t: str) -> str:
 @lru_cache(maxsize=1)
 def _bases() -> dict[str, dict]:
     return {b["name"]: b for b in json.loads((config.DADOS / "bases.json").read_text(encoding="utf-8")).values()}
+
+
+def base(nome: str) -> dict | None:
+    """A base pelo nome em inglês."""
+    return _bases().get(nome)
+
+
+def todas_as_bases() -> list[dict]:
+    return list(_bases().values())
+
+
+def e_arma(nome: str) -> bool:
+    return _tipo_da(nome) in _tipos_de_arma()
 
 
 @lru_cache(maxsize=1)

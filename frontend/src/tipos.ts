@@ -93,6 +93,7 @@ export interface Painel {
     nivel: number;
     modificado: string;
     criterio: string;
+    skill_principal: string | null;
     stats: Record<string, number>;
     skills: { principal: boolean; gemas: { nome: string; pt?: string; icone?: string | null; nivel: number; suporte: boolean }[] }[];
   } | null;
@@ -109,6 +110,7 @@ export interface Painel {
 
 export interface BuildListada {
   arquivo: string;
+  modificado: string;
   classe: string;
   ascensao: string | null;
   nivel: number;
@@ -116,8 +118,11 @@ export interface BuildListada {
 
 export interface Economia {
   liga: string;
-  moedas: { id: string; nome: string; em_exalted: number; em_divine: number; variacao_7d: number | null }[];
+  moedas: { id: string; nome: string; imagem: string | null; em_exalted: number; em_divine: number; variacao_7d: number | null }[];
   exalted_por_divine: number | null;
   atualizado_em: string | null;
   erro: string | null;
 }
+
+export interface ItemAVender { id: string; nome: string; base: string; raridade: string; titulo: string; preco: number; origem: "poe.ninja" | "voce" }
+export interface Venda { itens: ItemAVender[]; total: number; exalted_por_divine: number | null }

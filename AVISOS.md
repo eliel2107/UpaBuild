@@ -10,4 +10,6 @@ A licença MIT vale só para o código do UpaBuild; os dados e as artes de terce
   Código original: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2
 - **poe2db.tw**: fonte dos nomes e textos em português da árvore e das gemas (`dados/arvore_pt.json` e
   `dados/traducao_pt.json`) e das imagens de itens e gemas. Conteúdo do site sob CC BY-NC-SA 3.0: uso não comercial.
-- **poe.ninja**: fonte das cotações de moedas.
+- **poe.ninja**: fonte das cotações de moedas e dos preços de únicos e de itens que se trocam, reunidos de hora em hora num arquivo do repositório do UpaBuild.
+- **Archivo**: a letra da tela, © The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo), sob a SIL Open
+  Font License 1.1 (https://openfontlicense.org).

@@ -70,7 +70,7 @@ export function ganhoTexto(dano: number, defesa: number): string {
   if (defesa > 0.05) partes.push(`+${pct(defesa)} vida efetiva`);
   if (dano < -0.05) partes.push(`−${pct(-dano)} dano`);
   if (defesa < -0.05) partes.push(`−${pct(-defesa)} vida efetiva`);
-  return partes.join(" · ") || "não muda dano nem vida efetiva";
+  return partes.join(", ") || "não muda dano nem vida efetiva";
 }
 
 export const pontosTexto = (n: number) => `${n} ${n === 1 ? "ponto" : "pontos"}`;
@@ -83,7 +83,18 @@ async function enviar(rota: string, corpo: object): Promise<ArvoreDados> {
 
 interface Vista { x: number; y: number; k: number }
 
-export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: ArvoreDados) => void }) {
+/** A build seguida, mostrada por cima da árvore do jogador: o que é igual, o que falta e o que sobra. */
+export interface ArvoreDoGuia {
+  nos: number[]; sets: Record<string, number>; etapa: number; ocupado: boolean;
+  foco: { id: number; nos: number[] } | null;  // passo escolhido na lista, com o caminho do guia até ele
+  marcar: (nos: number[]) => void; largar: () => void; lateral: React.ReactNode;
+  textos?: { igual: string; falta: string; sobra: string };
+  escolher?: { rotulo: string; fazer: (id: number) => void };  // no lugar de marcar o que já está no jogo
+}
+
+export function Arvore({ dados, aoMudar, guia, troca }: {
+  dados: ArvoreDados; aoMudar: (d: ArvoreDados) => void; guia?: ArvoreDoGuia | null; troca?: React.ReactNode;
+}) {
   const tela = useRef<HTMLCanvasElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const vista = useRef<Vista>({ x: 0, y: 0, k: 0.1 });
@@ -108,7 +119,10 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
   const indice = useMemo(() => new Map(dados.nos.map((n) => [n.id, n])), [dados.nos]);
   const marcados = useMemo(() => new Set(dados.marcados), [dados.marcados]);
   const sugerido = dados.proximos[0] ?? null;
-  const foco = sel && !sel.alocado ? sel : sugerido;
+  const doGuia = useMemo(() => (guia ? new Set(guia.nos) : null), [guia?.nos]);
+  const focoDoGuia = guia?.foco ?? null, idDoFoco = focoDoGuia?.id;
+  const passoDoGuia = useMemo(() => (focoDoGuia ? { id: focoDoGuia.id, nome: indice.get(focoDoGuia.id)?.n ?? "", caminho: focoDoGuia.nos } : null), [idDoFoco, focoDoGuia?.nos.length, indice]);
+  const foco: Pick<Proximo, "id" | "nome" | "caminho"> | null = sel && !sel.alocado ? sel : guia ? passoDoGuia : sugerido;
   const caminho = useMemo(() => new Set(foco?.caminho ?? []), [foco]);
   const primeiro = foco?.caminho[0] !== undefined ? indice.get(foco.caminho[0]) : undefined;
 
@@ -131,7 +145,7 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
     const mx = w / 2 / k + 300, my = h / 2 / k + 300;
     const fora = (n: NoArvore) => Math.abs(n.x - x) > mx || Math.abs(n.y - y) > my;
 
-    // Fundo: o padrão escuro, a arte da classe e a roseta do centro
+    // Ícones e molduras do jogo
     const A = arte?.dados;
     const folha = (nome: string | undefined) => {
       const sp = nome && A ? A.sprites[nome] : undefined;
@@ -143,16 +157,11 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
       if (f) g.drawImage(f.img, f.sp[1], f.sp[2], f.sp[3], f.sp[4], px - meia, py - meia, meia * 2, meia * 2);
       return !!f;
     };
-    // Sem fundo próprio: nada de preenchimento, arte da classe no centro, arte da ascendência
-    // nem brilhos de grupo. Sobre a figura da galeria ficam só a moldura do centro, as ligações e as passivas.
-    if (A?.classe) {
-      const c = A.classe;
-      g.save(); g.translate(c.x, c.y); g.rotate(c.angulo);
-      carimbar("BGTreeActive", 0, 0, c.centro);
-      g.restore();
-      carimbar("BGTree", c.x, c.y, c.centro);
-    }
-
+    // Sem fundo nenhum: nem peça no centro, nem disco atrás das passivas, nem caixa atrás dos nomes. Sobre a figura da
+    // galeria ficam só as ligações, as passivas e os textos.
+    const ERRO = cor("--erro");
+    const falta = (n: NoArvore) => !!doGuia && !n.a && doGuia.has(n.id);
+    const sobra = (n: NoArvore) => !!doGuia && !!n.a && !n.asc && !doGuia.has(n.id) && n.t !== "ClassStart";
     // Ligações, em três grupos: livres, alocadas e o caminho sugerido
     const grupos: [number[][], number[][], number[][]] = [[], [], []];
     for (const e of dados.elos) {
@@ -188,49 +197,61 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
       g.strokeStyle = LINHA; g.lineWidth = Math.max(1.2 / k, 5); tracar(grupos[0]);
       g.strokeStyle = TEXTO; g.lineWidth = Math.max(2.5 / k, 11); tracar(grupos[1]);
     }
-    // Pontos de set de armas: a ligação ganha a cor do set
-    for (let w = 1; w <= 3; w++) {
+    // Pontos de set de armas: a ligação ganha a cor do set. Comparando com o guia, só com um set escolhido: o vermelho
+    // do set I se confunde com o que o guia não usa
+    const coresDeSet = !doGuia || setArma > 0;
+    for (let w = 1; coresDeSet && w <= 3; w++) {
       const doSet = grupos[1].filter((e) => { const a = indice.get(e[0])!, b = indice.get(e[1])!; return (a.w === w && (b.w === w || !b.w)) || (b.w === w && !a.w); });
       if (!doSet.length) continue;
       g.globalAlpha = setArma && setArma !== w ? 0.25 : 1;
       g.strokeStyle = COR_SET[w]; g.lineWidth = Math.max(2 / k, 12); tracar(doSet);
       g.globalAlpha = 1;
     }
-    g.strokeStyle = BRASA; g.lineWidth = Math.max(3 / k, 14); g.setLineDash([10 / k, 7 / k]); tracar(grupos[2]); g.setLineDash([]);
+    if (doGuia) {  // o que falta pôr e o que o guia não usa, por cima das ligações de sempre
+      const faltam = [...grupos[0], ...grupos[2]].filter((e) => { const a = indice.get(e[0])!, b = indice.get(e[1])!; return (falta(a) && (falta(b) || b.a)) || (falta(b) && a.a); });
+      const sobram = grupos[1].filter((e) => sobra(indice.get(e[0])!) || sobra(indice.get(e[1])!));
+      g.strokeStyle = BRASA; g.lineWidth = Math.max(2.2 / k, 13); g.setLineDash([9 / k, 6 / k]); tracar(faltam);
+      g.strokeStyle = ERRO; g.setLineDash([3 / k, 6 / k]); tracar(sobram); g.setLineDash([]);
+      g.strokeStyle = TEXTO; g.lineWidth = Math.max(4 / k, 18); tracar(grupos[2]);
+    } else { g.strokeStyle = BRASA; g.lineWidth = Math.max(3 / k, 14); g.setLineDash([10 / k, 7 / k]); tracar(grupos[2]); g.setLineDash([]); }
 
     // Nós
     const visiveis = dados.nos.filter((n) => !fora(n));
-    const anel = (n: NoArvore, r: number, largura: number) => {
+    const anel = (n: NoArvore, r: number, largura: number, tinta = doGuia ? TEXTO : BRASA) => {
       g.beginPath(); g.arc(n.x, n.y, r, 0, Math.PI * 2);
-      g.strokeStyle = BRASA; g.lineWidth = largura / k; g.stroke();
+      g.strokeStyle = tinta; g.lineWidth = largura / k; g.stroke();
+    };
+    // Comparação com o guia: anel laranja no que falta; anel vermelho riscado no que sobra (não depende só da cor)
+    const comparar = (n: NoArvore, r: number) => {
+      if (falta(n)) anel(n, r, 2.5, BRASA);
+      else if (sobra(n)) {
+        anel(n, r, 2.5, ERRO);
+        g.beginPath(); g.moveTo(n.x - r * 0.7, n.y + r * 0.7); g.lineTo(n.x + r * 0.7, n.y - r * 0.7); g.stroke();
+      }
     };
     if (A) {
       const miudos: NoArvore[] = [];
       for (const n of visiveis) {
         if (n.t === "ClassStart" || n.t === "AscendClassStart") continue;
         const t = n.ts ?? A.tam[n.t] ?? [37, 54];
-        if (t[1] * 2 * k < 5 && !n.a) { miudos.push(n); continue; }  // longe demais para ver o ícone
-        const estado = n.a ? "alloc" : n.d === 1 || caminho.has(n.id) ? "path" : "unalloc";
+        if (t[1] * 2 * k < 5 && !n.a && !falta(n)) { miudos.push(n); continue; }  // longe demais para ver o ícone
+        const estado = n.a ? "alloc" : caminho.has(n.id) || (doGuia ? falta(n) : n.d === 1) ? "path" : "unalloc";
         const moldura = (n.mo ?? A.molduras[n.t])?.[estado];
-        // disco escuro com borda esfumada atrás de cada passiva: destaca o ícone sem escurecer a arte do fundo
-        const halo = g.createRadialGradient(n.x, n.y, t[1] * 0.75, n.x, n.y, t[1] * 1.3);
-        halo.addColorStop(0, "rgba(5, 7, 10, 0.88)"); halo.addColorStop(1, "rgba(5, 7, 10, 0)");
-        g.fillStyle = halo; g.beginPath(); g.arc(n.x, n.y, t[1] * 1.3, 0, Math.PI * 2); g.fill();
         if (n.t === "Socket") carimbar(moldura, n.x, n.y, t[0]);
         else {
-          if (!n.a) g.globalAlpha = caminho.has(n.id) ? 0.85 : 0.5;  // o jogo escurece o que não está alocado
+          if (!n.a) g.globalAlpha = caminho.has(n.id) || falta(n) ? 0.85 : 0.5;  // o jogo escurece o que não está alocado
           carimbar(n.i, n.x, n.y, t[0]);
           g.globalAlpha = 1;
           carimbar(moldura, n.x, n.y, t[1]);
         }
-        if (n.w) {
+        if (n.w && coresDeSet) {
           g.globalAlpha = setArma && setArma !== n.w ? 0.25 : 1;
           g.beginPath(); g.arc(n.x, n.y, t[1] + 2 / k, 0, Math.PI * 2);
           g.strokeStyle = COR_SET[n.w]; g.lineWidth = Math.max(3 / k, 9); g.stroke();
           g.globalAlpha = 1;
         }
-        if (marcados.has(n.id)) anel(n, t[1] + 5 / k, 2.5);
-        else if (caminho.has(n.id)) anel(n, t[1] + 3 / k, 2.5);
+        if (caminho.has(n.id) || (marcados.has(n.id) && !doGuia)) anel(n, t[1] + (marcados.has(n.id) ? 5 : 3) / k, 2.5);
+        else comparar(n, t[1] + 2 / k);
       }
       if (miudos.length) {
         g.beginPath();
@@ -255,7 +276,8 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
       pintar(visiveis.filter((n) => livre(n) && n.t !== "Normal"), SUP, TEXTO2, 1.4);
       pintar(visiveis.filter((n) => n.a && !marcados.has(n.id)), TEXTO, TEXTO, 1);
       pintar(visiveis.filter((n) => n.a && marcados.has(n.id)), TEXTO, BRASA, 2.5);
-      pintar(visiveis.filter((n) => caminho.has(n.id) && !n.a), cor("--fundo"), BRASA, 2.5);
+      pintar(visiveis.filter((n) => caminho.has(n.id) && !n.a), cor("--fundo"), doGuia ? TEXTO : BRASA, 2.5);
+      for (const n of visiveis) if (!caminho.has(n.id)) comparar(n, (RAIO[n.t] ?? 50) * 0.55 + 3 / k);
     }
     if (sel) {
       const n = indice.get(sel.id);
@@ -268,15 +290,13 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
       g.font = `500 12px ${cor("--f-corpo")}`; g.textAlign = "center";
       for (const n of visiveis) {
         if ((n.t !== "Notable" && n.t !== "Keystone") || n.id === foco?.id) continue;
-        g.fillStyle = n.a || caminho.has(n.id) ? TEXTO : TEXTO2;
-        g.fillStyle = "rgba(10, 9, 8, 0.75)";
         const tx = w / 2 + (n.x - x) * k, ty = h / 2 + (n.y - y) * k + (RAIO[n.t] ?? 76) * k + 17;
-        g.fillRect(tx - g.measureText(n.n).width / 2 - 4, ty - 12, g.measureText(n.n).width + 8, 16);
+        g.strokeStyle = "rgba(5, 7, 10, 0.85)"; g.lineWidth = 3; g.lineJoin = "round"; g.strokeText(n.n, tx, ty);  // contorno, em vez de caixa
         g.fillStyle = n.a || caminho.has(n.id) ? TEXTO : TEXTO2;
         g.fillText(n.n, tx, ty);
       }
     }
-  }, [dados, indice, caminho, marcados, sel, foco, arte, setArma]);
+  }, [dados, indice, caminho, marcados, sel, foco, arte, setArma, doGuia]);
 
   const pedir = useCallback(() => {
     cancelAnimationFrame(pedido.current);
@@ -288,20 +308,24 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
     if (!cx) return;
     const alvo = ids
       ? ids.map((i) => indice.get(i)).filter((n): n is NoArvore => !!n)
-      : dados.nos.filter((n) => n.a || caminho.has(n.id));
+      : dados.nos.filter((n) => n.a || caminho.has(n.id) || doGuia?.has(n.id));
     const base = alvo.length ? alvo : dados.nos;
     const xs = base.map((n) => n.x), ys = base.map((n) => n.y);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const margem = ids ? 900 : 500;
-    const k = Math.min(cx.clientWidth / (x1 - x0 + margem * 2), cx.clientHeight / (y1 - y0 + margem * 2));
-    vista.current = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, k: Math.max(0.02, Math.min(0.7, k)) };
+    // a lista fica por cima do mapa, à esquerda: centraliza no que sobra
+    const coberto = cx.clientWidth > 700 ? 394 : 0;
+    const k = Math.max(0.02, Math.min(0.7, (cx.clientWidth - coberto) / (x1 - x0 + margem * 2), cx.clientHeight / (y1 - y0 + margem * 2)));
+    vista.current = { x: (x0 + x1) / 2 - coberto / 2 / k, y: (y0 + y1) / 2, k };
     pedir();
-  }, [dados.nos, indice, caminho, pedir]);
+  }, [dados.nos, indice, caminho, doGuia, pedir]);
 
   // Enquadra ao abrir e quando a build muda; redesenha quando os dados mudam
   const build = dados.build;
   useEffect(() => { setSel(null); setErro(null); }, [build]);
-  useEffect(() => { enquadrar(); /* eslint-disable-next-line */ }, [build]);
+  useEffect(() => { enquadrar(); /* eslint-disable-next-line */ }, [build, guia?.etapa]);
+  useEffect(() => { setSel(null); }, [guia?.etapa, idDoFoco]);
+  useEffect(() => { if (focoDoGuia) enquadrar(focoDoGuia.nos); /* eslint-disable-next-line */ }, [idDoFoco]);
   useEffect(() => { pedir(); }, [pedir]);
   useEffect(() => {
     const cx = caixa.current;
@@ -321,14 +345,37 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
     pedir();
   }, [pedir]);
 
+  /** Do que o jogador já tem até o nó, pisando só em passivas do guia. */
+  const rotaDoGuia = useCallback((id: number): number[] | null => {
+    const vizinhos = new Map<number, number[]>();
+    for (const [a, b] of dados.elos) { vizinhos.set(a, [...(vizinhos.get(a) ?? []), b]); vizinhos.set(b, [...(vizinhos.get(b) ?? []), a]); }
+    const pai = new Map<number, number | null>([[id, null]]), fila = [id];
+    for (const atual of fila) {
+      for (const v of vizinhos.get(atual) ?? []) {
+        if (indice.get(v)?.a) {
+          const rota: number[] = [];
+          for (let p: number | null = atual; p !== null; p = pai.get(p) ?? null) rota.push(p);
+          return rota;
+        }
+        if (doGuia?.has(v) && !pai.has(v)) { pai.set(v, atual); fila.push(v); }
+      }
+    }
+    return null;
+  }, [dados.elos, indice, doGuia]);
+
   const escolher = useCallback(async (id: number) => {
     setErro(null);
     try {
       const r = await fetch(`/api/arvore/no?build=${encodeURIComponent(build)}&id=${id}`);
       if (!r.ok) throw new Error();
-      setSel(await r.json());
+      const m: Proximo = await r.json();
+      const pelo = doGuia?.has(id) && !m.alocado && !guia?.escolher ? rotaDoGuia(id) : null;
+      // pelo caminho do guia o ganho é outro: só vale o medido se os dois caminhos forem o mesmo
+      const mesmo = pelo && pelo.length === m.caminho.length && pelo.every((i) => m.caminho.includes(i));
+      setSel(pelo && !mesmo ? { ...m, caminho: pelo, pontos: pelo.length, dano: NaN, defesa: NaN } : m);
+      if (guia) guia.largar();
     } catch { setErro("Não consegui medir este nó agora."); }
-  }, [build]);
+  }, [build, doGuia, rotaDoGuia, guia?.largar]);
 
   // Passar o mouse: mostra o que o nó faz, e o ganho assim que o PoB2 responde
   const [dica, setDica] = useState<{ no: NoArvore; medida: Proximo | null } | null>(null);
@@ -434,7 +481,7 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
   const etiqueta = naTela(alvo);
   const passaPor = (pr: Proximo) => {
     const n = pr.pontos > 1 ? indice.get(pr.caminho[0]) : undefined;
-    return n ? ` · começa em ${n.n}` : "";
+    return n ? `Começa em ${n.n}` : "";
   };
 
   return (
@@ -456,11 +503,11 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
           return (
             <div className="dica-no" role="tooltip"
               style={{ left: pos.left + (aDireita ? desvio : -desvio), top: pos.top, transform: `translate(${aDireita ? "0" : "-100%"}, -50%)` }}>
-              <p className="rotulo">{TIPO[dica.no.t] ?? dica.no.t}{dica.no.a ? " · alocado" : ""}{dica.no.w ? ` · set ${NOME_SET[dica.no.w]} de armas` : ""}</p>
+              <p className="rotulo">{TIPO[dica.no.t] ?? dica.no.t}{guia ? (!dica.no.a && doGuia!.has(dica.no.id) ? ` · ${guia.textos?.falta ?? "falta pôr"}` : dica.no.a && !dica.no.asc && !doGuia!.has(dica.no.id) ? " · o guia não usa" : dica.no.a ? ` · ${guia.textos?.igual ?? "igual ao guia"}` : "") : dica.no.a ? " · alocado" : ""}{dica.no.w ? ` · set ${NOME_SET[dica.no.w]} de armas` : ""}</p>
               <h3>{dica.no.n}</h3>
               {m && m.efeitos.length > 0 && <ul>{m.efeitos.map((e, i) => <li key={i}>{e}</li>)}</ul>}
               {m && !m.alocado && m.pontos > 0 && (
-                <p className="ganho-no mono">{pontosTexto(m.pontos)} · {ganhoTexto(m.dano, m.defesa)}</p>
+                <p className="ganho-no">{pontosTexto(m.pontos)} · {ganhoTexto(m.dano, m.defesa)}</p>
               )}
               {!m && <p className="regra">medindo no PoB2…</p>}
             </div>
@@ -469,49 +516,53 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
         <div className="zoom">
           <button onClick={() => ampliar(1.3)} aria-label="Aproximar">+</button>
           <button onClick={() => ampliar(1 / 1.3)} aria-label="Afastar">−</button>
-          <button onClick={() => enquadrar()} className="texto">Centralizar</button>
-          {dados.ascensao && <button onClick={() => enquadrar(dados.nos.filter((n) => n.asc).map((n) => n.id))} className="texto">Ascendência</button>}
+          <button onClick={() => enquadrar()} className="com-texto">Centralizar</button>
+          {dados.ascensao && <button onClick={() => enquadrar(dados.nos.filter((n) => n.asc).map((n) => n.id))} className="com-texto">Ascendência</button>}
         </div>
-        {porSet[1] + porSet[2] + porSet[3] > 0 && (
-          <div className="sets-arvore" role="group" aria-label="Pontos por set de armas">
-            <span className="rotulo">Set de armas</span>
-            <button className={setArma === 0 ? "ativo" : undefined} aria-pressed={setArma === 0} onClick={() => setSetArma(0)}>Todos</button>
-            {[1, 2, 3].filter((w) => porSet[w] > 0).map((w) => (
-              <button key={w} className={setArma === w ? "ativo" : undefined} aria-pressed={setArma === w} onClick={() => setSetArma(setArma === w ? 0 : w)}>
-                <i style={{ background: COR_SET[w] }} />Set {NOME_SET[w]} <span className="mono">{porSet[w]}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        <ul className="legenda" aria-label="Legenda">
-          <li><i className="l-alocado" />alocado</li>
-          <li><i className="l-marcado" />marcado aqui</li>
-          <li><i className="l-caminho" />caminho sugerido</li>
-        </ul>
+        <div className="topo-arvore">
+          {porSet[1] + porSet[2] + porSet[3] > 0 && (
+            <div className="sets-arvore" role="group" aria-label="Pontos por set de armas">
+              <span className="rotulo">Set de armas</span>
+              <button className={setArma === 0 ? "ativo" : undefined} aria-pressed={setArma === 0} onClick={() => setSetArma(0)}>Todos</button>
+              {[1, 2, 3].filter((w) => porSet[w] > 0).map((w) => (
+                <button key={w} className={setArma === w ? "ativo" : undefined} aria-pressed={setArma === w} onClick={() => setSetArma(setArma === w ? 0 : w)}>
+                  <i style={{ background: COR_SET[w] }} />Set {NOME_SET[w]} <span className="mono">{porSet[w]}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {guia ? (
+            <ul className="legenda do-guia" aria-label="Legenda">
+              <li><i className="l-alocado" />{guia.textos?.igual ?? "igual ao guia"}</li>
+              <li><i className="l-caminho" />{guia.textos?.falta ?? "falta pôr"}</li>
+              {!guia.escolher && <li><i className="l-sobra" />o guia não usa</li>}
+            </ul>
+          ) : <ul className="legenda" aria-label="Legenda">
+            <li><i className="l-alocado" />alocado</li>
+            <li><i className="l-marcado" />marcado aqui</li>
+            <li><i className="l-caminho" />caminho sugerido</li>
+          </ul>}
+        </div>
       </div>
 
       <aside className="lateral-arvore" aria-label="Pontos de passiva">
-        <header>
-          <h2>Árvore de passivas</h2>
-          <span className="rotulo">{p.usados} usados</span>
-        </header>
-
-        <div className={"pontos-livres" + (p.livres > 0 ? " tem" : "")}>
-          <div>
-            <span className="mono">{p.livres}</span>
-            <span className="rotulo">{p.livres === 1 ? "ponto livre" : "pontos livres"}</span>
-          </div>
+        {troca}
+        {guia?.lateral}
+        {!guia && <>
+        <div className="pontos-livres">
+          <h1 className="titulo">{p.livres} {p.livres === 1 ? "ponto livre" : "pontos livres"}</h1>
           <div className="passo">
             <button onClick={() => agir("/api/arvore/ajuste", { delta: -1 })} disabled={ocupado} aria-label="Tenho um ponto a menos">−</button>
             <button onClick={() => agir("/api/arvore/ajuste", { delta: 1 })} disabled={ocupado} aria-label="Tenho um ponto a mais">+</button>
           </div>
         </div>
         <p className="regra">
-          {p.total} no total: nível {p.nivel} dá {p.por_nivel}, missões até aqui dão {p.missoes} (estimativa do PoB2)
+          {p.usados} de {p.total} usados: nível {p.nivel} dá {p.por_nivel}, missões até aqui dão {p.missoes} (estimativa do PoB2)
           {p.ajuste ? `, ajuste seu de ${p.ajuste > 0 ? "+" : "−"}${Math.abs(p.ajuste)}` : ""}.
           {p.nivel_no_jogo && p.nivel_no_jogo > p.nivel_build ? ` O log do jogo mostra nível ${p.nivel_no_jogo}; a build salva está no ${p.nivel_build}.` : ""}
           {p.livres < 0 ? " Há mais pontos alocados do que essa conta dá: some os que faltam com +." : " Se não bater com o jogo, acerte com − e +."}
         </p>
+        </>}
 
         {sel && (
           <div className="no-detalhe" aria-live="polite">
@@ -524,20 +575,28 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
               <p className="regra">Não dá para chegar neste nó a partir dos seus pontos.</p>
             ) : (
               <>
-                <p className="ganho-no mono">{ganhoTexto(sel.dano, sel.defesa)}</p>
-                <p className="regra">{pontosTexto(sel.pontos)} até aqui, contando o caminho.</p>
+                {!Number.isNaN(sel.dano) && <p className="ganho-no">{ganhoTexto(sel.dano, sel.defesa)}</p>}
+                <p className="regra">
+                  {pontosTexto(sel.pontos)} {Number.isNaN(sel.dano) && !guia?.escolher ? "pelo caminho do guia" : "até aqui, contando o caminho"}.
+                  {guia && !guia.escolher && !doGuia!.has(sel.id) && " O guia não usa esta passiva."}
+                  {guia?.sets[sel.id] && guia.sets[sel.id] > 1 ? ` O guia a põe no set ${NOME_SET[guia.sets[sel.id]]} de armas.` : ""}
+                </p>
                 <div className="acoes">
-                  <button className="botao solido" disabled={ocupado} onClick={() => agir("/api/arvore/marcar", { id: sel.id })}>
-                    Já aloquei no jogo
+                  <button className="botao solido" disabled={ocupado || guia?.ocupado} onClick={() => {
+                    if (guia?.escolher) { guia.escolher.fazer(sel.id); setSel(null); }
+                    else if (guia && doGuia!.has(sel.id)) { guia.marcar(sel.caminho); setSel(null); } else agir("/api/arvore/marcar", { id: sel.id });
+                  }}>
+                    {guia?.escolher?.rotulo ?? "Já aloquei no jogo"}
                   </button>
-                  <button className="botao contorno" onClick={() => setSel(null)}>Fechar</button>
+                  <button className="botao" onClick={() => setSel(null)}>Fechar</button>
                 </div>
               </>
             )}
           </div>
         )}
 
-        <h3 className="sub">{p.livres > 0 ? "Onde pôr agora" : "Próximos pontos"}</h3>
+        {!guia && <>
+        <h3 className="secao">{p.livres > 0 ? "Onde pôr agora" : "Próximos pontos"}</h3>
         {dados.proximos.length === 0 ? (
           <p className="vazio">Nenhum notável a até 5 pontos melhora dano ou vida efetiva no cálculo do PoB2.</p>
         ) : (
@@ -546,22 +605,21 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
               <li key={pr.id}>
                 <button className={sel?.id === pr.id || (!sel && i === 0) ? "ativo" : undefined}
                   onClick={() => { setSel(pr); enquadrar(pr.caminho); }}>
-                  <span className="mono ordem">{i + 1}</span>
-                  <span className="nome">
-                    <b>{pr.nome}</b>
-                    <small>{pontosTexto(pr.pontos)}{passaPor(pr)}</small>
-                  </span>
-                  <span className="mono ganho-lista">{ganhoTexto(pr.dano, pr.defesa)}</span>
+                  <b>{pr.nome}</b><span className="rotulo">{pontosTexto(pr.pontos)}</span>
+                  <small className="sit-ok">{ganhoTexto(pr.dano, pr.defesa)}</small>
+                  {pr.pontos > 1 && <small>{passaPor(pr)}</small>}
                 </button>
               </li>
             ))}
           </ol>
         )}
+        </>}
         {erro && <p className="aviso" role="alert"><b>Não deu:</b> {erro}</p>}
 
+        {!guia && <>
         {dados.ascensao && (
           <>
-            <h3 className="sub">Ascendência <span className="rotulo">{p.asc_usados} pontos usados</span></h3>
+            <h3 className="secao">Ascendência <span className="rotulo">{p.asc_usados} pontos usados</span></h3>
             {dados.ascendencia.length === 0 ? (
               <p className="vazio">
                 Não há ponto de ascendência livre a até 2 pontos.
@@ -571,21 +629,20 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
                 {dados.ascendencia.map((pr, i) => (
                   <li key={pr.id}>
                     <button className={sel?.id === pr.id ? "ativo" : undefined} onClick={() => { setSel(pr); enquadrar(pr.caminho); }}>
-                      <span className="mono ordem">{i + 1}</span>
-                      <span className="nome"><b>{pr.nome}</b><small>{pontosTexto(pr.pontos)} de ascendência</small></span>
-                      <span className="mono ganho-lista">{pr.dano + pr.defesa > 0.05 ? ganhoTexto(pr.dano, pr.defesa) : "sem ganho medido"}</span>
+                      <b>{pr.nome}</b><span className="rotulo">{pontosTexto(pr.pontos)}</span>
+                      <small className="sit-ok">{pr.dano + pr.defesa > 0.05 ? ganhoTexto(pr.dano, pr.defesa) : "sem ganho medido"}</small>
                     </button>
                   </li>
                 ))}
               </ol>
             )}
-            <button className="botao contorno" onClick={() => enquadrar(dados.nos.filter((n) => n.asc).map((n) => n.id))}>Ver a ascendência na árvore</button>
+            <button className="botao" onClick={() => enquadrar(dados.nos.filter((n) => n.asc).map((n) => n.id))}>Ver a ascendência na árvore</button>
             <p className="regra">Cada provação dá 2 pontos de ascendência. O painel não sabe quantas você já fez: a lista mostra o que dá para pegar com até 2 pontos, do maior ganho por ponto para o menor.</p>
           </>
         )}
 
         {dados.marcados.length > 0 && (
-          <button className="botao contorno" disabled={ocupado} onClick={() => agir("/api/arvore/desfazer", {})}>
+          <button className="botao" disabled={ocupado} onClick={() => agir("/api/arvore/desfazer", {})}>
             Desfazer a última marca
           </button>
         )}
@@ -593,6 +650,7 @@ export function Arvore({ dados, aoMudar }: { dados: ArvoreDados; aoMudar: (d: Ar
           Ordem pelo ganho por ponto: % de dano mais % de vida efetiva, com o caminho inteiro, calculado pelo PoB2. Toque num nó para ver o que ele dá.
           O painel não mexe no jogo: você aloca lá e marca aqui. As marcas valem até a build ser salva de novo no PoB2.
         </p>
+        </>}
       </aside>
     </div>
   );

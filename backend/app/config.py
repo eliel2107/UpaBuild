@@ -82,6 +82,8 @@ def _valor(variavel: str, chave: str) -> str | None:
 PASTA_BUILDS = Path(_valor("POE2CC_BUILDS", "builds") or _achar_builds())
 CLIENT_TXT = Path(_valor("POE2CC_CLIENT_TXT", "client_txt") or _achar_log())
 LIGA = _valor("POE2CC_LIGA", "liga") or "Conquerors of Wraeclast"
+# Onde ficam os arquivos de preços, um por liga: endereço https ou pasta no computador (para testar).
+PRECOS = _valor("POE2CC_PRECOS", "precos") or "https://raw.githubusercontent.com/eliel2107/UpaBuild/precos"
 
 # O leitor de builds nunca abre este arquivo do PoB2: ele guarda o login da conta. Só `conta.py` o usa, com a
 # atualização automática ligada pelo jogador.

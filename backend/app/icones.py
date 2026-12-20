@@ -46,7 +46,7 @@ def icone(nome: str, base: str, raridade: str) -> Path | None:
     try:
         with httpx.Client(headers=_AGENTE, timeout=15, follow_redirects=True) as c:
             for cand in _candidatos(nome, base, raridade):
-                r = c.get("https://poe2db.tw/us/" + quote(cand.replace(" ", "_")))
+                r = c.get("https://poe2db.tw/us/" + quote(cand.replace("'", "").replace(" ", "_")))
                 achado = _ARTE.search(r.text) if r.status_code == 200 else None
                 if achado:
                     img = c.get(achado.group(0))

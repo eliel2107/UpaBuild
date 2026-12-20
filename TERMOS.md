@@ -18,7 +18,8 @@ programa, incluindo, sem limitar: punição, suspensão ou banimento de conta de
 progresso; compras ou trocas feitas a partir de uma recomendação; perda de dados; falhas ou indisponibilidade.
 
 Cumprir os Termos de Serviço da GGG e as regras do jogo é responsabilidade sua. O UpaBuild foi feito para só ler
-arquivos do seu computador (builds do Path of Building 2 e o `Client.txt`) e montar links; ele não lê a memória do
+arquivos do seu computador (builds do Path of Building 2 e o `Client.txt`), ler o item que você copiou quando você aperta o
+atalho e montar links; ele não lê a memória do
 jogo, não injeta código e não automatiza teclas ou cliques. A exceção é a atualização automática, descrita abaixo, que
 você escolhe ligar ou não. Mesmo assim, a decisão de usar qualquer ferramenta de
 terceiros é sua.

@@ -4,24 +4,31 @@ from __future__ import annotations
 import asyncio
 import re
 import json
-from contextlib import asynccontextmanager
+import logging
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import asdict, is_dataclass
 from datetime import datetime
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from . import arvore, busca, campanha, colar, config, conta, diagnostico, economia, icones, pob, registro, trade, traducao
+from . import (
+    arvore, avaliar, busca, campanha, colar, config, conta, diagnostico, economia, guia, guia_leitura, icones, melhorar, pob, principal,
+    registro, trade, traducao, venda,
+)
+from .atalho import atalho
 from .motor import ItemInvalido, MotorIndisponivel, motor
 
 
 @asynccontextmanager
 async def _vida(_app: FastAPI):
     conta.iniciar()
+    atalho.iniciar()
     yield
 
 
@@ -154,6 +161,13 @@ def painel(build: str | None = None) -> dict:
         escolhido, criterio = _escolher_build(arquivos, log["personagem"])
 
     b = pob.ler_build(escolhido)
+    skill = principal.escolhida(escolhido)
+    if skill:  # os números salvos na build são da skill dela, não da que o jogador escolheu aqui
+        try:
+            arvore.aplicar_marcas(escolhido)
+            b.stats.update(motor.base(escolhido))
+        except MotorIndisponivel:
+            skill = None
     slots = diagnostico.avaliar_slots(b)
     fraco = diagnostico.mais_fraco(slots)
     slots_json = []
@@ -204,6 +218,8 @@ def painel(build: str | None = None) -> dict:
             "criterio": criterio,
             "stats": b.stats,
             "skills": skills_json,
+            "skill_principal": traducao.gema(skill[1]) if skill else next(
+                (g["pt"] for s in skills_json if s["principal"] for g in s["gemas"] if not g["suporte"]), None),
         },
         "sets_de_armas": sets_de_armas,
         "avisos": avisos,
@@ -223,15 +239,6 @@ def _arquivo_da_build(nome: str) -> Path:
     return escolhido
 
 
-def _diferenca(antes: dict, depois: dict) -> dict:
-    """Só o que mudou: chave -> depois - antes."""
-    return {
-        k: round(depois.get(k, 0) - v, 4)
-        for k, v in antes.items()
-        if abs(depois.get(k, 0) - v) > 0.005
-    }
-
-
 @app.get("/api/motor")
 def api_motor(build: str) -> dict:
     """Quanto cada item equipado vale, medido pelo motor do PoB2 (build com e sem o item)."""
@@ -247,7 +254,7 @@ def api_motor(build: str) -> dict:
         "build": build,
         "base": r["base"],
         # valor do item = o que a build perde ao tirá-lo, com o sinal invertido
-        "valor": {s: _diferenca(sem, r["base"]) for s, sem in r["sem_item"].items()},
+        "valor": {s: avaliar.diferenca(sem, r["base"]) for s, sem in r["sem_item"].items()},
     }
 
 
@@ -257,8 +264,7 @@ _buscas_medidas: dict[tuple, dict] = {}  # medir um slot leva alguns segundos; g
 def _medir_slot(caminho: Path, slot: str) -> dict:
     """A busca do slot, medida uma vez e guardada até a build mudar. Devolve uma cópia."""
     arvore.aplicar_marcas(caminho)
-    # os pontos marcados na árvore mudam a build, então entram na chave
-    chave = (str(caminho), caminho.stat().st_mtime, motor.marcas(caminho), slot)
+    chave = (*motor.chave(caminho), slot)
     if chave not in _buscas_medidas:
         r = traducao.traduzir_resposta(_json(busca.montar(pob.ler_build(caminho), caminho, slot)))
         for s in ((r.get("recomendado") or {}).get("skills") or []):
@@ -281,6 +287,36 @@ class BuscaExata(BaseModel):
     so_equipavel: bool = True
     preco: float | None = None
     moeda: str = "qualquer"
+
+
+class PedidoDeMelhoria(BaseModel):
+    build: str
+    modo: Literal["dano", "dois", "vida"] = "dois"
+    teto: float | None = Field(None, gt=0)
+    trocas: dict[str, str] = {}
+
+
+@app.post("/api/melhorar")
+def api_melhorar(p: PedidoDeMelhoria) -> dict:
+    """O que pôr nas peças de hoje (runas, passiva do amuleto e joias) para o objetivo e o teto por peça."""
+    try:
+        return melhorar.montar(_arquivo_da_build(p.build), p.modo, p.teto, p.trocas)
+    except MotorIndisponivel as e:
+        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+
+
+class MelhoriaFeita(BaseModel):
+    build: str
+    slot: str
+    feita: bool = True
+
+
+@app.post("/api/melhorar/feita")
+def api_melhoria_feita(p: MelhoriaFeita) -> dict:
+    try:
+        return {"feitos": melhorar.marcar(_arquivo_da_build(p.build), p.slot, p.feita)}
+    except melhorar.NaoServe as e:
+        raise HTTPException(422, str(e)) from e
 
 
 @app.post("/api/motor/busca/exata")
@@ -328,52 +364,141 @@ class Simulacao(BaseModel):
     texto: str
 
 
-@app.post("/api/motor/simular")
-def api_simular(pedido: Simulacao) -> dict:
-    if pedido.slot not in {s for s, *_ in diagnostico.SLOTS}:
-        raise HTTPException(422, "Slot desconhecido")
-    texto = pedido.texto.strip()
-    if not texto or len(texto) > 4000:
-        raise HTTPException(422, "Cole o texto de um item")
-    caminho, slot, item, mods = _arquivo_da_build(pedido.build), pedido.slot, None, []
+@contextmanager
+def _erros_do_item():
+    """Os erros de leitura e de conta de um item, como resposta da API."""
     try:
-        build = pob.ler_build(caminho)
-        atual, nivel = build.slots.get(slot), _no_jogo(caminho) or build.nivel
-        item = colar.ler(texto, (atual.base, atual.implicitos) if atual else None)
-        if item:
-            slot = item.slot(slot)
-            texto = item.montar()
-        r = motor.trocar(caminho, slot, texto)
-        if item:
-            mods = _ganho_por_mod(motor.testar_itens(caminho, slot, [item.montar(sem=i) for i in range(len(item.mods))]), r, item)
-    except colar.NaoEntendi as e:
+        yield
+    except (colar.NaoEntendi, ItemInvalido) as e:
         raise HTTPException(422, str(e)) from e
     except MotorIndisponivel as e:
         raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
-    except ItemInvalido as e:
+    except Exception as e:
+        logging.getLogger("upabuild").exception("item não avaliado")
+        raise HTTPException(422, "O PoB2 não conseguiu ler este item.") from e
+
+
+def _texto_do_item(texto: str) -> str:
+    texto = texto.strip()
+    if not texto or len(texto) > 4000:
+        raise HTTPException(422, "Cole o texto de um item")
+    return texto
+
+
+@app.post("/api/motor/simular")
+def api_simular(pedido: Simulacao) -> dict:
+    """A build com o item colado no lugar da peça do slot."""
+    if pedido.slot not in {s for s, *_ in diagnostico.SLOTS}:
+        raise HTTPException(422, "Slot desconhecido")
+    texto, caminho = _texto_do_item(pedido.texto), _arquivo_da_build(pedido.build)
+    with _erros_do_item():
+        arvore.aplicar_marcas(caminho)
+        return avaliar.simular(caminho, pedido.slot, texto, _no_jogo(caminho))
+
+
+class Avaliacao(BaseModel):
+    build: str
+    texto: str
+    vende_de: float = Field(avaliar.VENDE_DE, ge=0)
+
+
+@app.post("/api/avaliar")
+def api_avaliar(pedido: Avaliacao) -> dict:
+    """Usar, vender ou deixar: o item na build e o preço de referência dele."""
+    texto, caminho = _texto_do_item(pedido.texto), _arquivo_da_build(pedido.build)
+    with _erros_do_item():
+        arvore.aplicar_marcas(caminho)
+        motor.segurar()
+        return avaliar.avaliar(caminho, texto, _no_jogo(caminho), pedido.vende_de)
+
+
+class AVender(BaseModel):
+    nome: str = Field(min_length=1, max_length=120)
+    base: str = Field(max_length=120)
+    raridade: Literal["NORMAL", "MAGIC", "RARE", "UNIQUE"]
+    titulo: str = Field(min_length=1, max_length=120)
+    preco: float = Field(gt=0, le=1e9)
+    moeda: Literal["exalted", "divine"] = "exalted"
+    origem: Literal["poe.ninja", "voce"] = "voce"
+
+
+def _venda(itens: list[dict]) -> dict:
+    return {"itens": itens, "total": round(sum(i["preco"] for i in itens), 2), "exalted_por_divine": economia.exalted_por_divine()}
+
+
+@app.get("/api/venda")
+def api_venda() -> dict:
+    return _venda(venda.listar())
+
+
+@app.post("/api/venda")
+def api_por_a_venda(pedido: AVender) -> dict:
+    """Põe um item na lista "Pra vender". É só uma anotação: nada é anunciado em lugar nenhum."""
+    item = pedido.model_dump(exclude={"moeda"})
+    if pedido.moeda == "divine":
+        taxa = economia.exalted_por_divine()
+        if not taxa:
+            raise HTTPException(503, "Sem a cotação do Divine agora. Anote o preço em Exalted.")
+        item["preco"] = round(pedido.preco * taxa, 2)
+    try:
+        return _venda(venda.por(item))
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from e
+
+
+@app.delete("/api/venda/{id_}")
+def api_tirar_da_venda(id_: str) -> dict:
+    return _venda(venda.tirar(id_))
+
+
+class ConfigDoAtalho(BaseModel):
+    ligado: bool
+    tecla: str
+    direto: bool = True
+
+
+@app.get("/api/atalho")
+def api_atalho() -> dict:
+    return atalho.estado()
+
+
+@app.post("/api/atalho")
+def api_configurar_atalho(pedido: ConfigDoAtalho) -> dict:
+    try:
+        atalho.configurar(pedido.ligado, pedido.tecla, pedido.direto)
+    except ValueError as e:
         raise HTTPException(422, str(e)) from e
-    except Exception:
-        raise HTTPException(422, "O PoB2 não conseguiu ler este item.") from None
-    return {"nome": r["nome"], "tipo": r["tipo"], "antes": r["base"],
-            "depois": r["novo"], "mudou": _diferenca(r["base"], r["novo"]),
-            "slot": slot, "por_mod": mods, "nao_lidas": item.nao_lidas if item else [],
-            "falta": [{"atributo": k, "pede": v, "tem": int(r["novo"].get(k, 0)) if k != "Level" else nivel}
-                      for k, v in (item.requisitos() if item else {}).items()
-                      if v > (nivel if k == "Level" else r["novo"].get(k, 0))],
-            "base_deduzida": traducao.nome_da_base(item.base) if item and item.base_deduzida else None,
-            "base_emprestada": traducao.nome_da_base(item.base) if item and item.so_mods else None}
+    return atalho.estado()
 
 
-def _ganho_por_mod(medido: dict, com_tudo: dict, item: colar.Item) -> list[dict]:
-    """Quanto cada mod rende: o item inteiro contra o mesmo item sem aquele mod, em % do que a build tem hoje."""
-    saida = []
-    for linha, sem in zip(item.mods, medido["testes"], strict=True):
-        ganho = {}
-        for nome, chave in (("dano", "CombinedDPS"), ("vida", "TotalEHP")):
-            hoje = com_tudo["base"].get(chave) or 0
-            ganho[nome] = round((com_tudo["novo"].get(chave, 0) - sem.get(chave, 0)) / hoje * 100, 1) if sem and hoje else None
-        saida.append({"mod": linha.original, "marca": linha.marca, **ganho})
-    return saida
+def _preparar_avaliacao(caminho: Path) -> None:
+    """Carrega antes o que a primeira avaliação esperaria: o motor com a build e os preços dos únicos."""
+    try:
+        arvore.aplicar_marcas(caminho)
+        motor.segurar()
+        motor.base(caminho)
+    except MotorIndisponivel:
+        pass
+    economia.preparar_unicos()
+
+
+@app.get("/api/atalho/tela")
+async def api_tela_avaliar(build: str | None = None) -> StreamingResponse:
+    """Aberta enquanto a tela Avaliar está à vista: é quando o Ctrl+C no jogo já basta. Fechou a tela, a conexão cai."""
+    caminho = _arquivo_da_build(build) if build else None
+
+    async def gerar():
+        atalho.telas += 1
+        try:
+            yield ": aberta\n\n"
+            if caminho:
+                await asyncio.to_thread(_preparar_avaliacao, caminho)
+            while True:
+                await asyncio.sleep(15)
+                yield ": viva\n\n"
+        finally:
+            atalho.telas -= 1
+    return StreamingResponse(gerar(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
 def _no_jogo(caminho: Path) -> int | None:
@@ -401,7 +526,8 @@ class Acompanhar(BaseModel):
 def _estado_da_conta() -> dict:
     e = conta.estado()
     ultimo = {k: v for k, v in (e["ultimo"] or {}).items() if k != "login_de"} or None
-    return {"ligada": e["ligada"], "personagem": e["personagem"], "ultimo": ultimo, "minutos": conta.INTERVALO // 60}
+    return {"ligada": e["ligada"], "personagem": e["personagem"], "ultimo": ultimo, "minutos": conta.INTERVALO // 60,
+            "arquivo": conta.arquivo_do_acompanhado()}
 
 
 @app.get("/api/conta")
@@ -438,6 +564,26 @@ def api_conta_acompanhar(pedido: Acompanhar) -> dict:
     return _estado_da_conta()
 
 
+class BuildAberta(BaseModel):
+    build: str | None = None
+
+
+@app.post("/api/conta/build")
+def api_conta_build(pedido: BuildAberta) -> dict:
+    """A build aberta no menu mudou: a atualização automática passa a seguir o personagem dela."""
+    if pedido.build:
+        _arquivo_da_build(pedido.build)
+    conta.acompanhar_build(pedido.build)
+    return _estado_da_conta()
+
+
+@app.post("/api/conta/voltou")
+def api_conta_voltou() -> dict:
+    """O jogador voltou à janela do painel."""
+    conta.voltou()
+    return _estado_da_conta()
+
+
 @app.post("/api/conta/atualizar")
 def api_conta_atualizar() -> dict:
     try:
@@ -470,6 +616,10 @@ PAGINA_DO_POB = "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/
 
 PAGINA_DO_PROJETO = "https://github.com/eliel2107/UpaBuild"
 
+# Onde o jogador acha builds para seguir. O painel só abre a página no navegador: nunca lê dados dela.
+PAGINAS_DE_BUILDS = ("https://mobalytics.gg/poe-2/builds", "https://poe.ninja/poe2/builds")
+_GUIA_NO_SITE = re.compile(r"https://mobalytics\.gg/poe-2/[\w./-]{1,300}")
+
 
 class PedidoDeAbrir(BaseModel):
     url: str
@@ -477,10 +627,11 @@ class PedidoDeAbrir(BaseModel):
 
 @app.post("/api/abrir")
 def api_abrir(pedido: PedidoDeAbrir) -> dict:
-    """Abre um link de busca do trade oficial no navegador padrão do computador (só esse site e a página de download do PoB2)."""
+    """Abre no navegador padrão do computador um link do trade oficial, a página do PoB2 ou uma página de builds. Nada além disso."""
     trade = pedido.url.startswith("https://www.pathofexile.com/trade2/") and len(pedido.url) <= 12000
-    if not trade and pedido.url not in (PAGINA_DO_POB, PAGINA_DO_PROJETO):
-        raise HTTPException(422, "Só abro links de busca do trade oficial e a página do PoB2")
+    conhecida = pedido.url in (PAGINA_DO_POB, PAGINA_DO_PROJETO, *PAGINAS_DE_BUILDS) or _GUIA_NO_SITE.fullmatch(pedido.url) or guia_leitura.pagina_de_codigo(pedido.url)
+    if not trade and not conhecida:
+        raise HTTPException(422, "Só abro links de busca do trade oficial, a página do PoB2 e as de builds")
     import webbrowser
     return {"aberto": bool(webbrowser.open(pedido.url, new=2))}
 
@@ -496,6 +647,15 @@ def api_icone(build: str, slot: str) -> FileResponse:
     return FileResponse(arquivo, media_type="image/webp", headers={"Cache-Control": "max-age=86400"})
 
 
+@app.get("/api/icone/item")
+def api_icone_do_item(base: str, nome: str = "", raridade: Literal["NORMAL", "MAGIC", "RARE", "UNIQUE"] = "RARE") -> FileResponse:
+    """Imagem de um item avaliado ou de uma runa sugerida, que não estão na build."""
+    arquivo = icones.icone(nome, base, raridade) if colar.base(base) or melhorar.com_imagem(base) else None
+    if not arquivo:
+        raise HTTPException(404, "sem imagem para este item")
+    return FileResponse(arquivo, media_type="image/webp", headers={"Cache-Control": "max-age=86400"})
+
+
 _skills_medidas: dict[tuple, dict] = {}  # guarda até a build ou os pontos marcados mudarem
 
 
@@ -505,7 +665,7 @@ def api_skills(build: str) -> dict:
     caminho = _arquivo_da_build(build)
     try:
         arvore.aplicar_marcas(caminho)
-        chave = (str(caminho), caminho.stat().st_mtime, motor.marcas(caminho))
+        chave = motor.chave(caminho)
         if chave not in _skills_medidas:
             _skills_medidas[chave] = motor.skills(caminho)
         r = json.loads(json.dumps(_skills_medidas[chave]))
@@ -522,6 +682,25 @@ def api_skills(build: str) -> dict:
     return {"disponivel": True, "nivel": r["nivel"], "skills": skills}
 
 
+class SkillPrincipal(BaseModel):
+    build: str
+    grupo: int
+
+
+@app.post("/api/skills/principal")
+def api_skill_principal(pedido: SkillPrincipal) -> dict:
+    """Escolhe a skill que mede o dano em todas as telas. O arquivo do PoB2 não muda."""
+    caminho = _arquivo_da_build(pedido.build)
+    try:
+        nome = motor.nome_da_skill(caminho, pedido.grupo)
+    except MotorIndisponivel as e:
+        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+    if not nome:
+        raise HTTPException(422, "Essa skill não está na build")
+    principal.escolher(caminho, pedido.grupo, nome)
+    return {"nome": traducao.gema(nome)}
+
+
 _suportes_medidos: dict[tuple, dict] = {}
 
 
@@ -530,7 +709,7 @@ def api_suportes(build: str, grupo: int) -> dict:
     """Suportes que mais aumentam o dano de uma skill, medidos pelo motor (leva alguns segundos na 1ª vez)."""
     caminho = _arquivo_da_build(build)
     arvore.aplicar_marcas(caminho)
-    chave = (str(caminho), caminho.stat().st_mtime, motor.marcas(caminho), grupo)
+    chave = (*motor.chave(caminho), grupo)
     if chave not in _suportes_medidos:
         try:
             r = motor.suportes(caminho, grupo)
@@ -613,6 +792,157 @@ def api_ajuste(pedido: MarcaDeNo) -> dict:
     return _arvore(pedido.build)
 
 
+@contextmanager
+def _erros_do_guia():
+    try:
+        yield
+    except guia_leitura.GuiaInvalido as e:
+        raise HTTPException(422, str(e)) from e
+    except MotorIndisponivel as e:
+        raise HTTPException(503, f"Motor do PoB2 indisponível: {e}") from e
+
+
+def _do_guia(caminho: Path) -> dict:
+    return {"guia": guia.montar(caminho, _no_jogo(caminho))}
+
+
+def _guardada(caminho: Path, lido: dict) -> dict:
+    id_ = guia.trazer(caminho, lido)
+    return {"nova": {"id": id_, "ligada": guia.ligar_pela_classe(caminho, id_)}, **_do_guia(caminho)}
+
+
+@app.get("/api/guia")
+def api_guia(build: str) -> dict:
+    """A build que o jogador segue neste personagem, com quanto ele já tem de cada etapa."""
+    with _erros_do_guia():
+        return _do_guia(_arquivo_da_build(build))
+
+
+class SeguirGuia(BaseModel):
+    build: str
+    id: str | None = Field(None, max_length=40)
+
+
+@app.post("/api/guia/seguir")
+def api_seguir_guia(pedido: SeguirGuia) -> dict:
+    """Liga uma build guardada a um personagem. Sem id, ele deixa de seguir a que seguia."""
+    caminho = _arquivo_da_build(pedido.build)
+    with _erros_do_guia():
+        guia.seguir(caminho, pedido.id)
+    return _do_guia(caminho)
+
+
+@app.get("/api/guia/lista")
+def api_guias() -> dict:
+    """As builds guardadas, os personagens do jogador e quem segue o quê."""
+    return guia.listar()
+
+
+class NomeDoGuia(BaseModel):
+    nome: str = Field(max_length=80)
+
+
+@app.post("/api/guia/lista/{id}/nome")
+def api_renomear_guia(id: str, pedido: NomeDoGuia) -> dict:
+    """Dá outro nome a uma build guardada. Vazio volta ao original."""
+    with _erros_do_guia():
+        guia.renomear(id, pedido.nome)
+    return guia.listar()
+
+
+@app.delete("/api/guia/lista/{id}")
+def api_apagar_guia(id: str) -> dict:
+    with _erros_do_guia():
+        guia.apagar(id)
+    return guia.listar()
+
+
+@app.get("/api/guia/baixados")
+def api_baixados() -> list[dict]:
+    """Arquivos de build baixados há pouco. Só é pedido com a tela Seguir build aberta."""
+    return guia_leitura.baixados()
+
+
+class TrazerGuia(BaseModel):
+    build: str
+    codigo: str | None = Field(None, max_length=guia_leitura.MAX_ARQUIVO)
+    baixado: str | None = None
+
+
+@app.post("/api/guia")
+def api_trazer_guia(pedido: TrazerGuia) -> dict:
+    """Guarda a build de um código ou link colado ou de um arquivo que está nos downloads e liga pela classe."""
+    caminho = _arquivo_da_build(pedido.build)
+    with _erros_do_guia():
+        lido = guia_leitura.abrir_baixado(pedido.baixado) if pedido.baixado else guia_leitura.ler_link_ou_codigo(pedido.codigo or "")
+        return _guardada(caminho, lido)
+
+
+@app.post("/api/guia/arquivo")
+async def api_arquivo_do_guia(pedido: Request, build: str, nome: str) -> dict:
+    """Guarda a build do arquivo escolhido ou arrastado para a tela e liga pela classe."""
+    caminho, dados = _arquivo_da_build(build), bytearray()
+    async for parte in pedido.stream():
+        dados += parte
+        if len(dados) > guia_leitura.MAX_ARQUIVO:
+            raise HTTPException(413, "Esse arquivo é grande demais para ser uma build.")
+
+    def trazer() -> dict:
+        return _guardada(caminho, guia_leitura.ler_arquivo(nome, bytes(dados)))
+    with _erros_do_guia():
+        return await asyncio.to_thread(trazer)
+
+
+@app.get("/api/guia/etapa")
+def api_etapa(build: str, i: int) -> dict:
+    """Os passos de uma etapa, medidos no motor (leva alguns segundos na 1ª vez)."""
+    caminho = _arquivo_da_build(build)
+    with _erros_do_guia():
+        return guia.etapa(caminho, i, _no_jogo(caminho))
+
+
+class PassoFeito(BaseModel):
+    build: str
+    passo: str = Field(max_length=200)
+    feito: bool = True
+
+
+@app.post("/api/guia/feito")
+def api_passo_feito(pedido: PassoFeito) -> dict:
+    caminho = _arquivo_da_build(pedido.build)
+    with _erros_do_guia():
+        guia.feito(caminho, pedido.passo, pedido.feito)
+        return _do_guia(caminho)
+
+
+class SkillDoGuia(BaseModel):
+    build: str
+    skill: str
+
+
+@app.post("/api/guia/principal")
+def api_skill_do_guia(pedido: SkillDoGuia) -> dict:
+    """Troca a skill do guia que mede o dano dos passos."""
+    caminho = _arquivo_da_build(pedido.build)
+    with _erros_do_guia():
+        guia.escolher_principal(caminho, pedido.skill)
+        return _do_guia(caminho)
+
+
+class PassivasDoGuia(BaseModel):
+    build: str
+    etapa: int
+    nos: list[int] = Field(max_length=60)
+
+
+@app.post("/api/guia/passivas")
+def api_passivas_do_guia(pedido: PassivasDoGuia) -> dict:
+    """Marca passivas do guia como já postas no jogo, no set de armas que o guia usa. Só muda a conta do painel."""
+    with _erros_do_guia():
+        guia.marcar(_arquivo_da_build(pedido.build), pedido.etapa, pedido.nos)
+    return _arvore(pedido.build)
+
+
 @app.get("/api/log")
 def log() -> dict:
     return _resumo_log()
@@ -620,18 +950,23 @@ def log() -> dict:
 
 @app.get("/api/log/fluxo")
 async def log_fluxo() -> StreamingResponse:
-    """SSE: manda o resumo de novo sempre que o Client.txt cresce."""
+    """SSE: o resumo de novo sempre que o Client.txt cresce, e o item copiado a cada toque no atalho."""
     async def gerar():
-        ultima = None
+        ultima, visto, volta = None, atalho.numero, 0
         while True:
-            atual = registro.assinatura()
-            if atual != ultima:
-                ultima = atual
-                dados = await asyncio.to_thread(_resumo_log)
-                yield f"data: {json.dumps(dados, ensure_ascii=False)}\n\n"
-            else:
-                yield ": vivo\n\n"
-            await asyncio.sleep(2)
+            if visto != atalho.numero:
+                visto = atalho.numero
+                yield f"event: item\ndata: {json.dumps(atalho.toque, ensure_ascii=False)}\n\n"
+            if volta % 10 == 0:  # o log muda devagar; o atalho precisa responder na hora
+                atual = registro.assinatura()
+                if atual != ultima:
+                    ultima = atual
+                    dados = await asyncio.to_thread(_resumo_log)
+                    yield f"data: {json.dumps(dados, ensure_ascii=False)}\n\n"
+                else:
+                    yield ": vivo\n\n"
+            volta += 1
+            await asyncio.sleep(0.2)
     return StreamingResponse(gerar(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache"})
 

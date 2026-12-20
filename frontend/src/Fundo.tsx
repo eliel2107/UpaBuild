@@ -6,7 +6,7 @@ type Recorte = [string, number, number, number, number];
 
 const LADO = 1500;          // a figura, desenhada uma vez só
 const LUZ = 750, QUADROS = 15;  // a camada de luz e brasas por cima, menor e leve de redesenhar
-const ROMANO = ["I", "II", "III", "IV", "V", "VI", "VII"];
+const ROMANO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
 /** Tempos da viagem (ms). O fundo desliza até a sala nova sem cobrir a tela; a aba nova entra quase junto. */
 export const VIAGEM = { troca: 130, fecha: 560, fim: 900 };
 
@@ -90,7 +90,8 @@ export function Fundo({ build, telas, tela }: { build?: string; telas: { id: str
     if (!salas.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let relogio = 0, sala = -1, efeito = 0, inicio = 0, angulo = 0;
     const brasas: Brasa[] = [];
-    const brasaCor = getComputedStyle(document.documentElement).getPropertyValue("--brasa").trim() || "#ff7a3d";
+    const corDaBrasa = () => getComputedStyle(document.documentElement).getPropertyValue("--brasa").trim() || "#ff7a3d";
+    let brasaCor = corDaBrasa();
     const EFEITOS = ["feixe", "brasas", "onda"] as const;
     const DURACAO = 12000;
     const desenhar = () => {
@@ -104,11 +105,11 @@ export function Fundo({ build, telas, tela }: { build?: string; telas: { id: str
         const antes = luzes.current[sala];
         antes?.getContext("2d")!.clearRect(0, 0, antes.width, antes.height);
         c.width = LUZ; c.height = Math.round((LUZ * figura.height) / LADO);
-        sala = i; efeito = i % EFEITOS.length; inicio = agora; angulo = Math.random() * Math.PI; brasas.length = 0;
+        sala = i; efeito = i % EFEITOS.length; inicio = agora; brasaCor = corDaBrasa(); angulo = Math.random() * Math.PI; brasas.length = 0;
       }
       const g = c.getContext("2d")!, W = c.width, H = c.height;
       let t = (agora - inicio) / DURACAO;
-      if (t >= 1) { efeito = (efeito + 1) % EFEITOS.length; inicio = agora; angulo = Math.random() * Math.PI; t = 0; }
+      if (t >= 1) { efeito = (efeito + 1) % EFEITOS.length; inicio = agora; brasaCor = corDaBrasa(); angulo = Math.random() * Math.PI; t = 0; }
       g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
       g.clearRect(0, 0, W, H);
       const tipo = EFEITOS[efeito];

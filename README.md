@@ -43,18 +43,31 @@ Não precisa baixar o código nem montar nada: os dois arquivos já vêm prontos
 
 * **Agora**: os problemas da build em ordem, o próximo ponto de passiva e o slot que mais rende na troca, já com o
   item recomendado para ele.
+* **Seguir build**: traga a build de quem você acompanha (o arquivo do Mobalytics, ou o link ou código do Path of Building) e
+  receba o passo a passo até ela: o que fazer primeiro, por que é bom, o que pesa contra, o que usar no lugar do que
+  você ainda não tem e o que não vale copiar. Se a build vem por etapas, cada uma tem a sua lista.
+* **Avaliar**: copiou um item no jogo? O painel diz se ele serve para a sua build, se vale vender ou se é para deixar,
+  com o que muda no dano, na vida e nas resistências. Único, moeda, runa, essência,
+  gema e tabuleta vêm com preço de referência; raro e azul abrem a busca de parecidos, com aviso quando o azul pode valer.
+  O que você separar entra na lista "Pra vender", com a soma.
 * **Árvore**: a árvore de passivas com a arte do jogo e os textos em português. Sugere os melhores pontos a até
-  5 de distância, mostra os pontos de cada set de armas em cores e os da ascendência.
-* **Equipamento**: o boneco com as suas peças e uma tabela ordenada pelo ganho na troca. Para cada slot, e para os
-  sets de armas II e III, o item recomendado: três prefixos e três sufixos, com o dano e a vida de antes e depois.
+  5 de distância, mostra os pontos de cada set de armas em cores e os da ascendência. Seguindo uma build, você alterna entre a árvore
+  do guia, com o que é igual, o que falta e o que sobra, e a sua.
+* **Equipamento**: o boneco com as suas peças, marcadas pelo ganho na troca. Clique numa peça para ver o que procurar no
+  lugar dela, com o dano e a vida de antes e depois, e para simular ali mesmo um item que você achou. Vale também para os
+  sets de armas II e III.
+* **Melhorar o que uso**: na mesma tela, o que rende mais sem trocar nenhuma peça: runa de cada encaixe, passiva do
+  amuleto com as três emoções líquidas da receita e joia dos engastes vazios. Você diz se quer dano, vida ou os dois e
+  até quanto pagar; o painel mostra a ordem, o custo, o que cada uma faz e o que pesa contra.
 * **Busca pronta no trade oficial**: marque os mods que o item precisa ter e o mínimo de cada um; a busca abre no seu
   navegador já preenchida, só com o que você consegue equipar e, se quiser, na moeda e até o preço que você
   escolher.
 * **Personagem**: resistências, atributos, skills com os suportes equipados e os suportes que mais aumentam o dano.
-  Clicar numa medida mostra de quais peças ela vem.
+  Clicar numa medida mostra de quais peças ela vem, e você escolhe qual skill mede o dano do painel.
 * **Bônus permanentes da campanha**: o que você já pegou entra nas contas; do que falta, o painel avisa a área e o que
   fazer. Vale para personagens trazidos pela atualização automática.
 * **Sessão**: áreas, mortes e níveis lidos do log do jogo, e a cotação das moedas.
+* **Do seu jeito**: quatro perfis de cores, a atualização automática e a tecla do atalho ficam em Ajustes.
 * **Leve**: com você no jogo, o painel fica parado e quase não usa processador.
 
 Mods de item, bases, gemas e passivas aparecem em português, mesmo com o jogo em inglês.
@@ -102,8 +115,15 @@ A tela **Agora** resume o que fazer primeiro: os problemas da build, o próximo 
 rende trocar. Na primeira vez, cada tela leva alguns segundos para medir; depois fica guardado enquanto o painel
 está aberto.
 
-Achou um item no jogo e quer saber se vale a troca? Passe o mouse nele, aperte **Ctrl+C** e cole em **Equipamento**,
-no bloco "E se eu trocar por este item?". O painel mostra os números antes e depois e quanto cada mod rende.
+Achou um item no jogo? Com a tela **Avaliar** aberta, passe o mouse nele e aperte **Ctrl+C**: ela responde na segunda
+tela, sem você sair do jogo. Com o painel em outra tela, aperte **Ctrl+D** em seguida. Com item do site de trade, copie o texto e cole na tela Avaliar, ou clique na peça em
+**Equipamento** e cole ali. A tecla só funciona com o jogo na frente; troque ou desligue em **Ajustes**.
+
+Quer copiar a build de alguém? Abra **Seguir build**. No Mobalytics, clique em **Download Build File** na página da
+build: o painel acha o arquivo nos seus downloads, vê a classe e liga a build ao seu personagem. Dá para guardar várias
+em **Minhas builds**, dar a cada uma o nome que quiser e trocar quem segue sem perder o que já marcou. Sem baixar nada: cole o link do
+pobb.in, do Maxroll, do pob.codes ou do poe2db. No poe.ninja, copie o código do Path of Building do personagem e cole
+na tela. O painel só abre as páginas do Mobalytics e do poe.ninja no seu navegador; não lê nada delas.
 
 | | |
 |---|---|
@@ -134,18 +154,21 @@ entre na sua conta e aprove. Pode fechar o PoB2 em seguida. Se você já autoriz
 
 <img alt="Passo B: ligue no UpaBuild" src="docs/auto-b.svg" width="100%" />
 
-No menu do UpaBuild, embaixo, clique em **Atualização automática**. Leia o aviso, marque que leu e clique em **Ligar**.
+No menu do UpaBuild, embaixo, abra **Ajustes** e clique em **Ler o aviso e ligar**. Marque que leu e clique em **Ligar**.
 Se a conta ainda não estiver autorizada, o UpaBuild mostra onde clicar no PoB2 e segue sozinho assim que você autorizar.
 
 <img alt="Passo C: os personagens chegam sozinhos" src="docs/auto-c.svg" width="100%" />
 
 Em alguns segundos chegam o personagem da vez e os outros da mesma liga. Daí em diante:
 
-- o UpaBuild verifica ao abrir e a cada 30 minutos em que você jogou; **Atualizar agora** verifica na hora;
-- ele acompanha o último personagem visto no log do jogo, ou o que você escolher na lista;
+- o UpaBuild verifica ao abrir, quando você volta para a janela dele e a cada 15 minutos em que você jogou;
+  **Atualizar agora** verifica na hora;
+- ele acompanha o personagem aberto no painel: troque no menu e a atualização vai junto. Em "A do personagem do jogo",
+  vale o último visto no log;
 - as builds que você salvou no PoB2 não são alteradas: a automática aparece com "(automática)" no nome;
 - quando o personagem muda, as passivas marcadas à mão na árvore são apagadas, porque os pontos novos já vêm do jogo;
-- para parar, abra a mesma janela e clique em **Desligar**.
+- o botão **Ajustes** mostra se ela está ligada ou com problema;
+- para parar, abra **Ajustes** e clique em **Desligar**.
 
 ## Problemas comuns
 
@@ -173,6 +196,7 @@ As barras são duplas mesmo. Troque `liga` quando começar uma liga nova: ela va
 | Itens ou gemas sem imagem | As imagens vêm da internet. As de itens ficam guardadas depois da primeira vez |
 | "O acesso à conta venceu e o PoB2 está aberto" | Feche o PoB2 e clique em **Atualizar agora** |
 | "O login do PoB2 venceu" | No PoB2, vá em Import/Export Build e clique em **Authorize** de novo |
+| O item copiado no jogo não aparece | Confira em **Ajustes** se o atalho está ligado. Se outro programa já usa a tecla, escolha outra |
 | Pontos livres errados na árvore | A conta é uma estimativa: acerte com os botões − e + |
 
 ## Perguntas comuns
@@ -183,6 +207,11 @@ se você ligar, é um uso que a GGG não autorizou. Veja os [termos](TERMOS.md).
 
 **De onde vêm as recomendações?** De cálculo, não de opinião: o motor do PoB2 testa cada mod, gema ou passiva na
 sua build e mede o dano e a vida efetiva antes e depois.
+
+**De onde vêm os preços?** Os de únicos, moedas, runas, essências, gemas e tabuletas vêm do poe.ninja, num arquivo que
+o repositório do UpaBuild atualiza de hora em hora. Servem de referência, não de garantia: quando pouca gente negocia o
+item, o painel avisa. Raro, azul e pedra-guia não têm preço de referência: o painel abre a busca de parecidos no trade e
+você anota quanto viu.
 
 **Ele compra ou procura itens sozinho?** Não. Ele monta a busca e abre o site oficial; quem vê os itens e decide é você.
 
@@ -198,7 +227,8 @@ Feiticeira e Druida.
 
 ## O que ele faz e não faz
 
-- Não lê a memória do jogo, não injeta nada e não aperta teclas. Só lê arquivos (builds e `Client.txt`).
+- Não lê a memória do jogo, não injeta nada e não aperta teclas. Lê arquivos (builds e `Client.txt`) e, com o jogo na frente,
+  o item que você copiou.
 - Não consulta o trade: monta o link da busca e abre no seu navegador.
 - Não usa o login da sua conta, a menos que você ligue a atualização automática, que vem desligada.
 - O servidor do painel só responde no seu próprio computador.

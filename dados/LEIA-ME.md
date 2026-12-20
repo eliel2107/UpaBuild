@@ -9,5 +9,7 @@ backend\.venv\Scripts\python ferramentas\extrair_dados_pob2.py motor\pob2\src da
 - `areas.json`, `bases.json`, `gems.json`, `mods_item.json`, `trade_stats.json`: do PoB2.
 - `arvore_pt.json`: nomes e textos da árvore em português (`ferramentas/baixar_arvore_pt.py`).
 - `traducao_pt.json`: mods e gemas em português (`ferramentas/baixar_traducoes_pt.py`).
+- `emocoes.json`: as três emoções líquidas de cada passiva no amuleto (`ferramentas/baixar_emocoes.py`).
+- `itens_avulsos.json`: moedas, runas, gemas e o mais que não se equipa, em inglês e português (`ferramentas/baixar_itens_avulsos.py`).
 
 Dados de jogo © Grinding Gear Games. Path of Building Community, licença MIT.
