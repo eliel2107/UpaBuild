@@ -1,7 +1,8 @@
 # Histórico de versões
 
-## Próxima versão
+## 1.7.1 (20/12/2026)
 
+- Criar build: dá para desmarcar a skill de mapa ou de chefe, clicando de novo no botão ou em Tirar, no cartão dela.
 - Correção: com o Mestre de Armas, as maestrias de arma grátis não contam mais como pontos de passiva parados.
 
 ## 1.7.0 (20/12/2026)

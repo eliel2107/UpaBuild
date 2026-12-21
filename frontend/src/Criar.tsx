@@ -137,12 +137,12 @@ function Comeco({ inicio, abrir, reler }: { inicio: Inicio; abrir: (b: Build, fa
         <div>
           <h2>{tr("As duas skills")}</h2>
           <div className="cr-papeis">{(["mapa", "chefe"] as const).map((p) => { const s = achar(p); return (
-            <div key={p} className={s ? "tem" : undefined}>{s ? <Encaixe nome={s.pt} icone={s.icone} /> : <span />}<div><small>{p === "mapa" ? tr("Para limpar mapa") : tr("Para matar chefe")}</small><b>{s?.pt ?? tr("Escolha abaixo")}</b></div></div>); })}</div>
+            <div key={p} className={s ? "tem" : undefined}>{s ? <Encaixe nome={s.pt} icone={s.icone} /> : <span />}<div><small>{p === "mapa" ? tr("Para limpar mapa") : tr("Para matar chefe")}</small><b>{s?.pt ?? tr("Escolha abaixo")}</b></div>{s && <button className="botao" aria-label={tr("Tirar {0}", s.pt)} onClick={() => setPapel((x) => ({ ...x, [p]: undefined }))}>{tr("Tirar")}</button>}</div>); })}</div>
           {!skills ? !erro && <><div className="esqueleto" style={{ height: 240 }} aria-busy="true" /><p className="regra">{tr("Medindo cada skill no PoB2. Na primeira vez de cada arma leva alguns segundos.")}</p></> : (
             <ul className="cr-skills" tabIndex={0} aria-label={tr("Skills desta arma")}>{skills.map((s) => (
               <li key={s.id}><Encaixe nome={s.pt} icone={s.icone} />
                 <div><b>{s.pt}</b><small>{s.desde > 1 ? tr("A partir do nível {0}", s.desde) : tr("Desde o começo")}. {tr("{0} de dano num alvo só.", num(s.dano))}{s.varios ? "" : tr(" Pega um inimigo de cada vez.")}</small><OQueFaz nome={s.nome} /></div>
-                {(["mapa", "chefe"] as const).map((p) => <button key={p} className="botao" aria-pressed={papel[p] === s.id} onClick={() => setPapel((x) => ({ ...x, [p]: s.id }))}>{p === "mapa" ? tr("Mapa") : tr("Chefe")}</button>)}</li>
+                {(["mapa", "chefe"] as const).map((p) => <button key={p} className="botao" aria-pressed={papel[p] === s.id} onClick={() => setPapel((x) => ({ ...x, [p]: x[p] === s.id ? undefined : s.id }))}>{p === "mapa" ? tr("Mapa") : tr("Chefe")}</button>)}</li>
             ))}</ul>
           )}
           <p className="regra">{tr("Dano no nível {0}, com arma comum e sem passiva, só para comparar. O PoB2 mede um alvo de cada vez. Pode ser a mesma skill nas duas.", inicio.nivel_da_lista)}</p>
