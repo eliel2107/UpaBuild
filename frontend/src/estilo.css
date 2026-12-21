@@ -153,6 +153,10 @@ thead th { white-space: nowrap; }
 .mapa canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; } .mapa canvas:active { cursor: grabbing; }
 .lateral-arvore { position: absolute; left: 22px; top: 22px; bottom: 22px; width: 372px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; background: var(--vidro-forte); border-radius: var(--canto); }
 .lateral-arvore .titulo { font-size: 32px; }
+.falta-encaixe { display: inline-flex; opacity: 0.4; filter: grayscale(1); border-radius: 50%; outline: 1px dashed var(--texto-2); outline-offset: 1px; } .skills.do-guia { margin-top: 10px; }
+.recolher-lateral { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: var(--canto); color: var(--texto-2); font-size: 22px; line-height: 1; } .recolher-lateral:hover { color: var(--texto); background: var(--vidro); }
+.lateral-arvore[hidden] { display: none; } .lateral-arvore > :nth-child(2) { margin-right: 34px; }
+.abrir-lateral { position: absolute; left: 22px; top: 22px; z-index: 2; } .tela-arvore.recolhido .topo-arvore { left: 210px; }
 .lateral-arvore h3.secao { font: 800 18px/1.2 var(--f-corpo); margin-top: 8px; }
 .lateral-arvore > .botao { align-self: flex-start; }
 .pontos-livres { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
@@ -380,7 +384,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: n
   .partes, .escolher .segmentos, .melhorar-ajustes, .escolher { width: 100%; } .partes button, .escolher .segmentos button { flex: 1; padding-inline: 8px; } .melhorar-topo .titulo { flex-basis: 100%; }
   .melhoria-foco { grid-template-columns: minmax(0, 1fr); gap: 6px; } .melhoria-foco .figura { min-height: 76px; justify-items: start; } .melhoria-foco .figura img { width: 72px; height: 72px; } .melhoria-foco .placa { margin-left: 0; } .ordem .pos { display: none; } .ordem td, .ordem thead th:not(:first-child) { padding-left: 8px; font-size: 13.5px; } .ordem td.sit-neutra { white-space: normal; } .outras button { gap: 10px; padding-inline: 4px; }
   .boneco { grid-template-rows: 100px 60px 92px 58px; } .troca-de-peca th, .troca-de-peca td { padding-inline: 4px; }
-  .conteudo.cheio { overflow: hidden auto; } .tela-arvore { flex: none; min-height: 0; overflow: visible; } .mapa { position: relative; height: 56vh; } .lateral-arvore { position: static; width: auto; border-radius: 0; } .topo-arvore { left: 12px; right: 12px; top: 12px; } .sets-arvore { gap: 2px; padding: 4px 6px; } .sets-arvore .rotulo { display: none; } .zoom { right: 12px; bottom: 12px; }
+  .conteudo.cheio { overflow: hidden auto; } .tela-arvore { flex: none; min-height: 0; overflow: visible; } .mapa { position: relative; height: 56vh; } .lateral-arvore { position: relative; width: auto; border-radius: 0; } .topo-arvore { left: 12px; right: 12px; top: 12px; } .sets-arvore { gap: 2px; padding: 4px 6px; } .sets-arvore .rotulo { display: none; } .zoom { right: 12px; bottom: 12px; }
   .skill-detalhe dl div { grid-template-columns: minmax(0, 1fr); gap: 0; } .numeros { gap: 14px 28px; }
   .barra-venda { padding: 0 14px; gap: 12px; } .barra-venda .total b { font-size: 17px; } .acao { padding: 0 24px; font-size: 17px; }
   .g-fig { opacity: 0.4; } .g-plaq { display: none; }

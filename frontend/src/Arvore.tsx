@@ -102,6 +102,8 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
   const pedido = useRef(0);
   const [, redesenhar] = useState(0);
   const [sel, setSel] = useState<Proximo | null>(null);
+  const [recolhido, setRecolhido] = useState(() => localStorage.getItem("arvore-painel") === "recolhido");
+  const recolher = (sim: boolean) => { localStorage.setItem("arvore-painel", sim ? "recolhido" : "aberto"); setRecolhido(sim); };
   const [setArma, setSetArma] = useState(0);  // 0 = todos; 1 a 3 = só os pontos daquele set de armas
   const porSet = useMemo(() => {
     const c = [0, 0, 0, 0];
@@ -315,11 +317,11 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
     const margem = ids ? 900 : 500;
     // a lista fica por cima do mapa, à esquerda: centraliza no que sobra
-    const coberto = cx.clientWidth > 700 ? 394 : 0;
+    const coberto = cx.clientWidth > 700 && !recolhido ? 394 : 0;
     const k = Math.max(0.02, Math.min(0.7, (cx.clientWidth - coberto) / (x1 - x0 + margem * 2), cx.clientHeight / (y1 - y0 + margem * 2)));
     vista.current = { x: (x0 + x1) / 2 - coberto / 2 / k, y: (y0 + y1) / 2, k };
     pedir();
-  }, [dados.nos, indice, caminho, doGuia, pedir]);
+  }, [dados.nos, indice, caminho, doGuia, pedir, recolhido]);
 
   // Enquadra ao abrir e quando a build muda; redesenha quando os dados mudam
   const build = dados.build;
@@ -486,7 +488,7 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
   };
 
   return (
-    <div className="tela-arvore">
+    <div className={recolhido ? "tela-arvore recolhido" : "tela-arvore"}>
       <div className="mapa" ref={caixa}>
         <canvas ref={tela} tabIndex={0} role="img"
           aria-label={tr("Árvore de passivas: {0} pontos alocados. Use a lista ao lado para ver os próximos pontos. Setas movem, mais e menos aproximam.", p.usados)}
@@ -546,7 +548,9 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
         </div>
       </div>
 
-      <aside className="lateral-arvore" aria-label={tr("Pontos de passiva")}>
+      {recolhido && <button className="botao abrir-lateral" onClick={() => recolher(false)} aria-expanded="false" aria-controls="lateral-arvore">{guia ? tr("Mostrar passos") : tr("Mostrar pontos")} ›</button>}
+      <aside className="lateral-arvore" id="lateral-arvore" aria-label={tr("Pontos de passiva")} hidden={recolhido}>
+        <button className="recolher-lateral" onClick={() => recolher(true)} aria-expanded="true" aria-controls="lateral-arvore" aria-label={tr("Esconder o painel e ver a árvore inteira")} title={tr("Esconder o painel")}>‹</button>
         {troca}
         {guia?.lateral}
         {!guia && <>

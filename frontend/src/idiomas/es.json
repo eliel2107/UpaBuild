@@ -1304,5 +1304,17 @@
   "pelo app": "desde la app",
   "instalada à mão": "instalada a mano",
   "primeira no registro": "primera en el registro",
-  "Nenhuma atualização registrada ainda.": "Aún no hay actualizaciones registradas."
+  "Nenhuma atualização registrada ainda.": "Aún no hay actualizaciones registradas.",
+  "Mostrar passos": "Mostrar pasos",
+  "Mostrar pontos": "Mostrar puntos",
+  "Esconder o painel e ver a árvore inteira": "Ocultar el panel y ver el árbol entero",
+  "Esconder o painel": "Ocultar el panel",
+  "Os encaixes apagados são suportes do guia que você ainda não pôs. Toque numa skill para ver os suportes e quais deixam ela mais forte.": "Los engarces apagados son soportes de la guía que aún no pusiste. Toca una habilidad para ver sus soportes y cuáles la hacen más fuerte.",
+  "sem suporte no guia": "sin soportes en la guía",
+  "{0} suportes no guia": "{0} soportes en la guía",
+  "faltam {0} de {1} suportes": "faltan {0} de {1} soportes",
+  "Suportes do guia: {0}": "Soportes de la guía: {0}",
+  " (falta)": " (falta)",
+  "Equipe esta skill no jogo e salve a build no PoB2: aí o painel testa cada suporte nela.": "Equipa esta habilidad en el juego y guarda la build en PoB2: así el panel prueba cada soporte en ella.",
+  "1 suporte no guia": "1 soporte en la guía"
 }

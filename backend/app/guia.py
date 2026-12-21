@@ -514,6 +514,10 @@ class _Medicao:
         self.build = pob.ler_build(caminho)
         self.raiz = ET.fromstring(caminho.read_text(encoding="utf-8"))
         self.skills = _minhas_skills(self.raiz)
+        self.grupo_de: dict[str, int] = {}  # o grupo de gemas de cada skill no personagem, contando de 1
+        for n, grupo in enumerate(_grupos(self.raiz)):
+            if _nome_do_grupo(grupo) and grupo.get("enabled") != "false":
+                self.grupo_de.setdefault(_nome_do_grupo(grupo), n + 1)
         self.alvo = {i for i in self.e["nos"] if i in self.nos}
         # a skill do guia pode não estar nesta etapa (nos primeiros atos ela ainda não existe)
         do_guia = [s for e in (self.e, *reversed(g["etapas"])) for s in e["skills"] if s["nome"] == g["principal"]]
@@ -690,8 +694,8 @@ class _Medicao:
     # --- skills
     def gema(self, s: dict) -> dict:
         return {"nome": s["nome"], "pt": traducao.gema(s["nome"]), "icone": traducao.icone_da_gema(s["nome"]), "tem": s["nome"] in self.skills,
-                "descricao": traducao.descricao_da_gema(s["nome"]),
-                "suportes": [{"pt": traducao.gema(x["nome"]), "tem": _serve(self.skills.get(s["nome"], set()), x["nome"])} for x in s["suportes"]]}
+                "grupo": self.grupo_de.get(s["nome"]), "descricao": traducao.descricao_da_gema(s["nome"]),
+                "suportes": [{"nome": x["nome"], "pt": traducao.gema(x["nome"]), "icone": traducao.icone_da_gema(x["nome"]), "tem": _serve(self.skills.get(s["nome"], set()), x["nome"])} for x in s["suportes"]]}
 
     def passos_de_skill(self, gemas: list[dict]) -> list[dict]:
         def passo(id_: str, motivo: str, quais: list[dict], ordem: tuple, dano: float | None = None, vida: float | None = None) -> dict:
