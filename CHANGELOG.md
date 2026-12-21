@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.7.6 (21/12/2026)
+
+- Quando o GitHub limita as consultas deste computador, o aviso de versão diz isso e a hora em que o programa procura
+  de novo, e ele tenta sozinho nessa hora. Antes o aviso mandava ver a internet.
+
 ## 1.7.5 (21/12/2026)
 
 - Árvore: o painel da esquerda pode ser escondido, para ver a árvore inteira. A escolha fica guardada.
