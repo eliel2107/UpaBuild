@@ -1,6 +1,6 @@
 # Histórico de versões
 
-## Próxima versão
+## 1.7.7 (21/12/2026)
 
 - Seguir build: ao abrir uma skill, os suportes que a build usa aparecem com nome e ícone; toque num deles para ler o
   que ele faz. A lista dos outros suportes que aumentam o dano fica recolhida até você abrir.
