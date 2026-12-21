@@ -33,6 +33,7 @@ MODO: Literal["instalado", "portatil", "codigo"] = (
 MAIOR_ARQUIVO = 500_000_000
 INTERVALO = 6 * 3600  # segundos entre uma pergunta e outra, com o programa aberto
 ESPERA_DO_ERRO = 1800
+MAIOR_PAUSA = 2 * 3600  # o GitHub não pede pausa maior que isso; se pedir, o programa pergunta antes
 VALE_POR = timedelta(hours=24)  # depois disso a última resposta não garante mais que esta é a versão mais recente
 
 PASTA = config.ESTADO / "atualizacao"
@@ -53,6 +54,7 @@ _baixados = 0
 _reabrir = False
 _vista: datetime | None = None  # última vez que o GitHub respondeu
 _sem_resposta = False
+_pausa_ate: datetime | None = None  # o GitHub limitou as consultas deste computador até essa hora
 _pedida = False  # o jogador mandou procurar: mostra o que achar mesmo com o aviso desligado
 
 
@@ -149,11 +151,33 @@ def _ler_versao(d: dict) -> dict | None:
             "novidades": ler_novidades(str(d.get("body") or ""))}
 
 
+def _pausa_pedida(r: httpx.Response) -> datetime | None:
+    """Até quando o GitHub não aceita mais consultas deste computador, quando a resposta é o limite de consultas."""
+    if r.status_code not in (403, 429):
+        return None
+    agora = datetime.now()
+    try:
+        if r.headers.get("retry-after"):
+            ate = agora + timedelta(seconds=int(r.headers["retry-after"]))
+        elif r.headers.get("x-ratelimit-remaining") == "0" and r.headers.get("x-ratelimit-reset"):
+            ate = datetime.fromtimestamp(int(r.headers["x-ratelimit-reset"]))
+        else:
+            return None
+    except (ValueError, OverflowError, OSError):
+        return None
+    return min(max(ate, agora + timedelta(seconds=30)), agora + timedelta(seconds=MAIOR_PAUSA))
+
+
 def verificar() -> bool:
     """Pergunta ao GitHub qual é a última versão. Falso quando não deu para saber (sem internet, por exemplo)."""
-    global _nova, _fase, _falha, _vista, _sem_resposta
+    global _nova, _fase, _falha, _vista, _sem_resposta, _pausa_ate
+    if _pausa_ate and datetime.now() < _pausa_ate:
+        return False  # perguntar antes da hora só aumenta a espera
     try:
         r = httpx.get(ULTIMA, headers={"User-Agent": AGENTE, "Accept": "application/vnd.github+json"}, timeout=15)
+        if pausa := _pausa_pedida(r):
+            _sem_resposta, _pausa_ate = True, pausa
+            return False
         r.raise_for_status()
         achada = _ler_versao(r.json())
     except (httpx.HTTPError, ValueError, AttributeError, TypeError):
@@ -163,7 +187,7 @@ def verificar() -> bool:
         achada = None
     pronta = bool(achada) and MODO == "instalado" and _conferido(achada)
     with _trava:
-        _vista, _sem_resposta = datetime.now(), False
+        _vista, _sem_resposta, _pausa_ate = datetime.now(), False, None
         if _fase in ("baixando", "aofechar"):
             return True  # não troca a versão no meio do caminho
         mesma = bool(_nova and achada and _nova["versao"] == achada["versao"])
@@ -338,6 +362,7 @@ def estado() -> dict:
     with _trava:
         base = {"modo": MODO, "ligado": ligado(), "atual": config.VERSAO, "pagina": PAGINA, "registro": registro(),
                 "vista": _vista.isoformat(timespec="seconds") if _vista else None, "sem_resposta": _sem_resposta,
+                "pausa_ate": _pausa_ate.isoformat(timespec="seconds") if _pausa_ate and _pausa_ate > datetime.now() else None,
                 "em_dia": bool(_vista and not _sem_resposta and not _nova and datetime.now() - _vista < VALE_POR)}
         instalada = _guardado().get("instalando")
         if isinstance(instalada, dict) and instalada.get("versao") == config.VERSAO:
@@ -352,7 +377,10 @@ def _vigiar() -> None:
     while True:
         _acordar.clear()
         deu = verificar() if ligado() else True
-        _acordar.wait(INTERVALO if deu else ESPERA_DO_ERRO)
+        espera = INTERVALO if deu else ESPERA_DO_ERRO
+        if not deu and _pausa_ate:  # o GitHub disse a hora: volta logo depois dela
+            espera = max(5, (_pausa_ate - datetime.now()).total_seconds() + 5)
+        _acordar.wait(espera)
 
 
 def iniciar() -> None:

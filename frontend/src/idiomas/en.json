@@ -1316,5 +1316,7 @@
   "Suportes do guia: {0}": "Guide supports: {0}",
   " (falta)": " (missing)",
   "Equipe esta skill no jogo e salve a build no PoB2: aí o painel testa cada suporte nela.": "Equip this skill in the game and save the build in PoB2: then the panel tests each support on it.",
-  "1 suporte no guia": "1 support in the guide"
+  "1 suporte no guia": "1 support in the guide",
+  "▲ O GitHub pediu uma pausa nas consultas.": "▲ GitHub asked for a pause in checks.",
+  "Ele limita quantas vezes cada computador pergunta por hora. O UpaBuild procura de novo sozinho às {0}.": "It limits how many times each computer can ask per hour. UpaBuild checks again on its own at {0}."
 }

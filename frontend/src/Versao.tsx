@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LinkTrade, buscar, enviar } from "./base";
-import { dataHora } from "./formato";
+import { dataHora, hora } from "./formato";
 import { tr } from "./idioma";
 
 type Fase = "nada" | "aviso" | "baixando" | "pronta" | "aofechar" | "feita" | "falhou";
@@ -8,7 +8,7 @@ type Acao = "baixar" | "cancelar" | "instalar" | "ao-fechar" | "entendi" | "avis
 interface Troca { quando: string; de: string | null; para: string; deu: boolean; pelo_app: boolean }
 interface Versao {
   modo: "instalado" | "portatil" | "codigo"; ligado: boolean; atual: string; pagina: string; fase: Fase;
-  registro: Troca[]; vista: string | null; sem_resposta: boolean; em_dia: boolean;
+  registro: Troca[]; vista: string | null; sem_resposta: boolean; pausa_ate: string | null; em_dia: boolean;
   versao?: string; falha?: "download" | "instalacao" | null; tamanho?: number; baixados?: number; link?: string; novidades?: string[];
 }
 
@@ -79,6 +79,7 @@ function resumo(v: Versao): [string, React.ReactNode] {
 function Situacao({ v }: { v: Versao }) {
   if (v.em_dia) return <p className="v-texto"><b className="sit-ok">{tr("✓ Você está na versão mais recente.")}</b> {tr("Conferido em {0}.", dataHora(v.vista!))}</p>;
   if (v.versao && v.fase !== "feita") return <p className="v-texto"><b className="sit-atencao">{tr("Saiu a versão {0}", v.versao)}.</b> {tr("Para atualizar, use o botão acima de Ajustes, no menu.")}</p>;
+  if (v.pausa_ate) return <p className="v-texto"><b className="sit-atencao">{tr("▲ O GitHub pediu uma pausa nas consultas.")}</b> {tr("Ele limita quantas vezes cada computador pergunta por hora. O UpaBuild procura de novo sozinho às {0}.", hora(v.pausa_ate))}</p>;
   if (v.sem_resposta) return <p className="v-texto"><b className="sit-atencao">{tr("▲ Não deu para conferir se há versão nova.")}</b> {tr("O GitHub não respondeu. Veja a internet e procure de novo.")}</p>;
   if (v.ligado && !v.vista) return <p className="v-texto">{tr("Procurando versão nova…")}</p>;
   return <p className="v-texto">{tr("Procure para saber se há versão nova.")}</p>;
