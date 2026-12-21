@@ -1,7 +1,8 @@
 """Ponto de entrada do programa instalado: sobe o servidor local e abre a janela do painel.
 
-A janela é o Edge (ou Chrome) em modo aplicativo, com um perfil só do painel. Fechar a janela
-desliga o servidor. Se o painel já estiver aberto, só abre outra janela para ele.
+A janela é do próprio programa (`app/janela.py`). Num Windows sem o WebView2, é o Edge (ou Chrome) em modo
+aplicativo, com um perfil só do painel. Fechar a janela desliga o servidor. Se o painel já estiver aberto, só traz a
+janela dele para a frente.
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from app import config
+from app import barra, config, janela
 
 PORTA = 8420
 TITULO = "UpaBuild"
@@ -75,7 +76,8 @@ def main() -> None:
     config.ESTADO.mkdir(parents=True, exist_ok=True)
     so_servidor = "--sem-janela" in sys.argv
     if e_o_painel(PORTA) and not so_servidor:
-        abrir_janela(PORTA)
+        if not janela.mostrar_a_aberta():
+            abrir_janela(PORTA)
         return
 
     # Sem console, stdout e stderr não existem: tudo vai para o registro
@@ -96,11 +98,17 @@ def main() -> None:
         raise RuntimeError("o servidor local não subiu")
     print(f"no ar em http://127.0.0.1:{porta}")
 
-    janela = None if so_servidor else abrir_janela(porta)
-    if janela is None:
-        linha.join()  # sem janela própria não há o que fechar: fica no ar
+    if not so_servidor and janela.abrir(f"http://127.0.0.1:{porta}"):
+        servidor.should_exit = True
+        linha.join(timeout=5)
+        return
+    navegador_aberto = None if so_servidor else abrir_janela(porta)
+    if navegador_aberto is None:
+        linha.join()  # sem janela não há o que fechar: fica no ar
     else:
-        janela.wait()
+        if getattr(sys, "frozen", False):  # pelo código-fonte não há UpaBuild.exe para a barra de tarefas abrir
+            threading.Thread(target=barra.acompanhar, args=(navegador_aberto, sys.executable), daemon=True).start()
+        navegador_aberto.wait()
         servidor.should_exit = True
         linha.join(timeout=5)
 

@@ -1,7 +1,7 @@
 # Como o UpaBuild é organizado
 
 O UpaBuild é um programa local com duas partes: um servidor em Python, que lê os arquivos e faz as contas, e uma tela
-em React, que o servidor entrega para uma janela do Edge ou do Chrome em modo aplicativo. Nada roda fora do
+em React, que o servidor entrega para uma janela própria (WebView2; sem ele, o Edge ou o Chrome em modo aplicativo). Nada roda fora do
 computador do jogador.
 
 ```
@@ -59,6 +59,8 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `guia_leitura.py` | Lê a build a seguir: arquivo do Mobalytics, código do PoB2 (colado ou pelo link de pobb.in, Maxroll, pob.codes e poe2db) e busca nos downloads |
 | `guia.py` | Compara a build seguida com a do jogador e monta os passos |
 | `principal.py` | Skill que mede o dano, quando o jogador escolhe outra |
+| `janela.py` | A janela do programa, desenhada pelo WebView2 do Windows (pywebview) |
+| `barra.py` | Sem o WebView2, a janela é do Edge ou Chrome: apresenta-a ao Windows como UpaBuild na barra de tarefas |
 | `icones.py` | Imagens dos itens, baixadas uma vez e guardadas |
 | `main.py` | A API e a entrega da tela |
 

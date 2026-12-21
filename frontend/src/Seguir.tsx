@@ -72,6 +72,7 @@ export function useGuia(build: string | undefined, versao: string, aberta: boole
     return () => { vivo = false; };
   }, [build, versao]);
 
+  const [vezes, setVezes] = useState(0);  // builds adicionadas ou trocadas: cada uma pede medição nova, mesmo que o resto fique igual
   const qual = g ? Math.min(etapa ?? g.proxima, g.etapas.length - 1) : 0;
   const principal = g?.principal ?? null, tem = !!g;
   // os passos só são medidos com a tela ou a árvore do guia aberta; enquanto remede, os anteriores continuam à vista
@@ -85,13 +86,13 @@ export function useGuia(build: string | undefined, versao: string, aberta: boole
       if (r.ok) setMedida({ etapa: qual, principal, d }); else setErroDaMedida(typeof d.detail === "string" ? d.detail : tr("Não deu para medir esta etapa."));
     }).catch(() => vivo && setErroDaMedida(tr("O servidor do painel não respondeu."))).finally(() => vivo && setMedindo(false));
     return () => { vivo = false; };
-  }, [build, versao, qual, principal, tem, aberta]);
+  }, [build, versao, qual, principal, tem, aberta, vezes]);
 
   const fazer = useCallback(async (acao: () => Promise<Resposta>) => {
     setOcupado(true); setErro(null);
     try { const r = await acao(); setG(r.guia); if (r.nova) setNova(r.nova); return true; } catch (e) { setErro(e instanceof Error ? e.message : tr("Não deu certo.")); return false; } finally { setOcupado(false); }
   }, []);
-  const novo = async (acao: () => Promise<Resposta>) => { if (await fazer(acao)) { setEtapaCrua(null); setMedida(null); setPasso(null); lerGuardadas(); return true; } return false; };
+  const novo = async (acao: () => Promise<Resposta>) => { if (await fazer(acao)) { setEtapaCrua(null); setMedida(null); setVezes((n) => n + 1); setPasso(null); lerGuardadas(); return true; } return false; };
   const mexer = async (acao: () => Promise<unknown>) => {
     setOcupado(true); setErro(null);
     try { await acao(); } catch (e) { setErro(e instanceof Error ? e.message : tr("Não deu certo.")); }

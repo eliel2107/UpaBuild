@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 1.7.2 (20/12/2026)
+
+- Janela própria: o painel não abre mais pelo Edge. A janela é do UpaBuild, com o nome e o ícone dele na barra de
+  tarefas, e fixar na barra abre o programa. Tema, idioma e orçamento vêm junto. Num Windows sem o WebView2, segue
+  abrindo pelo Edge ou Chrome.
+- Abrir o programa com ele já aberto traz a janela para a frente, em vez de abrir outra.
+- O instalador tem o ícone do UpaBuild.
+- Correção: Seguir build não fica mais parado em "Medindo no seu personagem" depois de adicionar outra build.
+
 ## 1.7.1 (20/12/2026)
 
 - Criar build: dá para desmarcar a skill de mapa ou de chefe, clicando de novo no botão ou em Tirar, no cartão dela.

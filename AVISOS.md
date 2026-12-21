@@ -11,5 +11,7 @@ A licença MIT vale só para o código do UpaBuild; os dados e as artes de terce
 - **poe2db.tw**: fonte dos nomes e textos em português da árvore e das gemas (`dados/arvore_pt.json` e
   `dados/traducao_pt.json`) e das imagens de itens e gemas. Conteúdo do site sob CC BY-NC-SA 3.0: uso não comercial.
 - **poe.ninja**: fonte das cotações de moedas e dos preços de únicos e de itens que se trocam, reunidos de hora em hora num arquivo do repositório do UpaBuild.
+- **pywebview** (BSD de 3 cláusulas, © Roman Sirokov) e **Python.NET** (MIT, © the contributors of the Python.NET
+  project): a janela do programa. O pywebview leva o componente **Microsoft WebView2**, © Microsoft, com a licença dele.
 - **Archivo**: a letra da tela, © The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo), sob a SIL Open
   Font License 1.1 (https://openfontlicense.org).

@@ -97,7 +97,7 @@ Na lista: comparar joias, frascos e patuás no Seguir build, e escudo, foco e al
 ## Requisitos
 
 - Windows 10 ou 11 de 64 bits.
-- Edge ou Chrome instalado (o Edge já vem no Windows).
+- WebView2, que já vem no Windows 11 e na maioria dos Windows 10. Sem ele, o painel abre pelo Edge ou pelo Chrome.
 - **[Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest)**, de onde vem a sua build.
 - Internet, para cotações, imagens e traduções.
 
