@@ -95,9 +95,17 @@ local function cc_serve(n, asc)
 end
 
 local function cc_pontos()
-  local usados, ascUsados, _, _, s1, s2, s3 = build.spec:CountAllocNodes()
-  -- Um ponto de set de armas vale para um nó em cada set: só o set mais cheio gasta ponto (regra do PoB2)
-  usados = usados - ((s1 + s2 + s3) - math.max(s1, s2, s3))
+  local usados, ascUsados = build.spec:CountAllocNodes()
+  -- Um ponto de set de armas vale para um nó em cada set: só o set mais cheio gasta ponto (regra do PoB2).
+  -- A contagem por set do PoB2 inclui nós que não estão em `usados`, como as maestrias de arma grátis do
+  -- Mestre de Armas; descontá-los inventaria pontos livres.
+  local porSet = { 0, 0, 0 }
+  for _, n in pairs(build.spec.allocNodes) do
+    if porSet[n.allocMode] and not n.ascendancyName and n.isFreeAllocate == nil then
+      porSet[n.allocMode] = porSet[n.allocMode] + 1
+    end
+  end
+  usados = usados - (porSet[1] + porSet[2] + porSet[3] - math.max(porSet[1], porSet[2], porSet[3]))
   local nivel = build.characterLevel or 1
   local missoes = 0
   for _, ato in ipairs(build.acts or {}) do

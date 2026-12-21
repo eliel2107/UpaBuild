@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## Próxima versão
+
+- Correção: com o Mestre de Armas, as maestrias de arma grátis não contam mais como pontos de passiva parados.
+
 ## 1.7.0 (20/12/2026)
 
 - Criar build: monte a sua própria build, sem seguir ninguém. Escolha classe, arma, a skill de limpar mapa e a de

@@ -73,6 +73,19 @@ def test_arvore_e_proximo_ponto(tmp_path, monkeypatch):
     assert arvore.montar(BUILD)["pontos"]["usados"] == usados
 
 
+def test_maestria_gratis_nao_vira_ponto_livre(tmp_path):
+    # Mestre de Armas: uma passiva no set I e outra no II gastam um ponto só; a maestria grátis de cada set, nenhum
+    build = tmp_path / "Maestrias.xml"
+    build.write_text(
+        '<PathOfBuilding2><Build targetVersion="0_1" level="40" className="Duelist" ascendClassName="Master at Arms"/><Tree activeSpec="1">'
+        '<Spec treeVersion="1_0" classId="3" classInternalId="3" ascendClassId="1" ascendancyInternalId="Duelist1" '
+        'nodes="50986,62386,34463,50042,46444,8478,49122,59915,59779"><WeaponSet1 nodes="46444,59915"/>'
+        '<WeaponSet2 nodes="8478,59779"/><WeaponSet3 nodes="49122"/></Spec></Tree></PathOfBuilding2>', encoding="utf-8")
+    a = motor.arvore(build)
+    assert {46444, 8478, 49122, 59915, 59779} <= {n["id"] for n in a["nos"] if n["a"]}
+    assert (a["pontos"]["usados"], a["pontos"]["asc_usados"]) == (1, 2)
+
+
 def test_item_recomendado_para_outro_set_de_armas():
     antes = motor.valor_dos_itens(BUILD, [])["base"]
     assert [busca.conjunto_do_slot(s) for s in ("Weapon 1", "Weapon 1 Swap", "Weapon 2 Set 3")] == [1, 2, 3]
