@@ -8,6 +8,9 @@
 - Abrir o programa com ele já aberto traz a janela para a frente, em vez de abrir outra.
 - O instalador tem o ícone do UpaBuild.
 - Correção: Seguir build não fica mais parado em "Medindo no seu personagem" depois de adicionar outra build.
+- Aviso de versão nova: um botão discreto acima de Ajustes mostra o que mudou, baixa e instala com um clique, na hora ou
+  quando você fechar o programa. Na portátil, leva ao download. Dá para desligar em Ajustes.
+- A tela Agora passou a se chamar Início.
 
 ## 1.7.1 (20/12/2026)
 

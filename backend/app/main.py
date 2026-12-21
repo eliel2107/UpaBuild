@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from . import (
     arvore, avaliar, busca, campanha, colar, config, conta, criar, criar_rotas, diagnostico, economia, evolucao, guia, guia_leitura, icones,
-    melhorar, pob, principal, registro, trade, traducao, venda,
+    melhorar, pob, principal, registro, trade, traducao, venda, versao,
 )
 from .atalho import atalho
 from .motor import ItemInvalido, MotorIndisponivel, motor
@@ -32,6 +32,7 @@ async def _vida(_app: FastAPI):
     conta.iniciar()
     atalho.iniciar()
     evolucao.vigiar()
+    versao.iniciar()
     yield
 
 
@@ -138,6 +139,30 @@ def _escolher_build(arquivos: list[Path], personagem: dict | None) -> tuple[Path
 @app.get("/api/saude")
 def saude() -> dict:
     return {"app": "upabuild", "versao": config.VERSAO}
+
+
+@app.get("/api/versao")
+def api_versao() -> dict:
+    return versao.estado()
+
+
+class PedidoDeVersao(BaseModel):
+    acao: Literal["baixar", "cancelar", "instalar", "ao-fechar", "entendi", "avisar", "nao-avisar"]
+
+
+@app.post("/api/versao")
+def api_versao_acao(pedido: PedidoDeVersao) -> dict:
+    """Versão nova do programa: cada ação é um clique do jogador."""
+    try:
+        match pedido.acao:
+            case "baixar": versao.baixar()
+            case "cancelar": versao.cancelar()
+            case "instalar" | "ao-fechar": versao.instalar(pedido.acao == "instalar")
+            case "entendi": versao.entendi()
+            case _: versao.ligar(pedido.acao == "avisar")
+    except versao.SemVersao as e:
+        raise HTTPException(409, t(str(e))) from e
+    return versao.estado()
 
 
 @app.get("/api/builds")
@@ -641,7 +666,7 @@ class PedidoDeAbrir(BaseModel):
 def api_abrir(pedido: PedidoDeAbrir) -> dict:
     """Abre no navegador padrão do computador um link do trade oficial, a página do PoB2 ou uma página de builds. Nada além disso."""
     trade = pedido.url.startswith("https://www.pathofexile.com/trade2/") and len(pedido.url) <= 12000
-    conhecida = pedido.url in (PAGINA_DO_POB, PAGINA_DO_PROJETO, *PAGINAS_DE_BUILDS) or _GUIA_NO_SITE.fullmatch(pedido.url) or guia_leitura.pagina_de_codigo(pedido.url)
+    conhecida = pedido.url in (PAGINA_DO_POB, PAGINA_DO_PROJETO, versao.PAGINA, versao.estado().get("link"), *PAGINAS_DE_BUILDS) or _GUIA_NO_SITE.fullmatch(pedido.url) or guia_leitura.pagina_de_codigo(pedido.url)
     if not trade and not conhecida:
         raise HTTPException(422, t("Só abro links de busca do trade oficial, a página do PoB2 e as de builds"))
     import webbrowser

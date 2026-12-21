@@ -8,6 +8,7 @@ from __future__ import annotations
 import contextlib
 import ctypes
 import os
+import re
 import shutil
 import sys
 import threading
@@ -20,6 +21,15 @@ from . import config
 TITULO = "UpaBuild"
 PASTA = config.ESTADO / "webview"
 _DO_NAVEGADOR = config.ESTADO / "janela" / "Default" / "Local Storage"  # onde a janela do Edge guardava as preferências
+
+
+# A barra de título acompanha a cor de fundo do tema, também quando o jogador troca
+_COR_DO_TEMA = """(() => {
+  const raiz = document.documentElement;
+  const avisar = () => window.pywebview.api.cor(getComputedStyle(raiz).getPropertyValue("--fundo").trim());
+  avisar();
+  new MutationObserver(avisar).observe(raiz, { attributeFilter: ["data-tema"] });
+})()"""
 
 
 def trazer_preferencias() -> None:
@@ -62,6 +72,22 @@ def mostrar_a_aberta() -> bool:
     return bool(achada)
 
 
+def pintar_barra(h: int, cor: str) -> None:
+    """Põe a barra de título e a borda na cor (#rrggbb). O Windows 10 não tem essa opção e deixa como está."""
+    if re.fullmatch(r"#[0-9a-fA-F]{6}", cor):
+        valor = w.DWORD(int(cor[5:7] + cor[3:5] + cor[1:3], 16))
+        for atributo in (34, 35):  # borda e fundo da barra
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(w.HWND(h), atributo, ctypes.byref(valor), 4)
+
+
+class _Ponte:
+    """O que a tela pode pedir à janela."""
+
+    def cor(self, cor: str) -> None:
+        import webview
+        pintar_barra(webview.windows[0].native.Handle.ToInt32(), str(cor))
+
+
 def abrir(url: str, fechar: threading.Event | None = None) -> bool:
     """Abre a janela e só volta quando ela é fechada, pelo jogador ou por `fechar`. Falso se este Windows não tem o que é
     preciso."""
@@ -77,14 +103,18 @@ def abrir(url: str, fechar: threading.Event | None = None) -> bool:
     trazer_preferencias()
     tela = webview.screens[0]
     janela = webview.create_window(TITULO, url, width=min(1600, tela.width - 40), height=min(900, tela.height - 80),
-                                   min_size=(420, 480), background_color="#0c0e12", text_select=True, zoomable=True)
+                                   min_size=(420, 480), background_color="#0c0e12", text_select=True, zoomable=True,
+                                   js_api=_Ponte())
 
-    def botao_direito(*_):  # para colar com o botão direito, como em qualquer programa
+    def ao_carregar(*_):
+        with contextlib.suppress(Exception):
+            janela.evaluate_js(_COR_DO_TEMA)
+        # para colar com o botão direito, como em qualquer programa
         with contextlib.suppress(Exception):
             from System import Action
             tela_web = janela.native.browser.webview
             tela_web.Invoke(Action(lambda: setattr(tela_web.CoreWebView2.Settings, "AreDefaultContextMenusEnabled", True)))
-    janela.events.loaded += botao_direito
+    janela.events.loaded += ao_carregar
 
     def esperar_pedido():  # o programa mandou fechar: é o que a instalação de uma versão nova faz
         fechar.wait()

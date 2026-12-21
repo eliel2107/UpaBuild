@@ -14,7 +14,7 @@ const GRAVIDADE: Record<Problema["gravidade"], { rotulo: string; cor: string }> 
   info: { rotulo: tr("● Para depois"), cor: "sit-neutra" },
 };
 
-/** Tela Agora: a próxima coisa a fazer em destaque, a seguinte ao lado, e o que falta resolver. */
+/** Tela Início: a próxima coisa a fazer em destaque, a seguinte ao lado, e o que falta resolver. */
 export function TelaAgora({ painel, motor, arvore, economia, versao, irPara, verPeca }: {
   painel: Painel; motor: Motor | null; arvore: ArvoreDados | null; economia: Economia | null; versao: string;
   irPara: (t: Tela) => void; verPeca: (slot: string) => void;

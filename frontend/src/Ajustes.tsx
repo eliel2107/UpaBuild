@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { buscar, enviar } from "./base";
 import { AtualizacaoAutomatica, useConta } from "./Conta";
 import type { AbrirBuild } from "./Menu";
+import { AvisoDeVersao } from "./Versao";
 import { IDIOMAS, idioma, mudarIdioma, tr } from "./idioma";
 
 const TEMAS = [
@@ -97,6 +98,7 @@ export function Ajustes({ escolha, abrirBuild }: { escolha: string; abrirBuild: 
             {atalho.ligado && atalho.ocupada && <p className="ultima-vez sit-atencao" role="status">{tr("Outro programa já usa")} {atalho.tecla}{tr(". Escolha outra tecla.")}</p>}
           </>
         )}
+        <AvisoDeVersao aberta={aberta} />
         {erro && <p className="ultima-vez sit-erro" role="alert">{erro}</p>}
       </dialog>
     </>
