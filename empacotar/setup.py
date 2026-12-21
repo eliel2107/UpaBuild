@@ -37,7 +37,7 @@ setup(
     options={
         "build_exe": {
             "build_exe": str(AQUI / "saida" / "programa"),
-            "packages": ["app", "uvicorn", "lupa", "httpx", "anyio", "websockets", "httptools"],
+            "packages": ["app", "uvicorn", "lupa", "httpx", "anyio", "websockets", "httptools", "webview", "clr_loader", "pythonnet"],
             "excludes": ["tkinter", "pytest", "unittest", "PIL", "test", "uvloop"],
             "include_files": arquivos(),
             "include_msvcr": True,

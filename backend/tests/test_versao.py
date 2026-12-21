@@ -1,0 +1,210 @@
+"""Versão nova do programa: aviso, download conferido e instalação só depois de fechar."""
+import hashlib
+import json
+import time
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
+from app import config, versao
+
+ARQUIVO = b"instalador de mentira" * 50_000
+TEXTO = """## Baixe um destes
+
+- isto não é novidade
+
+## O que mudou
+
+- **Criar build.** Desmarque a [skill](https://exemplo.com) de `mapa`
+  ou de chefe.
+- Segunda.
+
+Já usa uma versão anterior? Feche.
+
+## What changed
+
+- **Create build.** Unselect the skill.
+"""
+
+
+def _release(tag="v9.9.9", nome="UpaBuild-Setup.exe", **arquivo):
+    return {"tag_name": tag, "draft": False, "prerelease": False, "body": TEXTO, "assets": [{
+        "name": nome, "size": len(ARQUIVO), "digest": "sha256:" + hashlib.sha256(ARQUIVO).hexdigest(),
+        "browser_download_url": f"{versao.DOWNLOADS}{tag}/{nome}", **arquivo}]}
+
+
+@pytest.fixture
+def site(tmp_path, monkeypatch):
+    """O GitHub de mentira. `resposta` é a última versão; `corpo`, o que o download entrega."""
+    s = {"resposta": _release(), "corpo": ARQUIVO, "pedidos": []}
+    monkeypatch.setattr(config, "VERSAO", "1.0.0")
+    for nome, valor in {"MODO": "instalado", "PASTA": tmp_path / "atualizacao", "ESCOLHAS": tmp_path / "versao.json",
+                        "_nova": None, "_fase": "aviso", "_falha": None, "_baixados": 0, "_reabrir": False}.items():
+        monkeypatch.setattr(versao, nome, valor)
+    versao.fechar.clear()
+
+    def responder(pedido: httpx.Request) -> httpx.Response:
+        s["pedidos"].append(str(pedido.url))
+        if s["resposta"] is None:
+            raise httpx.ConnectError("sem internet")
+        if str(pedido.url) == versao.ULTIMA:
+            return httpx.Response(200, json=s["resposta"])
+        return httpx.Response(200, content=s["corpo"])
+
+    cliente = httpx.Client(transport=httpx.MockTransport(responder))
+    monkeypatch.setattr(versao.httpx, "get", cliente.get)
+    monkeypatch.setattr(versao.httpx, "stream", cliente.stream)
+    yield s
+    versao.fechar.clear()
+
+
+def _esperar(saiu_de="baixando"):
+    limite = time.monotonic() + 10
+    while versao.estado()["fase"] == saiu_de and time.monotonic() < limite:
+        time.sleep(0.01)
+    return versao.estado()
+
+
+def test_compara_versoes_por_numero():
+    assert versao.mais_nova("1.10.0", "1.9.9") and versao.mais_nova("v2.0.0", "1.99.0")
+    assert not versao.mais_nova("1.7.1", "1.7.1") and not versao.mais_nova("1.7.0", "1.7.1")
+    assert not versao.mais_nova("lixo", "1.0.0") and not versao.mais_nova("2.0.0", "?")
+
+
+def test_novidades_por_idioma_sem_formatacao():
+    n = versao.ler_novidades(TEXTO.replace("\n", "\r\n"))
+    assert n == {"pt": ["Criar build. Desmarque a skill de mapa ou de chefe.", "Segunda."],
+                 "en": ["Create build. Unselect the skill."]}
+
+
+def test_avisa_sem_baixar_nada(site):
+    assert versao.verificar()
+    e = versao.estado()
+    assert (e["fase"], e["versao"], e["tamanho"]) == ("aviso", "9.9.9", len(ARQUIVO))
+    assert site["pedidos"] == [versao.ULTIMA]
+
+
+@pytest.mark.parametrize("resposta", [
+    _release("v1.0.0"), _release("v0.9.0"), _release(digest=None), _release(nome="outro.exe"),
+    _release(browser_download_url="https://exemplo.com/UpaBuild-Setup.exe"), _release(size=10**12),
+    {**_release(), "draft": True}, {**_release(), "assets": []},
+])
+def test_o_que_nao_serve_nao_vira_aviso(site, resposta):
+    site["resposta"] = resposta
+    versao.verificar()
+    assert versao.estado()["fase"] == "nada"
+
+
+def test_sem_internet_fica_quieto(site):
+    site["resposta"] = None
+    assert not versao.verificar()
+    assert versao.estado()["fase"] == "nada"
+
+
+def test_baixa_confere_e_fica_pronta(site):
+    versao.verificar()
+    versao.baixar()
+    assert _esperar()["fase"] == "pronta"
+    assert versao._arquivo(versao._nova).read_bytes() == ARQUIVO
+    versao._fase = "aviso"  # abriu de novo: o arquivo já conferido não é baixado outra vez
+    versao.verificar()
+    assert versao.estado()["fase"] == "pronta"
+
+
+@pytest.mark.parametrize("corpo", [ARQUIVO[:-1], ARQUIVO + b"x", b"y" + ARQUIVO[1:]])
+def test_arquivo_diferente_do_publicado_e_jogado_fora(site, corpo):
+    site["corpo"] = corpo
+    versao.verificar()
+    versao.baixar()
+    e = _esperar()
+    assert (e["fase"], e["falha"]) == ("falhou", "download")
+    assert list(versao.PASTA.iterdir()) == []
+    with pytest.raises(versao.SemVersao):
+        versao.instalar(True)
+
+
+def test_cancelar_volta_ao_aviso(site, monkeypatch):
+    versao.verificar()
+    monkeypatch.setattr(versao._cancelar, "clear", versao._cancelar.set)  # como se clicasse logo no começo
+    versao.baixar()
+    assert _esperar()["fase"] == "aviso"
+    assert list(versao.PASTA.iterdir()) == []
+    versao._cancelar.__class__.clear(versao._cancelar)
+
+
+def _preparar_saida(site, monkeypatch):
+    chamadas = []
+    versao.verificar()
+    versao.baixar()
+    _esperar()
+    monkeypatch.setattr(versao.subprocess, "run", lambda c, **k: (versao.PASTA / "UpaBuild.msi").write_bytes(b"msi"))
+    monkeypatch.setattr(versao.subprocess, "Popen", lambda c, **k: chamadas.append(k["env"]))
+    return chamadas
+
+
+def test_so_instala_depois_de_mandar(site, monkeypatch):
+    chamadas = _preparar_saida(site, monkeypatch)
+    assert versao.instalar_ao_sair() is False and chamadas == []
+    versao.instalar(False)
+    assert not versao.fechar.is_set() and versao.estado()["fase"] == "aofechar"
+    assert versao.instalar_ao_sair() is True
+    assert chamadas[0]["UPA_REABRIR"] == "0"
+    (versao.PASTA / "instalar.cmd").read_text(encoding="ascii")
+
+
+def test_instalar_agora_fecha_e_reabre(site, monkeypatch):
+    chamadas = _preparar_saida(site, monkeypatch)
+    versao.instalar(True)
+    assert versao.fechar.is_set()
+    versao.instalar_ao_sair()
+    assert chamadas[0]["UPA_REABRIR"] == "1"
+    # abriu já na nova: mostra o que mudou até o jogador fechar
+    monkeypatch.setattr(config, "VERSAO", "9.9.9")
+    assert versao.estado()["fase"] == "feita" and versao.estado()["novidades"][1] == "Segunda."
+    versao.entendi()
+    assert "instalando" not in json.loads(versao.ESCOLHAS.read_text(encoding="utf-8"))
+
+
+def test_instalacao_que_nao_terminou_e_avisada_uma_vez(site, monkeypatch):
+    _preparar_saida(site, monkeypatch)
+    versao.instalar(True)
+    versao.instalar_ao_sair()
+    versao._fase = "aviso"  # abriu de novo e continua na antiga
+    versao.verificar()
+    assert (versao.estado()["fase"], versao.estado()["falha"]) == ("falhou", "instalacao")
+    versao.baixar()
+    assert _esperar()["fase"] == "pronta"
+    versao.verificar()
+    assert versao.estado()["fase"] == "pronta"
+
+
+def test_arquivo_trocado_depois_do_download_nao_roda(site, monkeypatch):
+    chamadas = _preparar_saida(site, monkeypatch)
+    versao.instalar(True)
+    versao._arquivo(versao._nova).write_bytes(b"z" * len(ARQUIVO))
+    with pytest.raises(OSError):
+        versao.instalar_ao_sair()
+    assert chamadas == []
+
+
+def test_portatil_so_avisa(site, monkeypatch):
+    monkeypatch.setattr(versao, "MODO", "portatil")
+    site["resposta"] = _release(nome="UpaBuild-Portable.zip")
+    versao.verificar()
+    assert versao.estado()["fase"] == "aviso" and versao.estado()["link"].endswith("UpaBuild-Portable.zip")
+    with pytest.raises(versao.SemVersao):
+        versao.baixar()
+
+
+def test_pela_api_da_para_desligar(site):
+    from app.main import app
+    versao.verificar()
+    cliente = TestClient(app, base_url="http://127.0.0.1")
+    assert cliente.get("/api/versao").json()["fase"] == "aviso"
+    d = cliente.post("/api/versao", json={"acao": "nao-avisar"}).json()
+    assert (d["ligado"], d["fase"]) == (False, "nada")
+    assert cliente.post("/api/versao", json={"acao": "avisar"}).json()["fase"] == "aviso"
+    assert cliente.post("/api/versao", json={"acao": "instalar"}).status_code == 409
+    fora = cliente.post("/api/versao", json={"acao": "baixar"}, headers={"origin": "https://exemplo.com"})
+    assert fora.status_code == 403

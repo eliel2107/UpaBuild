@@ -7,6 +7,9 @@ type Recorte = [string, number, number, number, number];
 const LADO = 1500;          // a figura, desenhada uma vez só
 const LUZ = 750, QUADROS = 15;  // a camada de luz e brasas por cima, menor e leve de redesenhar
 const ROMANO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
+/** Quem escolhe figura primeiro. Cada aba fica sempre com a mesma, mesmo que o menu ganhe abas no meio; aba nova entra no fim. */
+const VEZ = ["agora", "arvore", "equipamento", "personagem", "sessao", "seguir", "avaliar", "extra-criar"];
+interface Arte { base: string; sprites: Record<string, Recorte> }
 /** Tempos da viagem (ms). O fundo desliza até a sala nova sem cobrir a tela; a aba nova entra quase junto. */
 export const VIAGEM = { troca: 130, fecha: 560, fim: 900 };
 
@@ -16,7 +19,7 @@ export const VIAGEM = { troca: 130, fecha: 560, fim: 900 };
  *  A arte vem das folhas do PoB2 (/arte). Na sala em que se está, a figura tem luz e brasas em rodízio. */
 export function Fundo({ build, telas, tela }: { build?: string; telas: { id: string; nome: string }[]; tela: string }) {
   const [salas, setSalas] = useState<Sala[]>([]);
-  const [arte, setArte] = useState<{ base: string; sprites: Record<string, Recorte> } | null>(null);
+  const [arte, setArte] = useState<Arte | null>(null);
   const [fase, setFase] = useState<"" | "viaja" | "fecha">("");
   const quadros = useRef<(HTMLCanvasElement | null)[]>([]);
   const luzes = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -28,7 +31,7 @@ export function Fundo({ build, telas, tela }: { build?: string; telas: { id: str
   useEffect(() => {
     if (!build) return;
     let vivo = true;
-    fetch(`/api/arvore/arte?build=${encodeURIComponent(build)}`)
+    fetch(`/api/fundo?build=${encodeURIComponent(build)}`, { priority: "high" })
       .then((r) => (r.ok ? r.json() : null))
       .then((a) => {
         if (!vivo || !a?.galeria?.length) return;
@@ -40,27 +43,36 @@ export function Fundo({ build, telas, tela }: { build?: string; telas: { id: str
         const porClasse = [...new Map(outras.filter((s) => s.nome !== s.classe).map((s) => [s.classe, s])).values()];
         const giro = porClasse.length ? [...minha.nome].reduce((n, c) => n + c.charCodeAt(0), 0) % porClasse.length : 0;
         const escolhidas = [minha, ...daClasse, ...porClasse.slice(giro), ...porClasse.slice(0, giro)].slice(0, telas.length);
+        const vez = telas.map((t) => t.id).sort((x, y) => (VEZ.indexOf(x) + 1 || 99) - (VEZ.indexOf(y) + 1 || 99));
         setArte({ base: a.base, sprites: a.sprites });
-        setSalas(escolhidas);
+        setSalas(telas.map((t) => escolhidas[vez.indexOf(t.id) % escolhidas.length]));
       })
       .catch(() => { /* sem a arte do PoB2 o fundo fica liso */ });
     return () => { vivo = false; };
-  }, [build, telas.length]);
+  }, [build, telas]);
 
   // Desenha a arte de cada sala uma vez, uma por vez e começando pela que está à vista. Recorta direto da
   // folha e solta a folha em seguida: abertas, as de todas as classes ocupariam centenas de MB.
+  // Os arquivos (uns 3 MB somados) são pedidos todos de uma vez: um por um, eles caíam na fila atrás das buscas de
+  // peças, que ocupam as conexões do navegador por mais de 10 s, e a tela aberta nesse tempo ficava sem fundo.
   useEffect(() => {
     if (!arte || !salas.length) return;
     let vivo = true;
     const ordem = salas.map((_, i) => i).sort((a, b) => Math.abs(a - ativa.current) - Math.abs(b - ativa.current));
+    const folhas = new Map<string, Promise<Blob>>();
+    for (const i of ordem) {
+      const folha = arte.sprites[salas[i].img]?.[0];
+      if (!folha || folhas.has(folha)) continue;
+      const pedido = fetch(arte.base + folha, { priority: "high" }).then((r) => r.blob());
+      pedido.catch(() => { /* tratado ao desenhar */ });
+      folhas.set(folha, pedido);
+    }
     (async () => {
-      const folhas = new Map<string, Blob>();
       for (const i of ordem) {
         const r = arte.sprites[salas[i].img];
         if (!r) continue;
         try {
-          if (!folhas.has(r[0])) folhas.set(r[0], await (await fetch(arte.base + r[0])).blob());
-          const img = await createImageBitmap(folhas.get(r[0])!, r[1], r[2], r[3], r[4]);
+          const img = await createImageBitmap(await folhas.get(r[0])!, r[1], r[2], r[3], r[4]);
           const c = quadros.current[i];
           if (!vivo || !c) { img.close(); return; }
           c.width = LADO; c.height = Math.round((LADO * r[4]) / r[3]);

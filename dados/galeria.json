@@ -1,0 +1,599 @@
+{
+ "versao": "1_0",
+ "figuras": {
+  "classWitch:Class0": [
+   "background-witch.webp",
+   0,
+   0,
+   1500,
+   1500
+  ],
+  "classWitch:Class1": [
+   "background-witch.webp",
+   1500,
+   0,
+   1500,
+   1500
+  ],
+  "classWitch:Class2": [
+   "background-witch.webp",
+   3000,
+   0,
+   1500,
+   1500
+  ],
+  "classWitch:Class3": [
+   "background-witch.webp",
+   0,
+   1500,
+   1500,
+   1500
+  ],
+  "classWitch:Class4": [
+   "background-witch.webp",
+   1500,
+   1500,
+   1500,
+   1500
+  ],
+  "classRanger:Class0": [
+   "background-ranger.webp",
+   0,
+   0,
+   1500,
+   1500
+  ],
+  "classRanger:Class1": [
+   "background-ranger.webp",
+   1500,
+   0,
+   1500,
+   1500
+  ],
+  "classRanger:Class3": [
+   "background-ranger.webp",
+   1500,
+   1500,
+   1500,
+   1500
+  ],
+  "classDuelist:Class0": [
+   "background-duelist.webp",
+   0,
+   0,
+   1500,
+   1500
+  ],
+  "classDuelist:Class1": [
+   "background-duelist.webp",
+   1500,
+   0,
+   1500,
+   1500
+  ],
+  "classDuelist:Class2": [
+   "background-duelist.webp",
+   0,
+   1500,
+   1500,
+   1500
+  ],
+  "classShadow:Class0": [
+   "background-shadow.webp",
+   0,
+   0,
+   1500,
+   1500
+  ],
+  "classShadow:Class1": [
+   "background-shadow.webp",
+   1500,
+   0,
+   1500,
+   1500
+  ],
+  "classShadow:Class2": [
+   "background-shadow.webp",
+   0,
+   1500,
+   1500,
+   1500
+  ],
+  "classWarrior:Class0": [
+   "background-warrior.webp",
+   0,
+   0,
+   1500,
+   1500
+  ],
+  "classWarrior:Class1": [
+   "background-warrior.webp",
+   1500,
+   0,
+   1500,
+   1500
+  ],
+  "classWarrior:Class2": [
+   "background-warrior.webp",
+   0,
+   1500,
+   1500,
+   1500
+  ],
+  "classWarrior:Class3": [
+   "background-warrior.webp",
+   1500,
+   1500,
+   1500,
+   1500
+  ],
+  "classSorceress:Class0": [
+   "background-sorceress.webp",
+   0,
+   0,
+   1500,
+   1500
+  ],
+  "classSorceress:Class1": [
+   "background-sorceress.webp",
+   1500,
+   0,
+   1500,
+   1500
+  ],
+  "classSorceress:Class2": [
+   "background-sorceress.webp",
+   0,
+   1500,
+   1500,
+   1500
+  ],
+  "classSorceress:Class3": [
+   "background-sorceress.webp",
+   1500,
+   1500,
+   1500,
+   1500
+  ],
+  "classHuntress:Class0": [
+   "background-huntress.webp",
+   0,
+   0,
+   1500,
+   1500
+  ],
+  "classHuntress:Class1": [
+   "background-huntress.webp",
+   1500,
+   0,
+   1500,
+   1500
+  ],
+  "classHuntress:Class2": [
+   "background-huntress.webp",
+   0,
+   1500,
+   1500,
+   1500
+  ],
+  "classHuntress:Class3": [
+   "background-huntress.webp",
+   1500,
+   1500,
+   1500,
+   1500
+  ],
+  "classMercenary:Class0": [
+   "background-mercenary.webp",
+   0,
+   0,
+   1500,
+   1500
+  ],
+  "classMercenary:Class1": [
+   "background-mercenary.webp",
+   1500,
+   0,
+   1500,
+   1500
+  ],
+  "classMercenary:Class2": [
+   "background-mercenary.webp",
+   0,
+   1500,
+   1500,
+   1500
+  ],
+  "classMercenary:Class3": [
+   "background-mercenary.webp",
+   1500,
+   1500,
+   1500,
+   1500
+  ],
+  "classMonk:Class0": [
+   "background-monk.webp",
+   0,
+   0,
+   1500,
+   1500
+  ],
+  "classMonk:Class1": [
+   "background-monk.webp",
+   1500,
+   0,
+   1500,
+   1500
+  ],
+  "classMonk:Class2": [
+   "background-monk.webp",
+   0,
+   1500,
+   1500,
+   1500
+  ],
+  "classMonk:Class3": [
+   "background-monk.webp",
+   1500,
+   1500,
+   1500,
+   1500
+  ],
+  "classDruid:Class0": [
+   "background-druid.webp",
+   0,
+   0,
+   1500,
+   1500
+  ],
+  "classDruid:Class1": [
+   "background-druid.webp",
+   1500,
+   0,
+   1500,
+   1500
+  ],
+  "classDruid:Class2": [
+   "background-druid.webp",
+   0,
+   1500,
+   1500,
+   1500
+  ]
+ },
+ "salas": [
+  {
+   "classe": "Witch",
+   "nome": "Witch",
+   "img": "classWitch:Class0",
+   "pt": "Bruxa",
+   "classe_pt": "Bruxa",
+   "es": "Bruja",
+   "classe_es": "Bruja"
+  },
+  {
+   "classe": "Witch",
+   "nome": "Infernalist",
+   "img": "classWitch:Class1",
+   "pt": "Infernalista",
+   "classe_pt": "Bruxa",
+   "es": "Infernalista",
+   "classe_es": "Bruja"
+  },
+  {
+   "classe": "Witch",
+   "nome": "Blood Mage",
+   "img": "classWitch:Class2",
+   "pt": "Maga Sangrenta",
+   "classe_pt": "Bruxa",
+   "es": "Maga de sangre",
+   "classe_es": "Bruja"
+  },
+  {
+   "classe": "Witch",
+   "nome": "Lich",
+   "img": "classWitch:Class3",
+   "pt": "Lich",
+   "classe_pt": "Bruxa",
+   "es": "Liche",
+   "classe_es": "Bruja"
+  },
+  {
+   "classe": "Witch",
+   "nome": "Abyssal Lich",
+   "img": "classWitch:Class4",
+   "pt": "Lich Abissal",
+   "classe_pt": "Bruxa",
+   "es": "Liche abisal",
+   "classe_es": "Bruja"
+  },
+  {
+   "classe": "Ranger",
+   "nome": "Ranger",
+   "img": "classRanger:Class0",
+   "pt": "Patrulheira",
+   "classe_pt": "Patrulheira",
+   "es": "Exploradora",
+   "classe_es": "Exploradora"
+  },
+  {
+   "classe": "Ranger",
+   "nome": "Deadeye",
+   "img": "classRanger:Class1",
+   "pt": "Atiradora",
+   "classe_pt": "Patrulheira",
+   "es": "Tiradora",
+   "classe_es": "Exploradora"
+  },
+  {
+   "classe": "Ranger",
+   "nome": "Pathfinder",
+   "img": "classRanger:Class3",
+   "pt": "Desbravadora",
+   "classe_pt": "Patrulheira",
+   "es": "Rastreadora",
+   "classe_es": "Exploradora"
+  },
+  {
+   "classe": "Duelist",
+   "nome": "Duelist",
+   "img": "classDuelist:Class0",
+   "pt": "Duelista",
+   "classe_pt": "Duelista",
+   "es": "Duelista",
+   "classe_es": "Duelista"
+  },
+  {
+   "classe": "Duelist",
+   "nome": "Master at Arms",
+   "img": "classDuelist:Class1",
+   "pt": "Mestre de Armas",
+   "classe_pt": "Duelista",
+   "es": "Maestro de armas",
+   "classe_es": "Duelista"
+  },
+  {
+   "classe": "Duelist",
+   "nome": "Knight",
+   "img": "classDuelist:Class2",
+   "pt": "Cavaleiro",
+   "classe_pt": "Duelista",
+   "es": "Caballero",
+   "classe_es": "Duelista"
+  },
+  {
+   "classe": "Shadow",
+   "nome": "Shadow",
+   "img": "classShadow:Class0",
+   "pt": "Sombra",
+   "classe_pt": "Sombra",
+   "es": "Shadow",
+   "classe_es": "Shadow"
+  },
+  {
+   "classe": "Shadow",
+   "nome": "Assassin",
+   "img": "classShadow:Class1",
+   "pt": "Assassino",
+   "classe_pt": "Sombra",
+   "es": "Asesino",
+   "classe_es": "Shadow"
+  },
+  {
+   "classe": "Shadow",
+   "nome": "Infiltrator",
+   "img": "classShadow:Class2",
+   "pt": "Infiltrador",
+   "classe_pt": "Sombra",
+   "es": "Infiltrado",
+   "classe_es": "Shadow"
+  },
+  {
+   "classe": "Warrior",
+   "nome": "Warrior",
+   "img": "classWarrior:Class0",
+   "pt": "Guerreiro",
+   "classe_pt": "Guerreiro",
+   "es": "Guerrero",
+   "classe_es": "Guerrero"
+  },
+  {
+   "classe": "Warrior",
+   "nome": "Titan",
+   "img": "classWarrior:Class1",
+   "pt": "Titã",
+   "classe_pt": "Guerreiro",
+   "es": "Titan",
+   "classe_es": "Guerrero"
+  },
+  {
+   "classe": "Warrior",
+   "nome": "Warbringer",
+   "img": "classWarrior:Class2",
+   "pt": "Arauto da Guerra",
+   "classe_pt": "Guerreiro",
+   "es": "Adalid de guerra",
+   "classe_es": "Guerrero"
+  },
+  {
+   "classe": "Warrior",
+   "nome": "Smith of Kitava",
+   "img": "classWarrior:Class3",
+   "pt": "Ferreiro de Kitava",
+   "classe_pt": "Guerreiro",
+   "es": "Herrero de Kitava",
+   "classe_es": "Guerrero"
+  },
+  {
+   "classe": "Sorceress",
+   "nome": "Sorceress",
+   "img": "classSorceress:Class0",
+   "pt": "Feiticeira",
+   "classe_pt": "Feiticeira",
+   "es": "Hechicera",
+   "classe_es": "Hechicera"
+  },
+  {
+   "classe": "Sorceress",
+   "nome": "Stormweaver",
+   "img": "classSorceress:Class1",
+   "pt": "Tempesta",
+   "classe_pt": "Feiticeira",
+   "es": "Tejetormentas",
+   "classe_es": "Hechicera"
+  },
+  {
+   "classe": "Sorceress",
+   "nome": "Chronomancer",
+   "img": "classSorceress:Class2",
+   "pt": "Cronomante",
+   "classe_pt": "Feiticeira",
+   "es": "Cronomante",
+   "classe_es": "Hechicera"
+  },
+  {
+   "classe": "Sorceress",
+   "nome": "Disciple of Varashta",
+   "img": "classSorceress:Class3",
+   "pt": "Discípula de Varashta",
+   "classe_pt": "Feiticeira",
+   "es": "Discípula de Varashta",
+   "classe_es": "Hechicera"
+  },
+  {
+   "classe": "Huntress",
+   "nome": "Huntress",
+   "img": "classHuntress:Class0",
+   "pt": "Caçadora",
+   "classe_pt": "Caçadora",
+   "es": "Cazadora",
+   "classe_es": "Cazadora"
+  },
+  {
+   "classe": "Huntress",
+   "nome": "Amazon",
+   "img": "classHuntress:Class1",
+   "pt": "Amazona",
+   "classe_pt": "Caçadora",
+   "es": "Amazona",
+   "classe_es": "Cazadora"
+  },
+  {
+   "classe": "Huntress",
+   "nome": "Spirit Walker",
+   "img": "classHuntress:Class2",
+   "pt": "Andarilho Espiritual",
+   "classe_pt": "Caçadora",
+   "es": "Caminante espiritual",
+   "classe_es": "Cazadora"
+  },
+  {
+   "classe": "Huntress",
+   "nome": "Ritualist",
+   "img": "classHuntress:Class3",
+   "pt": "Ritualista",
+   "classe_pt": "Caçadora",
+   "es": "Ritualista",
+   "classe_es": "Cazadora"
+  },
+  {
+   "classe": "Mercenary",
+   "nome": "Mercenary",
+   "img": "classMercenary:Class0",
+   "pt": "Mercenário",
+   "classe_pt": "Mercenário",
+   "es": "Mercenario",
+   "classe_es": "Mercenario"
+  },
+  {
+   "classe": "Mercenary",
+   "nome": "Tactician",
+   "img": "classMercenary:Class1",
+   "pt": "Estrategista",
+   "classe_pt": "Mercenário",
+   "es": "Estratega",
+   "classe_es": "Mercenario"
+  },
+  {
+   "classe": "Mercenary",
+   "nome": "Witchhunter",
+   "img": "classMercenary:Class2",
+   "pt": "Caçador de Bruxas",
+   "classe_pt": "Mercenário",
+   "es": "Cazador de brujas",
+   "classe_es": "Mercenario"
+  },
+  {
+   "classe": "Mercenary",
+   "nome": "Gemling Legionnaire",
+   "img": "classMercenary:Class3",
+   "pt": "Legionário Gemante",
+   "classe_pt": "Mercenário",
+   "es": "Legionario gemita",
+   "classe_es": "Mercenario"
+  },
+  {
+   "classe": "Monk",
+   "nome": "Monk",
+   "img": "classMonk:Class0",
+   "pt": "Monge",
+   "classe_pt": "Monge",
+   "es": "Monje",
+   "classe_es": "Monje"
+  },
+  {
+   "classe": "Monk",
+   "nome": "Martial Artist",
+   "img": "classMonk:Class1",
+   "pt": "Artista Marcial",
+   "classe_pt": "Monge",
+   "es": "Artista marcial",
+   "classe_es": "Monje"
+  },
+  {
+   "classe": "Monk",
+   "nome": "Invoker",
+   "img": "classMonk:Class2",
+   "pt": "Invocador",
+   "classe_pt": "Monge",
+   "es": "Invocador",
+   "classe_es": "Monje"
+  },
+  {
+   "classe": "Monk",
+   "nome": "Acolyte of Chayula",
+   "img": "classMonk:Class3",
+   "pt": "Acólito de Chayula",
+   "classe_pt": "Monge",
+   "es": "Acólito de Chayula",
+   "classe_es": "Monje"
+  },
+  {
+   "classe": "Druid",
+   "nome": "Druid",
+   "img": "classDruid:Class0",
+   "pt": "Druida",
+   "classe_pt": "Druida",
+   "es": "Druida",
+   "classe_es": "Druida"
+  },
+  {
+   "classe": "Druid",
+   "nome": "Oracle",
+   "img": "classDruid:Class1",
+   "pt": "Oráculo",
+   "classe_pt": "Druida",
+   "es": "Oráculo",
+   "classe_es": "Druida"
+  },
+  {
+   "classe": "Druid",
+   "nome": "Shaman",
+   "img": "classDruid:Class2",
+   "pt": "Xamã",
+   "classe_pt": "Druida",
+   "es": "Chamán",
+   "classe_es": "Druida"
+  }
+ ]
+}

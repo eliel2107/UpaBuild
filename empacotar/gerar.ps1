@@ -63,6 +63,7 @@ Set-Content "$saida\setup.sed" $sed -Encoding Default
 # o IExpress não aceita caminho entre aspas: roda dentro da pasta e recebe só o nome do arquivo
 Start-Process "$env:SystemRoot\System32\iexpress.exe" -ArgumentList "/N", "/Q", "setup.sed" -WorkingDirectory $saida -Wait
 if (-not (Test-Path "$saida\UpaBuild-Setup.exe")) { throw "Falhou: gerar o Setup.exe" }
+& $py "$PSScriptRoot\icone_do_setup.py" "$saida\UpaBuild-Setup.exe" "$PSScriptRoot\icone.ico"; Confirmar "pôr o ícone no Setup.exe"
 
 # Portable.zip: o mesmo programa, com a marca que faz os dados ficarem na própria pasta
 Set-Content "$saida\programa\portatil.txt" "Versão portátil: os dados do painel ficam na pasta meus-dados, ao lado deste arquivo." -Encoding UTF8

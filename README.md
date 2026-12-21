@@ -47,7 +47,7 @@ Não precisa baixar o código nem montar nada: os dois arquivos já vêm prontos
 
 ## Recursos
 
-* **Agora**: os problemas da build em ordem, o próximo ponto de passiva e o slot que mais rende na troca, já com o
+* **Início**: os problemas da build em ordem, o próximo ponto de passiva e o slot que mais rende na troca, já com o
   item recomendado para ele.
 * **Seguir build**: traga a build de quem você acompanha (o arquivo do Mobalytics, ou o link ou código do Path of Building) e
   receba o passo a passo até ela: o que fazer primeiro, por que é bom, o que pesa contra, o que usar no lugar do que
@@ -97,7 +97,7 @@ Na lista: comparar joias, frascos e patuás no Seguir build, e escudo, foco e al
 ## Requisitos
 
 - Windows 10 ou 11 de 64 bits.
-- Edge ou Chrome instalado (o Edge já vem no Windows).
+- WebView2, que já vem no Windows 11 e na maioria dos Windows 10. Sem ele, o painel abre pelo Edge ou pelo Chrome.
 - **[Path of Building 2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest)**, de onde vem a sua build.
 - Internet, para cotações, imagens e traduções.
 
@@ -134,9 +134,9 @@ O painel recarrega no idioma escolhido. Na primeira vez ele usa o idioma do Wind
 
 ### 5. Veja o que fazer agora
 
-<img alt="Tela Agora" src="docs/agora.jpg" width="100%" />
+<img alt="Tela Início" src="docs/agora.jpg" width="100%" />
 
-A tela **Agora** abre com a resposta: o que fazer primeiro. Se você tem ponto de passiva parado, ela mostra onde pôr;
+A tela **Início** abre com a resposta: o que fazer primeiro. Se você tem ponto de passiva parado, ela mostra onde pôr;
 senão, a peça que mais rende trocar. Embaixo ficam as resistências, a vida, o espírito e o dano, e a lista do que
 está errado na build. Na primeira vez, cada tela leva alguns segundos para medir; depois fica guardado enquanto o
 painel está aberto.
@@ -219,6 +219,16 @@ novos ao site) e escolha um dos dois jeitos:
 
 - **À mão**: no PoB2, clique em **Import** de novo e salve. O UpaBuild percebe a mudança sozinho.
 - **Sozinho**: ligue a atualização automática, explicada a seguir.
+
+## Versões novas
+
+Quando sai uma versão, aparece um botão pequeno acima de **Ajustes**, com o que mudou. Clique nele e em **Atualizar**: o
+UpaBuild baixa o instalador e confere o arquivo. Depois você escolhe **Fechar e instalar** ou **Instalar quando eu
+fechar**. Suas builds, marcações e ajustes continuam.
+
+Na versão portátil, o botão leva ao download: descompacte a nova e copie a pasta `meus-dados` da antiga para dentro dela.
+Não quer o aviso? Desligue em **Ajustes**, em "Versões do UpaBuild". Quem está na 1.7.1 ou antes precisa baixar mais uma
+vez à mão.
 
 ## Atualização automática (opcional)
 

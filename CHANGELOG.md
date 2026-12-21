@@ -1,5 +1,20 @@
 # Histórico de versões
 
+## 1.7.2 (20/12/2026)
+
+- Janela própria: o painel não abre mais pelo Edge. A janela é do UpaBuild, com o nome e o ícone dele na barra de
+  tarefas, e fixar na barra abre o programa. Tema, idioma e orçamento vêm junto. Num Windows sem o WebView2, segue
+  abrindo pelo Edge ou Chrome.
+- Abrir o programa com ele já aberto traz a janela para a frente, em vez de abrir outra.
+- O instalador tem o ícone do UpaBuild.
+- Correção: Seguir build não fica mais parado em "Medindo no seu personagem" depois de adicionar outra build.
+- Aviso de versão nova: um botão discreto acima de Ajustes mostra o que mudou, baixa e instala com um clique, na hora ou
+  quando você fechar o programa. Na portátil, leva ao download. Dá para desligar em Ajustes.
+- A tela Agora passou a se chamar Início.
+- Fundo: as figuras dos personagens aparecem logo ao abrir, sem esperar as medições. Cada aba volta a ter a figura dela,
+  que tinha trocado quando entraram telas novas no menu.
+- Janela com altura menor: o menu inteiro cabe, sem "Sobre e privacidade" escondido atrás da barra de baixo.
+
 ## 1.7.1 (20/12/2026)
 
 - Criar build: dá para desmarcar a skill de mapa ou de chefe, clicando de novo no botão ou em Tirar, no cartão dela.

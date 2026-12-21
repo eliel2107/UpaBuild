@@ -1,7 +1,7 @@
 # Como o UpaBuild é organizado
 
 O UpaBuild é um programa local com duas partes: um servidor em Python, que lê os arquivos e faz as contas, e uma tela
-em React, que o servidor entrega para uma janela do Edge ou do Chrome em modo aplicativo. Nada roda fora do
+em React, que o servidor entrega para uma janela própria (WebView2; sem ele, o Edge ou o Chrome em modo aplicativo). Nada roda fora do
 computador do jogador.
 
 ```
@@ -54,11 +54,14 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `pecas.py` | Peças comuns sugeridas no roteiro do Criar build, e a peça colada do jogo |
 | `evolucao.py` | Uma foto da build por ato e a comparação entre duas fotos, uma mudança por vez |
 | `criar_rotas.py` | Rotas `/api/criar` e `/api/evolucao` |
+| `versao.py` | Versão nova do programa: aviso, download conferido e instalação depois de fechar |
 | `venda.py` | Lista "Pra vender" |
 | `atalho.py` | Tecla que avalia o item copiado, só com o jogo na frente |
 | `guia_leitura.py` | Lê a build a seguir: arquivo do Mobalytics, código do PoB2 (colado ou pelo link de pobb.in, Maxroll, pob.codes e poe2db) e busca nos downloads |
 | `guia.py` | Compara a build seguida com a do jogador e monta os passos |
 | `principal.py` | Skill que mede o dano, quando o jogador escolhe outra |
+| `janela.py` | A janela do programa, desenhada pelo WebView2 do Windows (pywebview) |
+| `barra.py` | Sem o WebView2, a janela é do Edge ou Chrome: apresenta-a ao Windows como UpaBuild na barra de tarefas |
 | `icones.py` | Imagens dos itens, baixadas uma vez e guardadas |
 | `main.py` | A API e a entrega da tela |
 
@@ -126,6 +129,20 @@ data que aparece na tela é a do arquivo.
 - Mudou o formato do arquivo: aumente `versao` no gerador e `FORMATO` em `economia.py`. Programas antigos passam a
   avisar que não conseguem ler.
 - Para testar sem o GitHub: gere numa pasta e aponte `POE2CC_PRECOS` (ou `precos` no `config.json`) para ela.
+
+## Versão nova
+
+`versao.py` pergunta à API do GitHub qual é a última versão, ao abrir e a cada 6 horas. Baixa só com um clique, do
+endereço de downloads do projeto, e só usa o arquivo se o tamanho e o SHA-256 forem os que a API informa; confere de novo
+antes de instalar. Quem instala é um roteiro que espera o programa fechar, roda o `.msi` com barra de progresso e, se for
+o caso, abre o UpaBuild outra vez. A portátil tem só o aviso e o link. Pelo código-fonte (`MODO = "codigo"`) nada disso
+roda.
+
+Ao publicar uma versão:
+
+- a tag é `v1.2.3` e os arquivos se chamam `UpaBuild-Setup.exe` e `UpaBuild-Portable.zip`. Sem eles não há aviso;
+- o aviso mostra a lista que vem depois de `## O que mudou`, em português. Para inglês e espanhol, inclua também
+  `## What changed` e `## Qué cambió`; sem elas, vai a lista em português.
 
 ## Seguir build
 

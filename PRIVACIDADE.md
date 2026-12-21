@@ -50,7 +50,7 @@ automática desligada, o arquivo `Settings.xml` do Path of Building 2, que guard
 ## O que o programa guarda
 
 Na pasta `%LOCALAPPDATA%\UpaBuild` (ou `meus-dados`, na versão portátil): as passivas e os bônus de campanha que você marcou, o orçamento
-digitado, imagens e textos já baixados, a lista "Pra vender", as melhorias que você marcou como feitas, a skill escolhida para medir o dano, as builds que você guardou para seguir, quem segue cada uma e os passos que marcou, as builds que você cria (com as suas anotações) e uma cópia de cada build sua por ato, para a evolução, a tecla do atalho, o tema, e um registro de erros (`painel.log`). Com a
+digitado, imagens e textos já baixados, a lista "Pra vender", as melhorias que você marcou como feitas, a skill escolhida para medir o dano, as builds que você guardou para seguir, quem segue cada uma e os passos que marcou, as builds que você cria (com as suas anotações) e uma cópia de cada build sua por ato, para a evolução, a tecla do atalho, o tema, se você quer o aviso de versão nova e o instalador dela até ser usado, e um registro de erros (`painel.log`). Com a
 atualização automática ligada, também o nome do personagem acompanhado e as builds importadas. Nada disso sai do seu computador.
 Para apagar tudo, remova essa pasta.
 
@@ -66,7 +66,9 @@ Para funcionar, o programa faz pedidos pela internet a serviços de terceiros, a
 | api.pathofexile.com e pathofexile.com | O login feito no PoB2 e o nome do personagem, **só com a atualização automática ligada** | Ler os seus personagens e renovar o acesso |
 | mobalytics.gg e poe.ninja (páginas de builds) | Nada além do acesso à página, quando você clica no botão | Abrir no seu navegador para você escolher uma build. O programa não lê essas páginas |
 | pobb.in, maxroll.gg, pob.codes e poe2db.tw (builds por link) | O código da build que está no link, só quando você cola um link em Seguir build | Baixar a build para montar o passo a passo |
-| github.com | Nada além do acesso à página, quando você clica no link | Baixar o Path of Building 2 |
+| api.github.com | Nada além do pedido, que leva a versão do UpaBuild em uso. Ao abrir o programa e a cada 6 horas com ele aberto. Dá para desligar em Ajustes | Saber se saiu versão nova do UpaBuild |
+| github.com (e githubusercontent.com, onde ele guarda os arquivos) | Nada além do pedido, só quando você clica em Atualizar | Baixar o instalador da versão nova. O arquivo só é usado se for idêntico ao publicado |
+| github.com | Nada além do acesso à página, quando você clica no link | Baixar o Path of Building 2 ou o UpaBuild |
 
 Como em qualquer acesso à internet, esses serviços veem o seu endereço IP e seguem as políticas de privacidade
 deles. O nome do seu personagem e o login não são enviados a nenhum deles, fora o próprio site do Path of Exile, e só
