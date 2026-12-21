@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.7.5 (21/12/2026)
+
+- Árvore: o painel da esquerda pode ser escondido, para ver a árvore inteira. A escolha fica guardada.
+- Seguir build: botão Ver na árvore no topo, e as skills da build com um encaixe por suporte. Ao abrir uma skill, os
+  suportes do guia que faltam e os que mais aumentam o dano dela, testados no PoB2.
+
 ## 1.7.4 (21/12/2026)
 
 - Builds coladas como código (do Mobalytics, por exemplo) entram com os itens. Antes vinham sem nenhum.
