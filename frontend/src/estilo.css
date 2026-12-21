@@ -395,6 +395,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: n
 .versao header { margin-bottom: 8px; } .versao .regra { margin: 12px 0 0; }
 .v-novas { display: grid; gap: 8px; margin-top: 14px; padding-left: 18px; list-style: disc; } .v-novas li::marker { color: var(--texto-2); }
 .v-anda { display: flex; align-items: center; gap: 14px; margin-top: 14px; } .v-anda .trilho { flex: 1; height: 8px; } .v-mb { min-width: 92px; text-align: right; font-weight: 700; }
+.v-registro { margin-top: 14px; } .v-registro summary { min-height: 32px; font-weight: 650; cursor: pointer; } .v-registro ol { max-height: 200px; margin: 4px 0 0; padding: 0; overflow-y: auto; list-style: none; }
+.v-registro li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--linha); } .v-registro li span { grid-row: 2; color: var(--texto-2); } .v-registro time { color: var(--texto-2); font-variant-numeric: tabular-nums; }
 .v-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 @media (max-width: 820px) { .nova-versao { flex: none; order: -1; width: auto; margin: 0; } .nova-versao .trilho { width: 110px; } }
 /* Janela baixa (tela pequena ou zoom do Windows): o pé do menu fica em uma linha por botão, para caber inteiro */
@@ -403,4 +405,4 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: n
   .abre-ajustes { min-height: 34px; margin: 2px 0; padding-block: 2px; } .abre-ajustes small:not([class]) { display: none; } .abre-ajustes > i { width: 12px; height: 16px; }
   .nova-versao .trilho { margin-top: 3px; height: 3px; }
 }
-@media (max-height: 740px) and (min-width: 821px) { .lado { gap: 8px; padding-top: 10px; } .lado nav button { height: 34px; } .abre-ajustes { min-height: 30px; } }
+@media (max-height: 740px) and (min-width: 821px) { .lado { gap: 8px; padding-top: 10px; } .lado nav button { height: 33px; } .abre-ajustes { min-height: 30px; } .sobre-botao { min-height: 22px; } }

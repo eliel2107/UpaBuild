@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.7.3 (21/12/2026)
+
+- O menu mostra a versão em uso e se ela está em dia. Um clique abre a situação, com o botão Procurar agora.
+- Registro de atualizações: de qual versão para qual, quando, se foi pelo app ou à mão e se deu certo. Fica só no seu
+  computador e começa nesta versão.
+
 ## 1.7.2 (20/12/2026)
 
 - Janela própria: o painel não abre mais pelo Edge. A janela é do UpaBuild, com o nome e o ícone dele na barra de

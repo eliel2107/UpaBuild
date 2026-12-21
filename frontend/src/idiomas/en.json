@@ -1288,5 +1288,21 @@
   "✕ Crítico": "✕ Critical",
   "✕ Faltam {0}": "✕ {0} short",
   "✕ Passou dos {0}": "✕ Over {0}",
-  "✕ faltam {0}": "✕ {0} short"
+  "✕ faltam {0}": "✕ {0} short",
+  "✓ Você está na versão mais recente.": "✓ You are on the latest version.",
+  "Conferido em {0}.": "Checked on {0}.",
+  "Para atualizar, use o botão acima de Ajustes, no menu.": "To update, use the button above Settings, in the menu.",
+  "▲ Não deu para conferir se há versão nova.": "▲ Could not check for a new version.",
+  "O GitHub não respondeu. Veja a internet e procure de novo.": "GitHub did not answer. Check your internet connection and try again.",
+  "Procurando versão nova…": "Checking for a new version…",
+  "Procure para saber se há versão nova.": "Check to see if there is a new version.",
+  "Versão {0} · em dia": "Version {0} · up to date",
+  "Procurar agora": "Check now",
+  "Ver no GitHub ↗": "View on GitHub ↗",
+  "Registro de atualizações": "Update log",
+  "não instalou": "did not install",
+  "pelo app": "through the app",
+  "instalada à mão": "installed by hand",
+  "primeira no registro": "first in the log",
+  "Nenhuma atualização registrada ainda.": "No updates logged yet."
 }
