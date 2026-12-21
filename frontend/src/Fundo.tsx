@@ -7,6 +7,8 @@ type Recorte = [string, number, number, number, number];
 const LADO = 1500;          // a figura, desenhada uma vez só
 const LUZ = 750, QUADROS = 15;  // a camada de luz e brasas por cima, menor e leve de redesenhar
 const ROMANO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
+/** Quem escolhe figura primeiro. Cada aba fica sempre com a mesma, mesmo que o menu ganhe abas no meio; aba nova entra no fim. */
+const VEZ = ["agora", "arvore", "equipamento", "personagem", "sessao", "seguir", "avaliar", "extra-criar"];
 /** Tempos da viagem (ms). O fundo desliza até a sala nova sem cobrir a tela; a aba nova entra quase junto. */
 export const VIAGEM = { troca: 130, fecha: 560, fim: 900 };
 
@@ -41,11 +43,12 @@ export function Fundo({ build, telas, tela }: { build?: string; telas: { id: str
         const giro = porClasse.length ? [...minha.nome].reduce((n, c) => n + c.charCodeAt(0), 0) % porClasse.length : 0;
         const escolhidas = [minha, ...daClasse, ...porClasse.slice(giro), ...porClasse.slice(0, giro)].slice(0, telas.length);
         setArte({ base: a.base, sprites: a.sprites });
-        setSalas(escolhidas);
+        const vez = telas.map((t) => t.id).sort((x, y) => (VEZ.indexOf(x) + 1 || 99) - (VEZ.indexOf(y) + 1 || 99));
+        setSalas(telas.map((t) => escolhidas[vez.indexOf(t.id) % escolhidas.length]));
       })
       .catch(() => { /* sem a arte do PoB2 o fundo fica liso */ });
     return () => { vivo = false; };
-  }, [build, telas.length]);
+  }, [build, telas]);
 
   // Desenha a arte de cada sala uma vez, uma por vez e começando pela que está à vista. Recorta direto da
   // folha e solta a folha em seguida: abertas, as de todas as classes ocupariam centenas de MB.

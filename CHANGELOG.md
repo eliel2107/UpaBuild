@@ -11,6 +11,8 @@
 - Aviso de versão nova: um botão discreto acima de Ajustes mostra o que mudou, baixa e instala com um clique, na hora ou
   quando você fechar o programa. Na portátil, leva ao download. Dá para desligar em Ajustes.
 - A tela Agora passou a se chamar Início.
+- Fundo: cada aba volta a ter a figura dela, que tinha trocado quando entraram telas novas no menu.
+- Janela com altura menor: o menu inteiro cabe, sem "Sobre e privacidade" escondido atrás da barra de baixo.
 
 ## 1.7.1 (20/12/2026)
 
