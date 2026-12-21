@@ -550,6 +550,7 @@ export function TelaSeguir({ vez, abrir, painel, versao, verArvore }: { vez: Gui
               </select>
             </label>
           )}
+          <button className="botao solido" onClick={() => verArvore(false)}>{tr("Ver na árvore")}</button>
           {!renomeia && <button className="botao" onClick={() => setRenomeia(true)}>{tr("Renomear")}</button>}
           <button className="botao" onClick={adicionar}>{tr("Adicionar outra build")}</button>
           <button className="botao" onClick={() => { vez.esquecerNova(); setNaLista(true); }}>{tr("Minhas builds")}{vez.guardadas && vez.guardadas.builds.length > 1 ? ` (${vez.guardadas.builds.length})` : ""}</button>

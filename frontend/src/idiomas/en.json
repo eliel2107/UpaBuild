@@ -1304,5 +1304,9 @@
   "pelo app": "through the app",
   "instalada à mão": "installed by hand",
   "primeira no registro": "first in the log",
-  "Nenhuma atualização registrada ainda.": "No updates logged yet."
+  "Nenhuma atualização registrada ainda.": "No updates logged yet.",
+  "Mostrar passos": "Show steps",
+  "Mostrar pontos": "Show points",
+  "Esconder o painel e ver a árvore inteira": "Hide the panel and see the whole tree",
+  "Esconder o painel": "Hide the panel"
 }
