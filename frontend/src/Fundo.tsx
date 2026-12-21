@@ -52,18 +52,26 @@ export function Fundo({ build, telas, tela }: { build?: string; telas: { id: str
 
   // Desenha a arte de cada sala uma vez, uma por vez e começando pela que está à vista. Recorta direto da
   // folha e solta a folha em seguida: abertas, as de todas as classes ocupariam centenas de MB.
+  // Os arquivos (uns 3 MB somados) são pedidos todos de uma vez: um por um, eles caíam na fila atrás das buscas de
+  // peças, que ocupam as conexões do navegador por mais de 10 s, e a tela aberta nesse tempo ficava sem fundo.
   useEffect(() => {
     if (!arte || !salas.length) return;
     let vivo = true;
     const ordem = salas.map((_, i) => i).sort((a, b) => Math.abs(a - ativa.current) - Math.abs(b - ativa.current));
+    const folhas = new Map<string, Promise<Blob>>();
+    for (const i of ordem) {
+      const folha = arte.sprites[salas[i].img]?.[0];
+      if (!folha || folhas.has(folha)) continue;
+      const pedido = fetch(arte.base + folha, { priority: "high" }).then((r) => r.blob());
+      pedido.catch(() => { /* tratado ao desenhar */ });
+      folhas.set(folha, pedido);
+    }
     (async () => {
-      const folhas = new Map<string, Blob>();
       for (const i of ordem) {
         const r = arte.sprites[salas[i].img];
         if (!r) continue;
         try {
-          if (!folhas.has(r[0])) folhas.set(r[0], await (await fetch(arte.base + r[0])).blob());
-          const img = await createImageBitmap(folhas.get(r[0])!, r[1], r[2], r[3], r[4]);
+          const img = await createImageBitmap(await folhas.get(r[0])!, r[1], r[2], r[3], r[4]);
           const c = quadros.current[i];
           if (!vivo || !c) { img.close(); return; }
           c.width = LADO; c.height = Math.round((LADO * r[4]) / r[3]);
