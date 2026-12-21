@@ -1,3 +1,4 @@
+import { SuportesRecomendados } from "./Personagem";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Item, Painel } from "./tipos";
 import type { ArvoreDados, ArvoreDoGuia } from "./Arvore";
@@ -21,7 +22,7 @@ export interface Guardadas { builds: Guardada[]; personagens: Personagem[] }
 interface Resposta { guia: Guia | null; nova?: { id: string; ligada: string | null } }
 interface Rotulos { unico: boolean; nome: string | null; base_pt: string; nome_en: string; base: string }
 interface Alternativa extends Rotulos { dano: number; vida: number; resistencias: Record<string, number>; preco: number; trade: string | null }
-interface GemaDoGuia { nome: string; pt: string; icone: string | null; tem: boolean; descricao: string | null; suportes: { pt: string; tem: boolean }[] }
+interface GemaDoGuia { nome: string; pt: string; icone: string | null; tem: boolean; grupo: number | null; descricao: string | null; suportes: { nome: string; pt: string; icone: string | null; tem: boolean }[] }
 interface PassoBase { id: string; dano: number | null; vida: number | null; espera: "pontos" | "nivel" | "atributos" | null }
 export interface PassoDeNo extends PassoBase { tipo: "no"; nome: string; nos: number[]; alvo: number; pontos: number; asc: boolean; set: number; efeitos: string[] }
 interface PassoDeItem extends PassoBase {
@@ -614,23 +615,53 @@ export function TelaSeguir({ vez, abrir, painel, versao, verArvore }: { vez: Gui
       {d && (
         <section className="bloco">
           <h2>Skills {g.etapas.length > 1 ? tr("desta etapa") : tr("da build")}</h2>
-          <ul className="gemas-do-guia">
-            {d.skills.map((s) => {
-              const falta = s.suportes.filter((x) => !x.tem).map((x) => x.pt);
-              return (
-                <li key={s.nome}>
-                  <Encaixe nome={s.pt} icone={s.icone} grande />
-                  <span className="quem"><b>{s.pt}</b><small>{!s.suportes.length ? tr("sem suporte") : !s.tem ? s.suportes.map((x) => x.pt).join(", ") : falta.length ? `faltam ${falta.join(", ")}` : tr("suportes iguais aos do guia")}</small></span>
-                  <span className={s.tem ? "sit-ok" : "sit-neutra"}>{s.tem ? tr("✓ você tem") : "falta"}</span>
-                </li>
-              );
-            })}
-          </ul>
+          <p className="sub">{tr("Os encaixes apagados são suportes do guia que você ainda não pôs. Toque numa skill para ver os suportes e quais deixam ela mais forte.")}</p>
+          <SkillsDoGuia vez={vez} skills={d.skills} />
         </section>
       )}
       {g.notas && <details className="bloco comparar"><summary>{tr("Notas de quem fez a build")}</summary><p className="notas-do-guia">{g.notas}</p></details>}
       <p className="rodape">{tr("Cada ganho é medido sozinho no seu personagem de hoje, então eles não se somam. O guia não traz explicações: os motivos e os substitutos saem dessa conta. Joias, frascos e patuás não são comparados.")}</p>
     </>
+  );
+}
+
+/** As skills do guia como na tela Personagem: a gema, os encaixes de suporte e, aberta, os suportes que mais rendem. */
+function SkillsDoGuia({ vez, skills }: { vez: GuiaDaVez; skills: GemaDoGuia[] }) {
+  const [aberta, setAberta] = useState<string | null>(null);
+  return (
+    <ul className="skills do-guia">
+      {skills.map((s) => {
+        const abre = aberta === s.nome, falta = s.suportes.filter((x) => !x.tem);
+        return (
+          <li key={s.nome} className={abre ? "aberta" : undefined}>
+            <button className="skill-linha" aria-expanded={abre} onClick={() => setAberta(abre ? null : s.nome)}>
+              <Encaixe nome={s.pt} icone={s.icone} grande />
+              <span className="skill-nome">
+                <b>{s.pt}</b>
+                <small>{!s.suportes.length ? tr("sem suporte no guia") : !s.tem ? (s.suportes.length === 1 ? tr("1 suporte no guia") : tr("{0} suportes no guia", s.suportes.length)) : falta.length ? tr("faltam {0} de {1} suportes", falta.length, s.suportes.length) : tr("suportes iguais aos do guia")}</small>
+                {s.suportes.length > 0 && <span className="encaixes" aria-label={tr("Suportes do guia: {0}", s.suportes.map((x) => x.pt + (x.tem ? "" : tr(" (falta)"))).join(", "))}>
+                  {s.suportes.map((x) => <span key={x.nome} className={x.tem ? undefined : "falta-encaixe"}><Encaixe nome={x.pt} icone={x.icone} suporte /></span>)}
+                </span>}
+              </span>
+              <span className={"skill-dano " + (s.tem ? "sit-ok" : "sit-neutra")}>{s.tem ? tr("✓ você tem") : tr("falta")}</span>
+              <span className="skill-abre" aria-hidden="true">{abre ? "−" : "+"}</span>
+            </button>
+            {abre && (
+              <div className="skill-detalhe">
+                {s.descricao && <p>{s.descricao}</p>}
+                {s.suportes.length > 0 && <dl>
+                  {s.suportes.map((x) => <div key={x.nome}><dt>{x.pt}</dt><dd className={x.tem ? "sit-ok" : "sit-neutra"}>{x.tem ? tr("✓ você tem") : tr("falta pôr")}</dd></div>)}
+                </dl>}
+                <div><h3 className="secao-titulo">{tr("Suportes que mais aumentam o dano dela")}</h3>
+                  {s.grupo && vez.build ? <SuportesRecomendados build={vez.build} grupo={s.grupo} />
+                    : <p className="vazio">{tr("Equipe esta skill no jogo e salve a build no PoB2: aí o painel testa cada suporte nela.")}</p>}
+                </div>
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

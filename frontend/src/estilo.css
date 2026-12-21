@@ -153,6 +153,7 @@ thead th { white-space: nowrap; }
 .mapa canvas { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; } .mapa canvas:active { cursor: grabbing; }
 .lateral-arvore { position: absolute; left: 22px; top: 22px; bottom: 22px; width: 372px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; background: var(--vidro-forte); border-radius: var(--canto); }
 .lateral-arvore .titulo { font-size: 32px; }
+.falta-encaixe { display: inline-flex; opacity: 0.4; filter: grayscale(1); border-radius: 50%; outline: 1px dashed var(--texto-2); outline-offset: 1px; } .skills.do-guia { margin-top: 10px; }
 .recolher-lateral { position: absolute; top: 12px; right: 12px; width: 36px; height: 36px; border-radius: var(--canto); color: var(--texto-2); font-size: 22px; line-height: 1; } .recolher-lateral:hover { color: var(--texto); background: var(--vidro); }
 .lateral-arvore[hidden] { display: none; } .lateral-arvore > :nth-child(2) { margin-right: 34px; }
 .abrir-lateral { position: absolute; left: 22px; top: 22px; z-index: 2; } .tela-arvore.recolhido .topo-arvore { left: 210px; }

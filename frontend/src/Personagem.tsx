@@ -84,7 +84,7 @@ function ganhoDaSkill(s: SkillMedida): string {
   return partes.join(", ") || tr("o PoB2 não mede ganho de dano nem de vida");
 }
 
-function SuportesRecomendados({ build, grupo }: { build: string; grupo: number }) {
+export function SuportesRecomendados({ build, grupo }: { build: string; grupo: number }) {
   const [dados, setDados] = useState<SuportesDados | null>(null);
   useEffect(() => {
     let vivo = true;

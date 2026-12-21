@@ -1308,5 +1308,13 @@
   "Mostrar passos": "Show steps",
   "Mostrar pontos": "Show points",
   "Esconder o painel e ver a árvore inteira": "Hide the panel and see the whole tree",
-  "Esconder o painel": "Hide the panel"
+  "Esconder o painel": "Hide the panel",
+  "Os encaixes apagados são suportes do guia que você ainda não pôs. Toque numa skill para ver os suportes e quais deixam ela mais forte.": "Faded sockets are guide supports you have not added yet. Tap a skill to see its supports and which ones make it stronger.",
+  "sem suporte no guia": "no supports in the guide",
+  "{0} suportes no guia": "{0} supports in the guide",
+  "faltam {0} de {1} suportes": "{0} of {1} supports missing",
+  "Suportes do guia: {0}": "Guide supports: {0}",
+  " (falta)": " (missing)",
+  "Equipe esta skill no jogo e salve a build no PoB2: aí o painel testa cada suporte nela.": "Equip this skill in the game and save the build in PoB2: then the panel tests each support on it.",
+  "1 suporte no guia": "1 support in the guide"
 }
