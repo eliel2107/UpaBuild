@@ -9,6 +9,7 @@ const LUZ = 750, QUADROS = 15;  // a camada de luz e brasas por cima, menor e le
 const ROMANO = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
 /** Quem escolhe figura primeiro. Cada aba fica sempre com a mesma, mesmo que o menu ganhe abas no meio; aba nova entra no fim. */
 const VEZ = ["agora", "arvore", "equipamento", "personagem", "sessao", "seguir", "avaliar", "extra-criar"];
+interface Arte { base: string; sprites: Record<string, Recorte> }
 /** Tempos da viagem (ms). O fundo desliza até a sala nova sem cobrir a tela; a aba nova entra quase junto. */
 export const VIAGEM = { troca: 130, fecha: 560, fim: 900 };
 
@@ -18,7 +19,7 @@ export const VIAGEM = { troca: 130, fecha: 560, fim: 900 };
  *  A arte vem das folhas do PoB2 (/arte). Na sala em que se está, a figura tem luz e brasas em rodízio. */
 export function Fundo({ build, telas, tela }: { build?: string; telas: { id: string; nome: string }[]; tela: string }) {
   const [salas, setSalas] = useState<Sala[]>([]);
-  const [arte, setArte] = useState<{ base: string; sprites: Record<string, Recorte> } | null>(null);
+  const [arte, setArte] = useState<Arte | null>(null);
   const [fase, setFase] = useState<"" | "viaja" | "fecha">("");
   const quadros = useRef<(HTMLCanvasElement | null)[]>([]);
   const luzes = useRef<(HTMLCanvasElement | null)[]>([]);
@@ -30,7 +31,7 @@ export function Fundo({ build, telas, tela }: { build?: string; telas: { id: str
   useEffect(() => {
     if (!build) return;
     let vivo = true;
-    fetch(`/api/arvore/arte?build=${encodeURIComponent(build)}`)
+    fetch(`/api/fundo?build=${encodeURIComponent(build)}`, { priority: "high" })
       .then((r) => (r.ok ? r.json() : null))
       .then((a) => {
         if (!vivo || !a?.galeria?.length) return;
@@ -42,8 +43,8 @@ export function Fundo({ build, telas, tela }: { build?: string; telas: { id: str
         const porClasse = [...new Map(outras.filter((s) => s.nome !== s.classe).map((s) => [s.classe, s])).values()];
         const giro = porClasse.length ? [...minha.nome].reduce((n, c) => n + c.charCodeAt(0), 0) % porClasse.length : 0;
         const escolhidas = [minha, ...daClasse, ...porClasse.slice(giro), ...porClasse.slice(0, giro)].slice(0, telas.length);
-        setArte({ base: a.base, sprites: a.sprites });
         const vez = telas.map((t) => t.id).sort((x, y) => (VEZ.indexOf(x) + 1 || 99) - (VEZ.indexOf(y) + 1 || 99));
+        setArte({ base: a.base, sprites: a.sprites });
         setSalas(telas.map((t) => escolhidas[vez.indexOf(t.id) % escolhidas.length]));
       })
       .catch(() => { /* sem a arte do PoB2 o fundo fica liso */ });

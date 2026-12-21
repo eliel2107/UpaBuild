@@ -782,8 +782,21 @@ def api_arte(build: str) -> dict:
     except MotorIndisponivel as e:
         raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
     a["base"] = f"/arte/{a['versao']}/"
-    traducao.nomes_da_galeria(a.get("galeria") or [])
     return a
+
+
+_GALERIA = json.loads((config.DADOS / "galeria.json").read_text(encoding="utf-8"))
+
+
+@app.get("/api/fundo")
+def api_fundo(build: str) -> dict:
+    """Figuras do fundo das telas, com a do personagem marcada. Não passa pelo motor: aparece logo ao abrir."""
+    b = pob.ler_build(_arquivo_da_build(build))
+    lingua, nome = idioma.atual(), b.ascensao or b.classe
+    salas = [{"classe": s["classe"], "nome": s["nome"], "img": s["img"], "nome_pt": s.get(lingua, s["nome"]),
+              "classe_pt": s.get("classe_" + lingua, s["classe"]), "atual": (s["classe"], s["nome"]) == (b.classe, nome)}
+             for s in _GALERIA["salas"]]
+    return {"base": f"/arte/{_GALERIA['versao']}/", "sprites": _GALERIA["figuras"], "galeria": salas}
 
 
 @app.get("/api/arvore/no")
