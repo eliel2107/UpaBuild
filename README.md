@@ -16,6 +16,12 @@ Projeto de fã, sem afiliação com a Grinding Gear Games.
 
 Não precisa baixar o código nem montar nada: os dois arquivos já vêm prontos. Veja o [passo a passo](#passo-a-passo).
 
+### ▶ Veja o vídeo (6 min)
+
+<a href="https://youtu.be/YL426_ov7H4"><img alt="Vídeo do UpaBuild no YouTube: o que ele faz, como instalar e como importar a build" src="docs/video.jpg" width="100%" /></a>
+
+O que ele faz, como instalar e como importar o seu personagem no Path of Building 2. [Assistir no YouTube](https://youtu.be/YL426_ov7H4).
+
 <img alt="Tela Equipamento do UpaBuild" src="docs/equipamento.jpg" width="100%" />
 
 ## Índice
