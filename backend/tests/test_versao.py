@@ -174,6 +174,8 @@ def test_instalacao_que_nao_terminou_e_avisada_uma_vez(site, monkeypatch):
     _preparar_saida(site, monkeypatch)
     versao.instalar(True)
     versao.instalar_ao_sair()
+    pedido = versao._guardado()["instalando"]  # e já faz tempo: não é mais a instalação rodando
+    versao._guardar(instalando={**pedido, "quando": (datetime.now() - timedelta(hours=1)).isoformat(timespec="seconds")})
     versao._fase = "aviso"  # abriu de novo e continua na antiga
     versao.verificar()
     assert (versao.estado()["fase"], versao.estado()["falha"]) == ("falhou", "instalacao")
@@ -306,3 +308,22 @@ def test_pausa_absurda_fica_em_duas_horas(site):
     site["limite"] = {"retry-after": "999999"}
     versao.verificar()
     assert versao._pausa_ate - datetime.now() <= timedelta(seconds=versao.MAIOR_PAUSA)
+
+
+def test_versao_antiga_aberta_no_meio_da_instalacao_nao_e_falha(site, monkeypatch):
+    agora = datetime.now().isoformat(timespec="seconds")
+    versao._guardar(instalando={"versao": "9.9.9", "novidades": {}, "de": "1.0.0", "quando": agora})
+    versao.verificar()  # abriram a antiga enquanto o instalador roda
+    assert versao.registro() == [] and versao._guardado()["instalando"]["versao"] == "9.9.9"
+    assert versao.estado()["fase"] != "falhou"
+    monkeypatch.setattr(config, "VERSAO", "9.9.9")  # o instalador terminou e abriu a nova
+    versao.anotar_troca()
+    r = versao.registro()[0]
+    assert (r["de"], r["para"], r["deu"], r["pelo_app"], r["quando"]) == ("1.0.0", "9.9.9", True, True, agora)
+
+
+def test_pedido_antigo_que_nao_instalou_e_falha(site):
+    antes = (datetime.now() - timedelta(seconds=versao.EM_ANDAMENTO + 60)).isoformat(timespec="seconds")
+    versao._guardar(instalando={"versao": "9.9.9", "novidades": {}, "de": "1.0.0", "quando": antes})
+    versao.verificar()
+    assert versao.estado()["fase"] == "falhou" and [r["deu"] for r in versao.registro()] == [False]

@@ -33,6 +33,7 @@ MODO: Literal["instalado", "portatil", "codigo"] = (
 MAIOR_ARQUIVO = 500_000_000
 INTERVALO = 6 * 3600  # segundos entre uma pergunta e outra, com o programa aberto
 ESPERA_DO_ERRO = 1800
+EM_ANDAMENTO = 600  # segundos depois do pedido em que a instalação ainda pode estar rodando
 MAIOR_PAUSA = 2 * 3600  # o GitHub não pede pausa maior que isso; se pedir, o programa pergunta antes
 VALE_POR = timedelta(hours=24)  # depois disso a última resposta não garante mais que esta é a versão mais recente
 
@@ -168,6 +169,14 @@ def _pausa_pedida(r: httpx.Response) -> datetime | None:
     return min(max(ate, agora + timedelta(seconds=30)), agora + timedelta(seconds=MAIOR_PAUSA))
 
 
+def _em_andamento(tentada: dict) -> bool:
+    """Se o pedido de instalação é recente: a versão antiga aberta no meio dela não é sinal de falha."""
+    try:
+        return datetime.now() - datetime.fromisoformat(tentada["quando"]) < timedelta(seconds=EM_ANDAMENTO)
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 def verificar() -> bool:
     """Pergunta ao GitHub qual é a última versão. Falso quando não deu para saber (sem internet, por exemplo)."""
     global _nova, _fase, _falha, _vista, _sem_resposta, _pausa_ate
@@ -195,7 +204,7 @@ def verificar() -> bool:
         if _fase == "falhou" and mesma:
             return True
         tentada = _guardado().get("instalando") or {}
-        if achada and tentada.get("versao") == achada["versao"]:
+        if achada and tentada.get("versao") == achada["versao"] and not _em_andamento(tentada):
             _fase, _falha = "falhou", "instalacao"  # mandou instalar e continua na antiga
             _guardar(instalando=None, registro=_registrar(config.VERSAO, achada["versao"], False, True, tentada.get("quando")))
         else:

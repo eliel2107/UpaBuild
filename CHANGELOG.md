@@ -4,6 +4,7 @@
 
 - Quando o GitHub limita as consultas deste computador, o aviso de versão diz isso e a hora em que o programa procura
   de novo, e ele tenta sozinho nessa hora. Antes o aviso mandava ver a internet.
+- Abrir o programa no meio da instalação de uma versão nova não registra mais que ela falhou.
 
 ## 1.7.5 (21/12/2026)
 
