@@ -17,7 +17,7 @@ import zlib
 from concurrent.futures import Future
 from pathlib import Path
 
-from . import config, principal
+from . import config, fora_do_jogo, principal
 from .idioma import t
 
 PASTA_POB = config.RAIZ / "motor" / "pob2"
@@ -411,7 +411,7 @@ function cc_suportes(gi)
   if base > 0 and #ativos > 0 then
     for gemId, gd in pairs(build.data.gems) do
       local ef = gd.grantedEffect
-      if ef and ef.support and not ef.fromItem and not ef.fromTree and not ef.legacy and not tem[gemId] then
+      if ef and ef.support and not ef.fromItem and not ef.fromTree and not ef.legacy and not tem[gemId] and not (cc_fora and cc_fora[gd.name]) then
         local serve = false
         for _, as in ipairs(ativos) do
           if calcLib.canGrantedEffectSupportActiveSkill(ef, as) then serve = true break end
@@ -1194,7 +1194,9 @@ class Motor:
         """Gemas de suporte que mais aumentam o dano da skill do grupo (uma por vez, num encaixe a mais)."""
         def tarefa():
             self._garantir_build(caminho)
-            return json.loads(self._lua.globals().cc_suportes(grupo))
+            g = self._lua.globals()
+            g.cc_fora = self._lua.table_from(dict.fromkeys(fora_do_jogo.FORA, True))  # o jogo não dá mais
+            return json.loads(g.cc_suportes(grupo))
         return self._executar(tarefa, espera=600)
 
     def proximos_de_ascendencia(self, caminho: Path, alcance: int) -> list[dict]:

@@ -22,7 +22,8 @@ export interface Guardadas { builds: Guardada[]; personagens: Personagem[] }
 interface Resposta { guia: Guia | null; nova?: { id: string; ligada: string | null } }
 interface Rotulos { unico: boolean; nome: string | null; base_pt: string; nome_en: string; base: string }
 interface Alternativa extends Rotulos { dano: number; vida: number; resistencias: Record<string, number>; preco: number; trade: string | null }
-interface GemaDoGuia { nome: string; pt: string; icone: string | null; tem: boolean; grupo: number | null; descricao: string | null; suportes: { nome: string; pt: string; icone: string | null; tem: boolean }[] }
+interface GemaDoGuia { nome: string; pt: string; icone: string | null; tem: boolean; grupo: number | null; descricao: string | null; suportes: SuporteDoGuia[] }
+interface SuporteDoGuia { nome: string; pt: string; icone: string | null; tem: boolean; descricao: string | null; fora: boolean }
 interface PassoBase { id: string; dano: number | null; vida: number | null; espera: "pontos" | "nivel" | "atributos" | null }
 export interface PassoDeNo extends PassoBase { tipo: "no"; nome: string; nos: number[]; alvo: number; pontos: number; asc: boolean; set: number; efeitos: string[] }
 interface PassoDeItem extends PassoBase {
@@ -625,9 +626,29 @@ export function TelaSeguir({ vez, abrir, painel, versao, verArvore }: { vez: Gui
   );
 }
 
+/** Um suporte que a build usa: toque para ler o que ele faz. */
+function SuporteDaBuild({ x }: { x: SuporteDoGuia }) {
+  const [abre, setAbre] = useState(false);
+  return (
+    <li className={abre ? "aberto" : undefined}>
+      <button aria-expanded={abre} onClick={() => setAbre(!abre)}>
+        <span className={x.tem ? undefined : "falta-encaixe"}><Encaixe nome={x.pt} icone={x.icone} suporte /></span>
+        <span className="quem"><b>{x.pt}</b>{x.pt !== x.nome && <small>{tr("no jogo: {0}", x.nome)}</small>}</span>
+        <span className={x.fora ? "sit-atencao" : x.tem ? "sit-ok" : "sit-neutra"}>{x.fora ? tr("▲ não cai mais") : x.tem ? tr("✓ você tem") : tr("falta pôr")}</span>
+        <span className="skill-abre" aria-hidden="true">{abre ? "−" : "+"}</span>
+      </button>
+      {abre && <div className="suporte-detalhe">
+        <p>{x.descricao ?? tr("Sem descrição desta gema.")}</p>
+        {x.fora && <p className="regra">{tr("Desde a versão 1.0 do jogo esta gema não pode mais ser obtida. Quem já tem continua usando; quem não tem precisa de outro suporte.")}</p>}
+      </div>}
+    </li>
+  );
+}
+
 /** As skills do guia como na tela Personagem: a gema, os encaixes de suporte e, aberta, os suportes que mais rendem. */
 function SkillsDoGuia({ vez, skills }: { vez: GuiaDaVez; skills: GemaDoGuia[] }) {
   const [aberta, setAberta] = useState<string | null>(null);
+  const [outros, setOutros] = useState<Record<string, boolean>>({});  // só mede os outros suportes quando pedem
   return (
     <ul className="skills do-guia">
       {skills.map((s) => {
@@ -649,13 +670,14 @@ function SkillsDoGuia({ vez, skills }: { vez: GuiaDaVez; skills: GemaDoGuia[] })
             {abre && (
               <div className="skill-detalhe">
                 {s.descricao && <p>{s.descricao}</p>}
-                {s.suportes.length > 0 && <dl>
-                  {s.suportes.map((x) => <div key={x.nome}><dt>{x.pt}</dt><dd className={x.tem ? "sit-ok" : "sit-neutra"}>{x.tem ? tr("✓ você tem") : tr("falta pôr")}</dd></div>)}
-                </dl>}
-                <div><h3 className="secao-titulo">{tr("Suportes que mais aumentam o dano dela")}</h3>
-                  {s.grupo && vez.build ? <SuportesRecomendados build={vez.build} grupo={s.grupo} />
+                <h3 className="secao-titulo">{tr("Suportes que a build usa")}</h3>
+                {s.suportes.length > 0 ? <ul className="suportes-da-build">{s.suportes.map((x) => <SuporteDaBuild key={x.nome} x={x} />)}</ul>
+                  : <p className="vazio">{tr("O guia não põe suporte nesta skill.")}</p>}
+                <details className="mais-suportes" onToggle={(ev) => setOutros((o) => ({ ...o, [s.nome]: (ev.target as HTMLDetailsElement).open }))}>
+                  <summary>{tr("Outros suportes que aumentam o dano dela")}</summary>
+                  {!outros[s.nome] ? null : s.grupo && vez.build ? <SuportesRecomendados build={vez.build} grupo={s.grupo} />
                     : <p className="vazio">{tr("Equipe esta skill no jogo e salve a build no PoB2: aí o painel testa cada suporte nela.")}</p>}
-                </div>
+                </details>
               </div>
             )}
           </li>

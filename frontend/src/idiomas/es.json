@@ -1318,5 +1318,12 @@
   "Equipe esta skill no jogo e salve a build no PoB2: aí o painel testa cada suporte nela.": "Equipa esta habilidad en el juego y guarda la build en PoB2: así el panel prueba cada soporte en ella.",
   "1 suporte no guia": "1 soporte en la guía",
   "▲ O GitHub pediu uma pausa nas consultas.": "▲ GitHub pidió una pausa en las consultas.",
-  "Ele limita quantas vezes cada computador pergunta por hora. O UpaBuild procura de novo sozinho às {0}.": "Limita cuántas veces puede preguntar cada ordenador por hora. UpaBuild vuelve a buscar solo a las {0}."
+  "Ele limita quantas vezes cada computador pergunta por hora. O UpaBuild procura de novo sozinho às {0}.": "Limita cuántas veces puede preguntar cada ordenador por hora. UpaBuild vuelve a buscar solo a las {0}.",
+  "Suportes que a build usa": "Soportes que usa la build",
+  "O guia não põe suporte nesta skill.": "La guía no pone soporte en esta habilidad.",
+  "Outros suportes que aumentam o dano dela": "Otros soportes que aumentan su daño",
+  "▲ não cai mais": "▲ ya no cae",
+  "Sem descrição desta gema.": "Sin descripción de esta gema.",
+  "Desde a versão 1.0 do jogo esta gema não pode mais ser obtida. Quem já tem continua usando; quem não tem precisa de outro suporte.": "Desde la versión 1.0 del juego esta gema ya no se puede obtener. Quien ya la tiene la sigue usando; quien no, necesita otro soporte.",
+  "no jogo: {0}": "en el juego: {0}"
 }
