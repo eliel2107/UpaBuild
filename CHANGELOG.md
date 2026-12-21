@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 1.7.0 (20/12/2026)
+
+- Criar build: monte a sua própria build, sem seguir ninguém. Escolha classe, arma, a skill de limpar mapa e a de
+  chefe; o painel explica o que faz cada uma crescer e monta um roteiro por ato, com o próximo passo medido no motor
+  do PoB2 (suporte, passiva, arma ou peça). Dá para voltar a um ato, trocar a skill no meio do caminho, tirar um
+  suporte, colar a peça que caiu no jogo e salvar a build para o PoB2.
+- Evolução por ato: uma foto da build a cada ato, com o dano no mapa, no chefe e a vida efetiva, e o que mais pesou
+  de um ato para o outro. Aparece no Criar build e no fim do Seguir build, onde mostra também a distância até a etapa
+  do guia.
+
 ## 1.6.1 (20/12/2026)
 
 - Avaliar reconhece moedas, runas e essências copiadas do jogo em espanhol, com preço e link do trade.

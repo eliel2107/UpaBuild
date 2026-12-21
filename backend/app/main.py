@@ -18,8 +18,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import (
-    arvore, avaliar, busca, campanha, colar, config, conta, diagnostico, economia, guia, guia_leitura, icones, melhorar, pob, principal,
-    registro, trade, traducao, venda,
+    arvore, avaliar, busca, campanha, colar, config, conta, criar, criar_rotas, diagnostico, economia, evolucao, guia, guia_leitura, icones,
+    melhorar, pob, principal, registro, trade, traducao, venda,
 )
 from .atalho import atalho
 from .motor import ItemInvalido, MotorIndisponivel, motor
@@ -31,6 +31,7 @@ from .idioma import t
 async def _vida(_app: FastAPI):
     conta.iniciar()
     atalho.iniciar()
+    evolucao.vigiar()
     yield
 
 
@@ -240,6 +241,10 @@ def painel(build: str | None = None) -> dict:
 
 
 def _arquivo_da_build(nome: str) -> Path:
+    # as builds em criação não estão na pasta do PoB2; a árvore e a evolução também as abrem
+    em_criacao = criar.PASTA / nome
+    if em_criacao.parent == criar.PASTA and em_criacao.stem.isdigit() and em_criacao.is_file():
+        return em_criacao
     escolhido = next((a for a in pob.listar_builds() if a.name == nome), None)
     if escolhido is None:
         raise HTTPException(404, t("Build não encontrada na pasta do PoB2"))
@@ -991,6 +996,9 @@ def api_economia() -> dict:
 _ARTE = config.RAIZ / "motor" / "pob2" / "src" / "TreeData"
 if _ARTE.is_dir():
     app.mount("/arte", StaticFiles(directory=_ARTE), name="arte")
+
+app.include_router(criar_rotas.rotas)
+app.include_router(criar_rotas.evol)
 
 if config.FRONT_DIST.is_dir():
     app.mount("/assets", StaticFiles(directory=config.FRONT_DIST / "assets"), name="assets")

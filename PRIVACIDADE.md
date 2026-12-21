@@ -22,6 +22,7 @@ Proteção de Dados (LGPD, Lei 13.709/2018).
 | Área de transferência (o que você copiou), só com o jogo na frente, quando você aperta o atalho ou copia com a tela Avaliar aberta | Avaliar o item copiado |
 | Arquivos `.zip` e `.build` dos últimos dois dias na sua pasta de downloads, só com a tela Seguir build aberta, na hora de adicionar uma build | Achar sozinho a build que você baixou |
 | O arquivo ou o código de build que você escolher na tela Seguir build | Comparar com a sua build e montar os passos |
+| Uma cópia de cada build sua por ato, guardada na pasta de dados do programa | Mostrar a evolução da build de um ato para o outro |
 
 Dos downloads, o programa olha só arquivos pequenos (até 5 MB) desses dois tipos, e descarta na hora os que não forem
 uma build. Nada é extraído, alterado nem enviado.
@@ -49,7 +50,7 @@ automática desligada, o arquivo `Settings.xml` do Path of Building 2, que guard
 ## O que o programa guarda
 
 Na pasta `%LOCALAPPDATA%\UpaBuild` (ou `meus-dados`, na versão portátil): as passivas e os bônus de campanha que você marcou, o orçamento
-digitado, imagens e textos já baixados, a lista "Pra vender", as melhorias que você marcou como feitas, a skill escolhida para medir o dano, as builds que você guardou para seguir, quem segue cada uma e os passos que marcou, a tecla do atalho, o tema, e um registro de erros (`painel.log`). Com a
+digitado, imagens e textos já baixados, a lista "Pra vender", as melhorias que você marcou como feitas, a skill escolhida para medir o dano, as builds que você guardou para seguir, quem segue cada uma e os passos que marcou, as builds que você cria (com as suas anotações) e uma cópia de cada build sua por ato, para a evolução, a tecla do atalho, o tema, e um registro de erros (`painel.log`). Com a
 atualização automática ligada, também o nome do personagem acompanhado e as builds importadas. Nada disso sai do seu computador.
 Para apagar tudo, remova essa pasta.
 

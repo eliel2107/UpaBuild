@@ -50,6 +50,10 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `avaliar.py` | Simula o item na build e decide entre usar, vender e deixar |
 | `avulsos.py` | Reconhece o item que não se equipa (moeda, runa, gema, pedra-guia, tabuleta) |
 | `melhorar.py` | Runas, passiva do amuleto e joias: o que rende mais sem trocar nenhuma peça |
+| `criar.py` | Criar build: a build do jogador ato por ato, cada passo (passiva, suporte, arma, peça, skill) medido no motor |
+| `pecas.py` | Peças comuns sugeridas no roteiro do Criar build, e a peça colada do jogo |
+| `evolucao.py` | Uma foto da build por ato e a comparação entre duas fotos, uma mudança por vez |
+| `criar_rotas.py` | Rotas `/api/criar` e `/api/evolucao` |
 | `venda.py` | Lista "Pra vender" |
 | `atalho.py` | Tecla que avalia o item copiado, só com o jogo na frente |
 | `guia_leitura.py` | Lê a build a seguir: arquivo do Mobalytics, código do PoB2 (colado ou pelo link de pobb.in, Maxroll, pob.codes e poe2db) e busca nos downloads |
@@ -70,7 +74,8 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `busca.tsx` | Item recomendado, orçamento e montagem da busca |
 | `Menu.tsx` | Menu da esquerda e avisos legais |
 | `Ajustes.tsx`, `Conta.tsx` | Perfis de cores, tecla do atalho e a atualização automática, numa janela só |
-| `extras.ts` | Vazio: ponto onde uma compilação de teste encaixa telas próprias |
+| `Criar.tsx`, `Evolucao.tsx`, `criar.css` | Criar build e Evolução por ato (esta também no fim do Seguir build) |
+| `extras.tsx` | Telas que entram no menu depois de outra (Criar build, depois de Seguir build) |
 | `base.tsx`, `tipos.ts`, `telas.ts`, `lugares.ts` | Peças pequenas, tipos da API, lista de telas e lugar de cada peça no boneco |
 | `Fundo.tsx` | Fundo em galeria |
 | `estilo.css` | Todo o estilo; cores e temas ficam no topo |
@@ -146,6 +151,21 @@ Link colado: `guia_leitura.ler_link_ou_codigo` baixa só o código, dos mesmos e
 pob.codes e poe2db), um link por vez e só quando o jogador cola; não segue desvio para outro site e tem o mesmo limite
 de tamanho. O poe.ninja e o Mobalytics não são lidos: a tela pede o código ou o arquivo, e só abre essas páginas no
 navegador (lista fechada em `main.py`).
+
+## Criar build e Evolução
+
+`criar.py` guarda cada build em criação em `criar/<id>.json` (ideia, escolhas, anotações) e refaz dela um XML do PoB2
+na mesma pasta, que a árvore e as outras medições abrem como se fosse uma build da pasta do PoB2
+(`main._arquivo_da_build`). A build tem duas skills, uma para limpar mapa e uma para chefe, e cada passo é medido nas
+duas, com arma comum para a conta mostrar a skill e não a peça. As builds do jogador no PoB2 não são alteradas: "Salvar
+para o PoB2" grava um arquivo novo.
+
+`evolucao.py` tira uma foto (cópia do XML) por ato e personagem em `evolucao/`, numa pasta com o nome do personagem
+embaralhado (hash), e compara duas fotos pondo uma mudança por vez na antiga (nível, peças, suportes, passivas). Cada
+ganho vale em cima do anterior. Limites do PoB2 que a tela avisa: em algumas skills o veneno fica fora do dano total, e
+alguns tipos de dano (corpo a corpo, projétil, armadilha) não são aplicados nas skills novas, o que dá zero falso.
+
+O motor atende um pedido por vez: uma medição lenta numa tela segura a fila das outras.
 
 ## Idiomas
 

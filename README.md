@@ -30,6 +30,7 @@ Não precisa baixar o código nem montar nada: os dois arquivos já vêm prontos
   - [Avalie um item que caiu](#6-avalie-um-item-que-caiu)
   - [Siga a build de alguém](#7-siga-a-build-de-alguém)
   - [Troque ou melhore as suas peças](#8-troque-ou-melhore-as-suas-peças)
+  - [Crie a sua build](#9-crie-a-sua-build)
   - [Depois de jogar](#depois-de-jogar)
 - [Atualização automática (opcional)](#atualização-automática-opcional)
 - [Problemas comuns](#problemas-comuns)
@@ -51,6 +52,13 @@ Não precisa baixar o código nem montar nada: os dois arquivos já vêm prontos
 * **Seguir build**: traga a build de quem você acompanha (o arquivo do Mobalytics, ou o link ou código do Path of Building) e
   receba o passo a passo até ela: o que fazer primeiro, por que é bom, o que pesa contra, o que usar no lugar do que
   você ainda não tem e o que não vale copiar. Se a build vem por etapas, cada uma tem a sua lista.
+* **Criar build**: monte a sua própria build, sem seguir ninguém. Você escolhe a ideia (classe, arma, a skill de
+  limpar mapa e a de chefe) e o painel explica o que faz essa skill crescer. Depois monta um roteiro por ato, com o
+  próximo passo medido no motor do PoB2: suporte, passiva ou peça. Dá para voltar a um ato, trocar a skill no meio do
+  caminho sem começar de novo, tirar um suporte e colar a peça que caiu no jogo para ver se ela entra no plano.
+* **Evolução**: uma foto da build a cada ato, com o dano no mapa, o dano no chefe e a vida efetiva, para ver o quanto
+  ela cresceu e o que mais pesou nisso. Também compara duas builds, uma mudança por vez, e no Seguir build mostra a
+  distância até a etapa do guia.
 * **Avaliar**: copiou um item no jogo? O painel diz se ele serve para a sua build, se vale vender ou se é para deixar,
   com o que muda no dano, na vida e nas resistências. Único, moeda, runa, essência,
   gema e tabuleta vêm com preço de referência; raro e azul abrem a busca de parecidos, com aviso quando o azul pode valer.
@@ -84,17 +92,7 @@ español: abre **Ajustes** al final del menú de la izquierda y elige el idioma.
 
 ## O que vem por aí
 
-Em teste, ainda fora do programa. Pode mudar até chegar:
-
-* **Criar build**: monte a sua própria build, sem seguir ninguém. Você escolhe a ideia (classe, arma, a skill de
-  limpar mapa e a de chefe) e o painel explica o que faz essa skill crescer. Depois monta um roteiro por ato, com o
-  próximo passo medido no motor do PoB2: suporte, passiva ou peça. Dá para voltar a um ato, trocar a skill no meio do
-  caminho sem começar de novo, tirar um suporte e colar a peça que caiu no jogo para ver se ela entra no plano.
-* **Evolução**: uma foto da build a cada ato, com o dano no mapa, o dano no chefe e a vida efetiva, para ver o quanto
-  ela cresceu e o que mais pesou nisso. Também compara duas builds, uma mudança por vez, e no Seguir build mostra a
-  distância até a etapa do guia.
-
-Também na lista: comparar joias, frascos e patuás no Seguir build, e escudo, foco e aljava no roteiro do Criar build.
+Na lista: comparar joias, frascos e patuás no Seguir build, e escudo, foco e aljava no roteiro do Criar build.
 
 ## Requisitos
 
@@ -190,7 +188,21 @@ Em **Melhorar o que uso**, na mesma tela, ficam as melhorias sem trocar nenhuma 
 passiva do amuleto e as joias. Escolha se quer mais dano, mais vida ou os dois e quanto quer gastar; os números nas
 peças são a ordem do que rende mais. Pôs no jogo? Clique em **Já pus no jogo**.
 
-### 9. Árvore e personagem
+### 9. Crie a sua build
+
+1. Abra **Criar build** e escolha a classe, a arma e o ato em que você está.
+2. Marque uma skill para **Mapa** e uma para **Chefe** (pode ser a mesma) e clique em **Começar**.
+3. **A aula** mostra de onde vem o dano da skill, o que faz ela crescer, o que parece bom e não rende e qual
+   ascendência combina.
+4. **Roteiro**: em cada ato, os passos medidos na build (suportes, passivas, arma e peças). Fez no jogo? Marque aqui e
+   o painel refaz as contas. Caiu uma peça? Copie com Ctrl+C e cole no campo das peças.
+5. Terminou o ato? Clique em **Ir para o ato seguinte**: o painel guarda uma foto da build, e **Evolução** mostra o que
+   ela ganhou e de onde veio cada parte.
+
+O Path of Building ainda não calcula tudo das skills novas: quando um tipo de dano dá zero na skill, a tela avisa
+para comparar no jogo antes de descartar. **Salvar para o PoB2** grava a build num arquivo novo, sem mexer nas suas.
+
+### 10. Árvore e personagem
 
 | | |
 |---|---|
