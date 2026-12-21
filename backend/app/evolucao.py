@@ -272,7 +272,7 @@ def _itens(raiz: ET.Element) -> dict[str, str]:
     conjunto = guia._ativo(itens, "ItemSet", "activeItemSet") if itens is not None else None
     if conjunto is None:
         return {}
-    textos = {i.get("id"): (i.text or "").strip() for i in itens.findall("Item")}
+    textos = {i.get("id"): "".join(i.itertext()).strip() for i in itens.findall("Item")}
     return {s.get("name"): textos[s.get("itemId")] for s in conjunto.findall("Slot") if s.get("name") in SLOTS and textos.get(s.get("itemId"))}
 
 

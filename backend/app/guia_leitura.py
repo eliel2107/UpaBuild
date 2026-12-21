@@ -253,7 +253,7 @@ def ler_codigo(codigo: str) -> dict:
     geral, arvores = raiz.find("Build"), raiz.findall("Tree/Spec")
     if raiz.tag != "PathOfBuilding2" or geral is None or not arvores:
         raise GuiaInvalido(t("Esse código é de outro jogo. O UpaBuild lê só builds do Path of Exile 2."))
-    textos = {i.get("id"): i.text or "" for i in raiz.findall("Items/Item")}
+    textos = {i.get("id"): "".join(i.itertext()) for i in raiz.findall("Items/Item")}  # o texto pode vir depois de <ModRange>
     em_uso = int(re.sub(r"\D", "", raiz.find("Tree").get("activeSpec") or "") or 1) - 1
     nivel = int(re.sub(r"\D", "", geral.get("level") or "") or 0) or None
     grupo_principal = int(re.sub(r"\D", "", geral.get("mainSocketGroup") or "") or 1) - 1

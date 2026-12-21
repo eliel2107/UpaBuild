@@ -79,7 +79,7 @@ def listar_builds(pasta: Path | None = None) -> list[Path]:
 
 
 def _ler_item(elem: ET.Element) -> Item:
-    linhas = [l.strip() for l in (elem.text or "").splitlines() if l.strip()]
+    linhas = [l.strip() for l in "".join(elem.itertext()).splitlines() if l.strip()]  # o texto pode vir depois de <ModRange>
     raridade = "NORMAL"
     resto: list[str] = []
     for linha in linhas:

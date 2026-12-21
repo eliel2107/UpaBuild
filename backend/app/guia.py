@@ -362,7 +362,7 @@ def _por_item(raiz: ET.Element, slot: str, texto: str) -> ET.Element:
 
 # --- itens do guia ------------------------------------------------------------------------
 _MOLDE = re.compile(r"\(?-?[\d.]+(?:-[\d.]+\))?")
-_ETIQUETA = re.compile(r"\{[^}]*\}")
+_ETIQUETA = re.compile(r"\{(?:[^{}]|\{[^{}]*\})*\}")  # {stats:{...}} tem chave dentro de chave
 _CABECA = re.compile(r"(League|Source|Variant|Selected|Requires|Upgrade|Implicits|Has Alt|Limited|Radius|LevelReq|Sockets|Rune)\b")
 
 
