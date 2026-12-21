@@ -66,7 +66,7 @@ Para funcionar, o programa faz pedidos pela internet a serviços de terceiros, a
 | api.pathofexile.com e pathofexile.com | O login feito no PoB2 e o nome do personagem, **só com a atualização automática ligada** | Ler os seus personagens e renovar o acesso |
 | mobalytics.gg e poe.ninja (páginas de builds) | Nada além do acesso à página, quando você clica no botão | Abrir no seu navegador para você escolher uma build. O programa não lê essas páginas |
 | pobb.in, maxroll.gg, pob.codes e poe2db.tw (builds por link) | O código da build que está no link, só quando você cola um link em Seguir build | Baixar a build para montar o passo a passo |
-| api.github.com | Nada além do pedido, que leva a versão do UpaBuild em uso. Ao abrir o programa e a cada 6 horas com ele aberto. Dá para desligar em Ajustes | Saber se saiu versão nova do UpaBuild |
+| api.github.com | Nada além do pedido, que leva a versão do UpaBuild em uso. Ao abrir o programa e a cada 6 horas com ele aberto, e quando você clica em Procurar agora. Dá para desligar em Ajustes | Saber se saiu versão nova do UpaBuild |
 | github.com (e githubusercontent.com, onde ele guarda os arquivos) | Nada além do pedido, só quando você clica em Atualizar | Baixar o instalador da versão nova. O arquivo só é usado se for idêntico ao publicado |
 | github.com | Nada além do acesso à página, quando você clica no link | Baixar o Path of Building 2 ou o UpaBuild |
 

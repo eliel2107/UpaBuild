@@ -147,7 +147,7 @@ def api_versao() -> dict:
 
 
 class PedidoDeVersao(BaseModel):
-    acao: Literal["baixar", "cancelar", "instalar", "ao-fechar", "entendi", "avisar", "nao-avisar"]
+    acao: Literal["baixar", "cancelar", "instalar", "ao-fechar", "entendi", "avisar", "nao-avisar", "procurar"]
 
 
 @app.post("/api/versao")
@@ -159,6 +159,7 @@ def api_versao_acao(pedido: PedidoDeVersao) -> dict:
             case "cancelar": versao.cancelar()
             case "instalar" | "ao-fechar": versao.instalar(pedido.acao == "instalar")
             case "entendi": versao.entendi()
+            case "procurar": versao.procurar()
             case _: versao.ligar(pedido.acao == "avisar")
     except versao.SemVersao as e:
         raise HTTPException(409, t(str(e))) from e

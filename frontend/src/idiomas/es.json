@@ -1288,5 +1288,15 @@
   "✕ Crítico": "✕ Crítico",
   "✕ Faltam {0}": "✕ Faltan {0}",
   "✕ Passou dos {0}": "✕ Pasaste de {0}",
-  "✕ faltam {0}": "✕ faltan {0}"
+  "✕ faltam {0}": "✕ faltan {0}",
+  "✓ Você está na versão mais recente.": "✓ Tienes la versión más reciente.",
+  "Conferido em {0}.": "Comprobado el {0}.",
+  "Para atualizar, use o botão acima de Ajustes, no menu.": "Para actualizar, usa el botón encima de Ajustes, en el menú.",
+  "▲ Não deu para conferir se há versão nova.": "▲ No se pudo comprobar si hay una versión nueva.",
+  "O GitHub não respondeu. Veja a internet e procure de novo.": "GitHub no respondió. Revisa tu conexión y busca de nuevo.",
+  "Procurando versão nova…": "Buscando una versión nueva…",
+  "Procure para saber se há versão nova.": "Busca para saber si hay una versión nueva.",
+  "Versão {0} · em dia": "Versión {0} · al día",
+  "Procurar agora": "Buscar ahora",
+  "Ver no GitHub ↗": "Ver en GitHub ↗"
 }

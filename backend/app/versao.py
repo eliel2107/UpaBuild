@@ -15,6 +15,7 @@ import os
 import re
 import subprocess
 import threading
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -32,6 +33,7 @@ MODO: Literal["instalado", "portatil", "codigo"] = (
 MAIOR_ARQUIVO = 500_000_000
 INTERVALO = 6 * 3600  # segundos entre uma pergunta e outra, com o programa aberto
 ESPERA_DO_ERRO = 1800
+VALE_POR = timedelta(hours=24)  # depois disso a última resposta não garante mais que esta é a versão mais recente
 
 PASTA = config.ESTADO / "atualizacao"
 ESCOLHAS = config.ESTADO / "versao.json"
@@ -47,6 +49,9 @@ _fase: Literal["aviso", "baixando", "pronta", "aofechar", "falhou"] = "aviso"
 _falha: Literal["download", "instalacao"] | None = None
 _baixados = 0
 _reabrir = False
+_vista: datetime | None = None  # última vez que o GitHub respondeu
+_sem_resposta = False
+_pedida = False  # o jogador mandou procurar: mostra o que achar mesmo com o aviso desligado
 
 
 class SemVersao(Exception):
@@ -120,17 +125,19 @@ def _ler_versao(d: dict) -> dict | None:
 
 def verificar() -> bool:
     """Pergunta ao GitHub qual é a última versão. Falso quando não deu para saber (sem internet, por exemplo)."""
-    global _nova, _fase, _falha
+    global _nova, _fase, _falha, _vista, _sem_resposta
     try:
         r = httpx.get(ULTIMA, headers={"User-Agent": AGENTE, "Accept": "application/vnd.github+json"}, timeout=15)
         r.raise_for_status()
         achada = _ler_versao(r.json())
     except (httpx.HTTPError, ValueError, AttributeError, TypeError):
+        _sem_resposta = True
         return False
     if achada and not mais_nova(achada["versao"], config.VERSAO):
         achada = None
     pronta = bool(achada) and MODO == "instalado" and _conferido(achada)
     with _trava:
+        _vista, _sem_resposta = datetime.now(), False
         if _fase in ("baixando", "aofechar"):
             return True  # não troca a versão no meio do caminho
         mesma = bool(_nova and achada and _nova["versao"] == achada["versao"])
@@ -280,7 +287,16 @@ def entendi() -> None:
     _guardar(instalando=None)
 
 
+def procurar() -> None:
+    """O jogador clicou em Procurar agora."""
+    global _pedida
+    _pedida = True
+    verificar()
+
+
 def ligar(sim: bool) -> None:
+    global _pedida
+    _pedida = False
     _guardar(avisar=sim)
     if sim:
         _acordar.set()
@@ -293,11 +309,13 @@ def estado() -> dict:
         return todas.get(idioma.atual()) or todas.get("pt") or []
 
     with _trava:
-        base = {"modo": MODO, "ligado": ligado(), "atual": config.VERSAO, "pagina": PAGINA}
+        base = {"modo": MODO, "ligado": ligado(), "atual": config.VERSAO, "pagina": PAGINA,
+                "vista": _vista.isoformat(timespec="seconds") if _vista else None, "sem_resposta": _sem_resposta,
+                "em_dia": bool(_vista and not _sem_resposta and not _nova and datetime.now() - _vista < VALE_POR)}
         instalada = _guardado().get("instalando")
         if isinstance(instalada, dict) and instalada.get("versao") == config.VERSAO:
             return {**base, "fase": "feita", "versao": config.VERSAO, "novidades": notas(instalada)}
-        if not _nova or (not base["ligado"] and _fase == "aviso"):
+        if not _nova or (not base["ligado"] and not _pedida and _fase == "aviso"):
             return {**base, "fase": "nada"}
         return {**base, "fase": _fase, "falha": _falha, "versao": _nova["versao"], "tamanho": _nova["tamanho"],
                 "baixados": _baixados, "link": _nova["link"], "novidades": notas(_nova)}

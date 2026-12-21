@@ -40,7 +40,8 @@ def site(tmp_path, monkeypatch):
     s = {"resposta": _release(), "corpo": ARQUIVO, "pedidos": []}
     monkeypatch.setattr(config, "VERSAO", "1.0.0")
     for nome, valor in {"MODO": "instalado", "PASTA": tmp_path / "atualizacao", "ESCOLHAS": tmp_path / "versao.json",
-                        "_nova": None, "_fase": "aviso", "_falha": None, "_baixados": 0, "_reabrir": False}.items():
+                        "_nova": None, "_fase": "aviso", "_falha": None, "_baixados": 0, "_reabrir": False,
+                        "_vista": None, "_sem_resposta": False, "_pedida": False}.items():
         monkeypatch.setattr(versao, nome, valor)
     versao.fechar.clear()
 
@@ -208,3 +209,32 @@ def test_pela_api_da_para_desligar(site):
     assert cliente.post("/api/versao", json={"acao": "instalar"}).status_code == 409
     fora = cliente.post("/api/versao", json={"acao": "baixar"}, headers={"origin": "https://exemplo.com"})
     assert fora.status_code == 403
+
+
+def test_diz_se_esta_em_dia(site):
+    assert (versao.estado()["em_dia"], versao.estado()["vista"]) == (False, None)
+    versao.verificar()
+    assert not versao.estado()["em_dia"]  # saiu a 9.9.9
+    site["resposta"] = _release(tag="v1.0.0")
+    versao.verificar()
+    assert versao.estado()["em_dia"]
+    site["resposta"] = None
+    versao.verificar()
+    d = versao.estado()
+    assert (d["em_dia"], d["sem_resposta"]) == (False, True) and d["vista"]
+
+
+def test_resposta_velha_nao_garante_que_esta_em_dia(site, monkeypatch):
+    site["resposta"] = _release(tag="v1.0.0")
+    versao.verificar()
+    monkeypatch.setattr(versao, "_vista", versao._vista - versao.VALE_POR)
+    assert not versao.estado()["em_dia"]
+
+
+def test_procurar_mostra_a_versao_mesmo_com_o_aviso_desligado(site):
+    from app.main import app
+    cliente = TestClient(app, base_url="http://127.0.0.1")
+    cliente.post("/api/versao", json={"acao": "nao-avisar"})
+    d = cliente.post("/api/versao", json={"acao": "procurar"}).json()
+    assert (d["ligado"], d["fase"], d["versao"]) == (False, "aviso", "9.9.9")
+    assert cliente.post("/api/versao", json={"acao": "nao-avisar"}).json()["fase"] == "nada"

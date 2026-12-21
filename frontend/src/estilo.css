@@ -403,4 +403,4 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: n
   .abre-ajustes { min-height: 34px; margin: 2px 0; padding-block: 2px; } .abre-ajustes small:not([class]) { display: none; } .abre-ajustes > i { width: 12px; height: 16px; }
   .nova-versao .trilho { margin-top: 3px; height: 3px; }
 }
-@media (max-height: 740px) and (min-width: 821px) { .lado { gap: 8px; padding-top: 10px; } .lado nav button { height: 34px; } .abre-ajustes { min-height: 30px; } }
+@media (max-height: 740px) and (min-width: 821px) { .lado { gap: 8px; padding-top: 10px; } .lado nav button { height: 33px; } .abre-ajustes { min-height: 30px; } .sobre-botao { min-height: 22px; } }
