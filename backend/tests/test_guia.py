@@ -330,3 +330,9 @@ def test_renomear_fica_mesmo_trazendo_de_novo(minha):
     assert guia.listar()["builds"][0]["titulo"] == original
     with pytest.raises(GuiaInvalido):
         guia.renomear("nada", "x")
+
+
+def test_item_com_modrange_antes_do_texto():
+    # o Mobalytics e o PoB2 novo põem <ModRange> antes do texto do item
+    g = guia_leitura.ler_codigo(_codigo(XML.replace('<Item id="1">Rarity: RARE', '<Item id="1"><ModRange id="1" range="0.5" />\n\t\t\tRarity: RARE')))
+    assert g["etapas"][1]["itens"]["Ring 1"]["mods"] == ["+40 to maximum Life"]

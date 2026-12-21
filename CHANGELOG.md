@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 1.7.4 (21/12/2026)
+
+- Builds coladas como código (do Mobalytics, por exemplo) entram com os itens. Antes vinham sem nenhum.
+
 ## 1.7.3 (21/12/2026)
 
 - O menu mostra a versão em uso e se ela está em dia. Um clique abre a situação, com o botão Procurar agora.
