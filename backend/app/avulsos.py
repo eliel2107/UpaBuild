@@ -1,6 +1,6 @@
 """Item que não entra na conta da build: moeda, runa, essência, gema, pedra-guia, tabuleta, relíquia.
 
-O texto copiado do jogo é reconhecido pelo nome, em português ou inglês (dados/itens_avulsos.json).
+O texto copiado do jogo é reconhecido pelo nome, em português, espanhol ou inglês (dados/itens_avulsos.json).
 """
 from __future__ import annotations
 
@@ -10,18 +10,18 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from urllib.parse import quote
 
-from . import config
+from . import config, idioma
 from .colar import _norma
 
 _NIVEL = re.compile(r"^(?:n[ií]vel|level)\s*:\s*(\d+)", re.I | re.M)
-_PILHA = re.compile(r"^[^:\n]*(?:stack|pilha)[^:\n]*:\s*([\d.,]+)\s*/", re.I | re.M)
+_PILHA = re.compile(r"^[^:\n]*(?:stack|pilha|pila)[^:\n]*:\s*([\d.,]+)\s*/", re.I | re.M)
 _RARIDADE = {"magico": "MAGIC", "magic": "MAGIC", "raro": "RARE", "rare": "RARE", "unico": "UNIQUE", "unique": "UNIQUE"}
 
 
 @dataclass
 class Avulso:
     nome: str  # em inglês
-    nome_pt: str
+    nome_pt: str  # no idioma do painel
     tipo: str
     troca: str | None  # id na troca em massa do trade oficial
     base: str = ""
@@ -37,8 +37,15 @@ def _itens() -> dict[str, dict]:
 
 @lru_cache(maxsize=1)
 def _nomes() -> dict[str, str]:
-    """Nome sem acento, em português ou inglês -> nome em inglês."""
-    return {_norma(d["pt"]): en for en, d in _itens().items()} | {_norma(en): en for en in _itens()}
+    """Nome sem acento, em português, espanhol ou inglês -> nome em inglês."""
+    saida = {_norma(d["es"]): en for en, d in _itens().items() if d.get("es")}
+    return saida | {_norma(d["pt"]): en for en, d in _itens().items()} | {_norma(en): en for en in _itens()}
+
+
+def _no_idioma(en: str, d: dict) -> str:
+    """O nome no idioma do painel; em inglês, o próprio nome."""
+    lingua = idioma.atual()
+    return en if lingua == "en" else d.get(lingua) or d.get("pt", en)
 
 
 def conhecido(nome: str) -> bool:
@@ -46,13 +53,14 @@ def conhecido(nome: str) -> bool:
 
 
 def nomes_pt() -> dict[str, str]:
-    return {en: d["pt"] for en, d in _itens().items()}
+    """Nome em inglês -> nome no idioma do painel."""
+    return {en: _no_idioma(en, d) for en, d in _itens().items()}
 
 
 def por_nome(nome: str) -> Avulso:
     """Um destes itens pelo nome em inglês. Fora da lista, vale o nome: o link vira busca comum."""
     d = _itens().get(nome, {})
-    return Avulso(nome, d.get("pt", nome), d.get("tipo", ""), d.get("troca"), d.get("base", nome))
+    return Avulso(nome, _no_idioma(nome, d) if d else nome, d.get("tipo", ""), d.get("troca"), d.get("base", nome))
 
 
 def _achar(titulos: list[str], texto: str, raridade: str) -> str | None:
@@ -74,17 +82,17 @@ def ler(texto: str) -> Avulso | None:
     """None quando o texto não é de um destes itens (equipamento, joia, frasco e patuá são do `colar.py`)."""
     partes = re.split(r"^-{3,}\s*$", texto.replace("\r", ""), flags=re.M)
     cabeca = [x.strip() for x in partes[0].split("\n") if x.strip()]
-    if not any(re.match(r"(raridade|rarity)\s*:", x, re.I) for x in cabeca):
+    if not any(re.match(r"(raridade|rareza|rarity)\s*:", x, re.I) for x in cabeca):
         return None
     rotulos = {_norma(a): _norma(b) for a, d, b in (x.partition(":") for x in cabeca) if d}
-    raridade = _RARIDADE.get(rotulos.get("raridade") or rotulos.get("rarity") or "", "NORMAL")
-    titulos = [x for x in cabeca if not re.match(r"(raridade|rarity|classe do item|item class)\s*:", x, re.I)]
+    raridade = _RARIDADE.get(rotulos.get("raridade") or rotulos.get("rareza") or rotulos.get("rarity") or "", "NORMAL")
+    titulos = [x for x in cabeca if not re.match(r"(raridade|rareza|rarity|classe do item|clase de objeto|item class)\s*:", x, re.I)]
     en = _achar(titulos, texto, raridade)
     if not en:
         return None
     d, pilha = _itens()[en], _PILHA.search(texto)
     quantos = int(re.sub(r"\D", "", pilha.group(1)) or 1) if pilha else 1
-    return Avulso(en, d["pt"], d["tipo"], d["troca"], d.get("base", en), raridade, max(1, quantos),
+    return Avulso(en, _no_idioma(en, d), d["tipo"], d["troca"], d.get("base", en), raridade, max(1, quantos),
                   [x.strip() for p in partes[2:] for x in p.split("\n") if x.strip()][:8])
 
 

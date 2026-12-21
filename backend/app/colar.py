@@ -14,6 +14,7 @@ from functools import lru_cache
 from itertools import combinations
 
 from . import config, traducao
+from .idioma import t
 
 _NUMERO = re.compile(r"(?<![\w#])[+-]?\d+(?:\.\d+)?")
 # Ctrl+Alt+C mostra a faixa do mod ao lado do valor: 155(150-169)%
@@ -129,7 +130,7 @@ class Item:
         """O slot em que a peça entra: o pedido, se servir, ou o do tipo dela."""
         tipo = _bases()[self.base]["type"]
         if tipo in _SEM_SLOT:
-            raise NaoEntendi("A simulação é só para equipamento: joia, frasco e patuá ainda não entram.")
+            raise NaoEntendi(t("A simulação é só para equipamento: joia, frasco e patuá ainda não entram."))
         if tipo == "Ring":
             return pedido if pedido.startswith("Ring") else "Ring 1"
         if tipo in _POR_TIPO:
@@ -296,7 +297,7 @@ def ler(texto: str, equipada: tuple[str, list[str]] | None = None) -> Item | Non
             if campo == "Rarity":
                 item.raridade = _RARIDADES.get(_norma(valor), "")
                 if not item.raridade:
-                    raise NaoEntendi("Esse texto não é de um equipamento.")
+                    raise NaoEntendi(t("Esse texto não é de um equipamento."))
                 tem_raridade = True
             elif campo == "Requires":
                 item.campos[campo] = _requisitos(valor)
@@ -335,13 +336,13 @@ def ler(texto: str, equipada: tuple[str, list[str]] | None = None) -> Item | Non
             soltas = [(n, "") for n in nomes] + soltas
             nomes = []
         elif equipada and _tipo_da(equipada[0]) != item.tipo:
-            raise NaoEntendi("O texto não diz a base da peça. Copie também o nome dela ou marque o slot certo.")
+            raise NaoEntendi(t("O texto não diz a base da peça. Copie também o nome dela ou marque o slot certo."))
     if not item.base and not tem_raridade and equipada:
         _so_mods(item, [(n, "") for n in nomes] + soltas, equipada)
         if item.mods:
             return item
     if not item.base:
-        raise NaoEntendi("Não reconheci a base do item. Copie com Ctrl+C dentro do jogo, com o mouse em cima da peça.")
+        raise NaoEntendi(t("Não reconheci a base do item. Copie com Ctrl+C dentro do jogo, com o mouse em cima da peça."))
     if item.raridade == "Unique" and nomes:
         item.nome = _nomes()[1].get(_norma(nomes[0]), nomes[0])
     elif item.raridade == "Rare":

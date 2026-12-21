@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.6.1 (20/12/2026)
+
+- Avaliar reconhece moedas, runas e essências copiadas do jogo em espanhol, com preço e link do trade.
+- Nomes de áreas, chefes e itens da campanha conferidos com os textos oficiais em inglês e espanhol.
+- Mensagens de erro ao ler um item saem no idioma escolhido.
+- "Skills" virou "Habilidades" no painel em espanhol.
+
 ## 1.6.0 (20/12/2026)
 
 - Idiomas: o painel agora fala português, inglês e espanhol. Escolha em Ajustes; na primeira vez vale o idioma do

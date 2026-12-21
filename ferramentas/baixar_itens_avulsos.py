@@ -1,6 +1,6 @@
 """Baixa os itens que não se equipam (moedas, runas, essências, gemas, pedras-guia, tabuletas...) e grava dados/itens_avulsos.json.
 
-Cada item: nome em inglês e em português, categoria e, nos que se trocam em pilha, o id da troca do trade oficial.
+Cada item: nome em inglês, em português e em espanhol, categoria e, nos que se trocam em pilha, o id da troca do trade oficial.
 São as listas públicas de nomes do site de trade, não uma busca de anúncios. Textos de jogo © Grinding Gear Games.
 Rode de novo a cada liga nova:
     python ferramentas/baixar_itens_avulsos.py
@@ -38,27 +38,30 @@ def casar(en: list[str], pt: list[str], certos: dict[str, str]) -> dict[str, str
     return saida
 
 
+SITES = {"pt": "br", "es": "es"}  # idioma -> subdomínio do trade oficial
 itens: dict[str, dict] = {}
-trocas = [baixar(s, "static") for s in ("www", "br")]
-nomes_pt = {e["id"]: e["text"] for g in trocas[1].values() for e in g}
-for grupo, lista in trocas[0].items():
+trocas = {"en": baixar("www", "static")} | {l: baixar(s, "static") for l, s in SITES.items()}
+nomes = {l: {e["id"]: e["text"] for g in trocas[l].values() for e in g} for l in SITES}
+for grupo, lista in trocas["en"].items():
     for e in lista:
         if e.get("image") or grupo in ("UncutGems", "Waystones"):  # sem imagem é título de grupo
-            itens[e["text"]] = {"pt": nomes_pt.get(e["id"], e["text"]), "tipo": grupo, "troca": e["id"]}
+            itens[e["text"]] = {**{l: nomes[l].get(e["id"], e["text"]) for l in SITES}, "tipo": grupo, "troca": e["id"]}
 
-gemas = {k: g["n"] for k, g in json.loads((DADOS / "traducao_pt.json").read_text(encoding="utf-8"))["gemas"].items()}
-listas = [baixar(s, "items") for s in ("www", "br")]
+gemas = {l: {k: g["n"] for k, g in json.loads((DADOS / f"traducao_{l}.json").read_text(encoding="utf-8"))["gemas"].items()}
+         for l in SITES}
+listas = {"en": baixar("www", "items")} | {l: baixar(s, "items") for l, s in SITES.items()}
 sem_par = 0
 for categoria in ("currency", "map", "sanctum", "wombgift", "gem"):
-    en, pt = ([e for e in lista[categoria]] for lista in listas)
-    comum = [[e["type"] for e in x if not e.get("flags", {}).get("unique")] for x in (en, pt)]
-    pares = casar(*comum, gemas)
-    for nome in comum[0]:
-        sem_par += nome not in pares and nome not in gemas
-        itens.setdefault(nome, {"pt": pares.get(nome) or gemas.get(nome, nome), "tipo": categoria, "troca": None})
-    unicos = [[e for e in x if e.get("flags", {}).get("unique")] for x in (en, pt)]
-    for a, b in zip(*unicos, strict=True):
-        itens[a["name"]] = {"pt": b["name"], "tipo": categoria, "troca": None, "base": a["type"]}
+    comuns = {l: [e["type"] for e in x[categoria] if not e.get("flags", {}).get("unique")] for l, x in listas.items()}
+    pares = {l: casar(comuns["en"], comuns[l], gemas[l]) for l in SITES}
+    for nome in comuns["en"]:
+        sem_par += nome not in pares["pt"] and nome not in gemas["pt"]
+        itens.setdefault(nome, {**{l: pares[l].get(nome) or gemas[l].get(nome, nome) for l in SITES}, "tipo": categoria, "troca": None})
+    unicos = {l: [e for e in x[categoria] if e.get("flags", {}).get("unique")] for l, x in listas.items()}
+    for i, a in enumerate(unicos["en"]):
+        # sem o mesmo número de únicos nos dois sites, o nome fica em inglês nesse idioma
+        itens[a["name"]] = {**{l: unicos[l][i]["name"] if len(unicos[l]) == len(unicos["en"]) else a["name"] for l in SITES},
+                            "tipo": categoria, "troca": None, "base": a["type"]}
 
 destino = DADOS / "itens_avulsos.json"
 destino.write_text(json.dumps(itens, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

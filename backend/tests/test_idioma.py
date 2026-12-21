@@ -85,3 +85,15 @@ def test_api_responde_no_idioma_do_cookie():
     r = cliente.get("/api/arvore/no", params={"build": "nao-existe.xml", "id": 1})
     assert r.status_code == 404
     assert r.json()["detail"] == idioma.dicionario("en").get("Build não encontrada na pasta do PoB2", "Build não encontrada na pasta do PoB2")
+
+
+def test_moeda_runa_e_essencia_em_espanhol():
+    from app import avulsos
+    idioma.definir("es")
+    try:
+        a = avulsos.ler("Rareza: Objeto monetario\nOrbe divino\n--------\nTamaño de la pila: 3/20\n")
+        assert (a.nome, a.nome_pt, a.quantidade) == ("Divine Orb", "Orbe divino", 3)
+        assert avulsos.ler("Rareza: Objeto monetario\nRuna desértica menor\n").nome == "Lesser Desert Rune"
+        assert avulsos.ler("Rareza: Objeto monetario\nEsencia del cuerpo superior\n").nome == "Greater Essence of the Body"
+    finally:
+        idioma.definir("pt")

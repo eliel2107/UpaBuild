@@ -131,6 +131,9 @@ vá em **Import/Export Build**, clique em **Authorize** (só na primeira vez), e
 Abra o **UpaBuild** pelo menu Iniciar (na portátil, o `UpaBuild.exe`). Leia o aviso da primeira vez e clique em
 **Li e entendi**. A build que você salvou já aparece.
 
+Prefere outro idioma? Em **Ajustes**, no fim do menu da esquerda, escolha **Português**, **English** ou **Español**.
+O painel recarrega no idioma escolhido. Na primeira vez ele usa o idioma do Windows.
+
 ### 5. Veja o que fazer agora
 
 <img alt="Tela Agora" src="docs/agora.jpg" width="100%" />
@@ -264,6 +267,7 @@ As barras são duplas mesmo. Troque `liga` quando começar uma liga nova: ela va
 | "O acesso à conta venceu e o PoB2 está aberto" | Feche o PoB2 e clique em **Atualizar agora** |
 | "O login do PoB2 venceu" | No PoB2, vá em Import/Export Build e clique em **Authorize** de novo |
 | O item copiado no jogo não aparece | Confira em **Ajustes** se o atalho está ligado. Se outro programa já usa a tecla, escolha outra |
+| A tela Avaliar avisa que não leu um mod | Copie o item de novo com **Ctrl+C** no jogo. Se o aviso continuar, [abra uma issue](https://github.com/eliel2107/UpaBuild/issues) com o texto copiado e o idioma do jogo |
 | Pontos livres errados na árvore | A conta é uma estimativa: acerte com os botões − e + |
 
 ## Perguntas comuns
@@ -281,6 +285,10 @@ item, o painel avisa. Raro, azul e pedra-guia não têm preço de referência: o
 você anota quanto viu.
 
 **Ele compra ou procura itens sozinho?** Não. Ele monta a busca e abre o site oficial; quem vê os itens e decide é você.
+
+**Meu jogo está em inglês e quero o painel em português (ou o contrário). Funciona?** Sim. O idioma do painel não
+depende do idioma do jogo: a tela Avaliar lê o item copiado em português, inglês ou espanhol, e mostra os textos no
+idioma escolhido em **Ajustes**.
 
 **Funciona com qualquer classe?** Foi feito para qualquer build que o PoB2 abra. Até aqui foi testado com Duelista,
 Feiticeira e Druida.
