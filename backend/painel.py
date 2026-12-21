@@ -1,7 +1,8 @@
 """Ponto de entrada do programa instalado: sobe o servidor local e abre a janela do painel.
 
 A janela é o Edge (ou Chrome) em modo aplicativo, com um perfil só do painel. Fechar a janela
-desliga o servidor. Se o painel já estiver aberto, só abre outra janela para ele.
+desliga o servidor. Se o painel já estiver aberto, só abre outra janela para ele. Se o jogador pediu para instalar uma
+versão nova, ela é instalada depois disso, com o programa já fechado.
 """
 from __future__ import annotations
 
@@ -71,6 +72,18 @@ def abrir_janela(porta: int) -> subprocess.Popen | None:
     ])
 
 
+def esperar_fechar(janela: subprocess.Popen | None) -> None:
+    """A tela se fecha sozinha ao mandar instalar. Se não conseguir, fecha por aqui."""
+    if janela is None:
+        time.sleep(1)  # dá tempo de a resposta chegar à tela
+        return
+    try:
+        janela.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        janela.terminate()
+        janela.wait(timeout=5)
+
+
 def main() -> None:
     config.ESTADO.mkdir(parents=True, exist_ok=True)
     so_servidor = "--sem-janela" in sys.argv
@@ -83,6 +96,7 @@ def main() -> None:
     sys.stdout = sys.stderr = registro
 
     import uvicorn
+    from app import versao
     from app.main import app
 
     porta = porta_livre()
@@ -97,12 +111,19 @@ def main() -> None:
     print(f"no ar em http://127.0.0.1:{porta}")
 
     janela = None if so_servidor else abrir_janela(porta)
-    if janela is None:
-        linha.join()  # sem janela própria não há o que fechar: fica no ar
-    else:
-        janela.wait()
-        servidor.should_exit = True
-        linha.join(timeout=5)
+    # sem janela própria não há o que fechar: fica no ar até o jogador mandar instalar uma versão nova
+    while linha.is_alive() if janela is None else janela.poll() is None:
+        if versao.fechar.wait(0.5):
+            esperar_fechar(janela)
+            break
+    servidor.should_exit = True
+    linha.join(timeout=5)
+    try:
+        versao.instalar_ao_sair()
+    except (OSError, subprocess.SubprocessError):
+        import traceback
+        traceback.print_exc()
+        avisar("Não deu para instalar a versão nova. A que você já tem continua funcionando: abra o UpaBuild de novo.")
 
 
 if __name__ == "__main__":

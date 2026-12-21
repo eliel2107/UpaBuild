@@ -4,7 +4,7 @@ import { tr } from "./idioma";
 export type Tela = "agora" | "seguir" | "avaliar" | "arvore" | "equipamento" | "personagem" | "sessao" | `extra-${string}`;
 
 export const TELAS: { id: Tela; nome: string }[] = [
-  { id: "agora", nome: tr("Agora") },
+  { id: "agora", nome: tr("Início") },
   { id: "seguir", nome: tr("Seguir build") },
   { id: "avaliar", nome: tr("Avaliar") },
   { id: "arvore", nome: tr("Árvore") },

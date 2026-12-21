@@ -5,6 +5,7 @@ import { LinkTrade, PAGINA_DO_PROJETO, buscar } from "./base";
 import { pontosTexto } from "./Arvore";
 import { Ajustes } from "./Ajustes";
 import { TELAS, type Tela } from "./telas";
+import { BotaoDaVersao, CaixaDaVersao, useVersao } from "./Versao";
 import { tr } from "./idioma";
 
 export type AbrirBuild = (arquivo: string, avisarConta?: boolean) => void;
@@ -34,7 +35,7 @@ export function Sobre() {
           <li><b>{tr("O atalho lê o que você copiou.")}</b> {tr("Só com o jogo na frente, quando você aperta a tecla ou, com a tela Avaliar aberta, a cada Ctrl+C. O que não for item é descartado na hora. Dá para trocar a tecla ou desligar em Ajustes.")}</li>
           <li><b>{tr("Procura builds nos seus downloads.")}</b> {tr("Só com a tela Seguir build aberta, na hora de adicionar uma build: olha os arquivos .zip e .build dos últimos dois dias. Nada é enviado. Se você colar o link de uma build (pobb.in, Maxroll, pob.codes ou poe2db), o programa baixa só essa build do site.")}</li>
           <li><b>{tr("Sua conta só se você quiser.")}</b> {tr("O UpaBuild não usa o login da sua conta, a menos que você ligue a atualização automática em Ajustes, que vem desligada.")}</li>
-          <li><b>{tr("Seus dados ficam com você.")}</b> {tr("Nada é enviado ao autor. Para cotações, imagens e traduções, o programa consulta o GitHub (arquivo de preços da liga) e o poe2db.tw, com o nome dos itens e das gemas. O preço do item que você avalia é procurado aqui, na lista inteira da liga.")}</li>
+          <li><b>{tr("Seus dados ficam com você.")}</b> {tr("Nada é enviado ao autor. Para cotações, imagens, traduções e versões novas, o programa consulta o GitHub (arquivo de preços da liga e página do projeto) e o poe2db.tw, com o nome dos itens e das gemas. O preço do item que você avalia é procurado aqui, na lista inteira da liga.")}</li>
         </ul>
         <p className="regra">
           {tr("Os textos completos (termos de uso, privacidade, licença MIT e avisos de terceiros) estão na pasta do programa e na")} <LinkTrade href={PAGINA_DO_PROJETO}>{tr("página do projeto")}</LinkTrade>.{versao && tr(" Versão {0}.", versao)}
@@ -54,6 +55,8 @@ export function Lado({ painel, builds, escolha, abrirBuild, log, tela, irPara, l
   const b = painel?.build;
   // A build salva no PoB2 fica parada; a do mesmo nome com "(automática)" é a que a conta mantém em dia
   const irma = builds.find((x) => x.arquivo.toLowerCase() === escolha.replace(/\.xml$/i, " (automática).xml").toLowerCase() && x.modificado > (b?.modificado ?? ""))?.arquivo;
+  const daVersao = useVersao();
+  const [versaoAberta, abrirVersao] = useState(false);
   // No celular o menu rola de lado: a aba ativa fica sempre à vista
   const menu = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -61,6 +64,7 @@ export function Lado({ painel, builds, escolha, abrirBuild, log, tela, irPara, l
     if (n && ativa && n.scrollWidth > n.clientWidth) n.scrollTo({ left: ativa.offsetLeft - 20 });
   }, [tela]);
   return (
+    <>
     <header className="lado">
       <div className="marca"><img src="/icone.svg" alt="" width={40} height={40} /><span>{tr("Upa")}<i>{tr("Build")}</i></span></div>
       <nav aria-label={tr("Telas")} ref={menu}>
@@ -83,6 +87,7 @@ export function Lado({ painel, builds, escolha, abrirBuild, log, tela, irPara, l
         {irma && <button className="sobre-botao" onClick={() => abrirBuild(irma)}>{tr("Esta é a que você salvou. Abrir a que se atualiza sozinha")}</button>}
         {b && <span>{tr("Build salva em")} {dataHora(b.modificado)}</span>}
         <span>{painel?.liga ?? ""}</span>
+        <BotaoDaVersao v={daVersao.v} abrir={abrirVersao} />
         <Ajustes escolha={escolha} abrirBuild={abrirBuild} />
         <Sobre />
         <span className={"estado" + (jogando ? " vivo" : "")}>
@@ -91,5 +96,7 @@ export function Lado({ painel, builds, escolha, abrirBuild, log, tela, irPara, l
         </span>
       </div>
     </header>
+    <CaixaDaVersao {...daVersao} aberta={versaoAberta} abrir={abrirVersao} />
+    </>
   );
 }

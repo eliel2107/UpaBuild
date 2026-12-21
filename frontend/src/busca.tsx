@@ -146,7 +146,7 @@ export function useGanhos(build: string, slots: Slot[], motor: Motor | null, ver
   return ganhos;
 }
 
-/** Slot em destaque na tela Agora: o que mais rende na troca. Sem motor (ou sem ganho medido), o de pior nota. */
+/** Slot em destaque na tela Início: o que mais rende na troca. Sem motor (ou sem ganho medido), o de pior nota. */
 export interface Escolha { slot: Slot | undefined; ganho: GanhoDoSlot | null; medindo: boolean; ganhos: Record<string, GanhoDoSlot> | null }
 
 export function useSlotEscolhido(painel: Painel, motor: Motor | null, versao = ""): Escolha {

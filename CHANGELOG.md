@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## Próxima versão
+
+- Aviso de versão nova: um botão discreto acima de Ajustes mostra o que mudou, baixa e instala com um clique, na hora ou
+  quando você fechar o programa. Na portátil, leva ao download. Dá para desligar em Ajustes.
+- A tela Agora passou a se chamar Início.
+
 ## 1.7.1 (20/12/2026)
 
 - Criar build: dá para desmarcar a skill de mapa ou de chefe, clicando de novo no botão ou em Tirar, no cartão dela.
