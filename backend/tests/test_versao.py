@@ -2,6 +2,7 @@
 import hashlib
 import json
 import time
+from datetime import datetime, timedelta
 
 import httpx
 import pytest
@@ -41,7 +42,7 @@ def site(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "VERSAO", "1.0.0")
     for nome, valor in {"MODO": "instalado", "PASTA": tmp_path / "atualizacao", "ESCOLHAS": tmp_path / "versao.json",
                         "_nova": None, "_fase": "aviso", "_falha": None, "_baixados": 0, "_reabrir": False,
-                        "_vista": None, "_sem_resposta": False, "_pedida": False}.items():
+                        "_vista": None, "_sem_resposta": False, "_pausa_ate": None, "_pedida": False}.items():
         monkeypatch.setattr(versao, nome, valor)
     versao.fechar.clear()
 
@@ -49,6 +50,8 @@ def site(tmp_path, monkeypatch):
         s["pedidos"].append(str(pedido.url))
         if s["resposta"] is None:
             raise httpx.ConnectError("sem internet")
+        if s.get("limite"):
+            return httpx.Response(403, headers=s["limite"], json={"message": "API rate limit exceeded"})
         if str(pedido.url) == versao.ULTIMA:
             return httpx.Response(200, json=s["resposta"])
         return httpx.Response(200, content=s["corpo"])
@@ -275,3 +278,31 @@ def test_registro_estragado_ou_comprido_nao_atrapalha(site):
     versao._guardar(registro=[{"para": str(n)} for n in range(versao.MAIOR_REGISTRO)])
     versao.anotar_troca()
     assert len(versao.registro()) == versao.MAIOR_REGISTRO and versao.registro()[0]["para"] == "1.0.0"
+
+
+def test_limite_do_github_mostra_a_hora_e_espera_por_ela(site):
+    reset = int(time.time()) + 600
+    site["limite"] = {"x-ratelimit-remaining": "0", "x-ratelimit-reset": str(reset)}
+    assert not versao.verificar()
+    e = versao.estado()
+    assert e["sem_resposta"] and e["pausa_ate"] == datetime.fromtimestamp(reset).isoformat(timespec="seconds")
+    antes = len(site["pedidos"])
+    versao.procurar()  # antes da hora não pergunta de novo
+    assert len(site["pedidos"]) == antes
+    site["limite"] = None
+    versao._pausa_ate = datetime.now() - timedelta(seconds=1)  # passou a hora
+    assert versao.verificar()
+    e = versao.estado()
+    assert not e["sem_resposta"] and e["pausa_ate"] is None and e["versao"] == "9.9.9"
+
+
+def test_recusa_sem_ser_limite_e_so_sem_resposta(site):
+    site["limite"] = {"x-ratelimit-remaining": "12"}
+    assert not versao.verificar()
+    assert versao.estado()["pausa_ate"] is None and versao._pausa_ate is None
+
+
+def test_pausa_absurda_fica_em_duas_horas(site):
+    site["limite"] = {"retry-after": "999999"}
+    versao.verificar()
+    assert versao._pausa_ate - datetime.now() <= timedelta(seconds=versao.MAIOR_PAUSA)
