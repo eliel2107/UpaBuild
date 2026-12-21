@@ -1,6 +1,6 @@
 # Histórico de versões
 
-## Próxima versão
+## 1.7.3 (21/12/2026)
 
 - O menu mostra a versão em uso e se ela está em dia. Um clique abre a situação, com o botão Procurar agora.
 
