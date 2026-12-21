@@ -222,7 +222,8 @@ novos ao site) e escolha um dos dois jeitos:
 
 ## Versões novas
 
-O menu mostra a versão em uso e se ela está em dia. Clique ali para procurar na hora.
+O menu mostra a versão em uso e se ela está em dia. Clique ali para procurar na hora e para
+ver o registro das atualizações já feitas.
 
 Quando sai uma versão, aparece um botão pequeno acima de **Ajustes**, com o que mudou. Clique nele e em **Atualizar**: o
 UpaBuild baixa o instalador e confere o arquivo. Depois você escolhe **Fechar e instalar** ou **Instalar quando eu

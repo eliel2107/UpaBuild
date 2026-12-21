@@ -40,6 +40,8 @@ ESCOLHAS = config.ESTADO / "versao.json"
 # O título da lista de novidades, no texto da versão, em cada idioma
 NOVIDADES = {"pt": "O que mudou", "en": "What changed", "es": "Qué cambió"}
 
+MAIOR_REGISTRO = 30  # atualizações guardadas no registro
+
 _trava = threading.RLock()
 _acordar = threading.Event()
 _cancelar = threading.Event()
@@ -77,6 +79,30 @@ def _guardar(**mudancas) -> None:
 
 def ligado() -> bool:
     return _guardado().get("avisar") is not False
+
+
+def _registrar(de: str | None, para: str, deu: bool, pelo_app: bool, quando: str | None = None) -> list[dict]:
+    """O registro de atualizações, com mais uma linha no começo."""
+    linha = {"quando": quando or datetime.now().isoformat(timespec="seconds"), "de": de, "para": para, "deu": deu, "pelo_app": pelo_app}
+    return [linha, *registro()][:MAIOR_REGISTRO]
+
+
+def registro() -> list[dict]:
+    r = _guardado().get("registro")
+    return [x for x in r if isinstance(x, dict)] if isinstance(r, list) else []
+
+
+def anotar_troca() -> None:
+    """Ao abrir: se a versão não é a da última vez, anota a troca."""
+    with _trava:
+        d = _guardado()
+        antes, pedida = d.get("ultima"), d.get("instalando") or {}
+        if antes == config.VERSAO:
+            return
+        pelo_app = pedida.get("versao") == config.VERSAO
+        # a 1.7.2, primeira que instala pelo programa, ainda não anotava de qual versão saiu
+        de = antes or (pedida.get("de", "1.7.2") if pelo_app else None)
+        _guardar(ultima=config.VERSAO, registro=_registrar(de, config.VERSAO, True, pelo_app, pedida.get("quando") if pelo_app else None))
 
 
 def _numeros(versao: str) -> tuple[int, ...] | None:
@@ -147,7 +173,7 @@ def verificar() -> bool:
         tentada = _guardado().get("instalando") or {}
         if achada and tentada.get("versao") == achada["versao"]:
             _fase, _falha = "falhou", "instalacao"  # mandou instalar e continua na antiga
-            _guardar(instalando=None)
+            _guardar(instalando=None, registro=_registrar(config.VERSAO, achada["versao"], False, True, tentada.get("quando")))
         else:
             _fase, _falha = ("pronta" if pronta else "aviso"), None
     return True
@@ -264,7 +290,8 @@ def instalar_ao_sair() -> bool:
         nova = _nova
     if not _conferido(nova):
         raise OSError("o arquivo baixado sumiu ou mudou")
-    _guardar(instalando={"versao": nova["versao"], "novidades": nova["novidades"]})
+    _guardar(instalando={"versao": nova["versao"], "novidades": nova["novidades"], "de": config.VERSAO,
+                         "quando": datetime.now().isoformat(timespec="seconds")})
     msi = PASTA / "UpaBuild.msi"
     msi.unlink(missing_ok=True)
     # o Setup.exe é um pacote do IExpress com o .msi dentro: /C só extrai
@@ -309,7 +336,7 @@ def estado() -> dict:
         return todas.get(idioma.atual()) or todas.get("pt") or []
 
     with _trava:
-        base = {"modo": MODO, "ligado": ligado(), "atual": config.VERSAO, "pagina": PAGINA,
+        base = {"modo": MODO, "ligado": ligado(), "atual": config.VERSAO, "pagina": PAGINA, "registro": registro(),
                 "vista": _vista.isoformat(timespec="seconds") if _vista else None, "sem_resposta": _sem_resposta,
                 "em_dia": bool(_vista and not _sem_resposta and not _nova and datetime.now() - _vista < VALE_POR)}
         instalada = _guardado().get("instalando")
@@ -331,6 +358,10 @@ def _vigiar() -> None:
 def iniciar() -> None:
     if MODO == "codigo":
         return
+    try:
+        anotar_troca()
+    except OSError as e:  # sem o registro o programa funciona igual
+        logging.getLogger("upabuild").warning("troca de versão não anotada: %s", e)
     if (_guardado().get("instalando") or {}).get("versao") == config.VERSAO:
         _limpar()  # já instalada: o arquivo baixado não serve mais
     threading.Thread(target=_vigiar, daemon=True).start()

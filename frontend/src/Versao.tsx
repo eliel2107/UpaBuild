@@ -5,9 +5,10 @@ import { tr } from "./idioma";
 
 type Fase = "nada" | "aviso" | "baixando" | "pronta" | "aofechar" | "feita" | "falhou";
 type Acao = "baixar" | "cancelar" | "instalar" | "ao-fechar" | "entendi" | "avisar" | "nao-avisar" | "procurar";
+interface Troca { quando: string; de: string | null; para: string; deu: boolean; pelo_app: boolean }
 interface Versao {
   modo: "instalado" | "portatil" | "codigo"; ligado: boolean; atual: string; pagina: string; fase: Fase;
-  vista: string | null; sem_resposta: boolean; em_dia: boolean;
+  registro: Troca[]; vista: string | null; sem_resposta: boolean; em_dia: boolean;
   versao?: string; falha?: "download" | "instalacao" | null; tamanho?: number; baixados?: number; link?: string; novidades?: string[];
 }
 
@@ -83,6 +84,21 @@ function Situacao({ v }: { v: Versao }) {
   return <p className="v-texto">{tr("Procure para saber se há versão nova.")}</p>;
 }
 
+/** O registro das atualizações feitas neste computador, da mais nova para a mais antiga. */
+function Registro({ v }: { v: Versao }) {
+  return (
+    <details className="v-registro">
+      <summary>{tr("Registro de atualizações")} <span className="rotulo">{v.registro.length}</span></summary>
+      {v.registro.length ? <ol>{v.registro.map((r) => (
+        <li key={r.quando + r.para}>
+          <b className={r.deu ? "sit-ok" : "sit-atencao"}>{r.deu ? "✓" : "▲"} {r.de ? `${r.de} → ${r.para}` : r.para}</b>
+          <span>{!r.deu ? tr("não instalou") : r.pelo_app ? tr("pelo app") : r.de ? tr("instalada à mão") : tr("primeira no registro")}</span>
+          <time dateTime={r.quando}>{dataHora(r.quando)}</time>
+        </li>))}</ol> : <p className="regra">{tr("Nenhuma atualização registrada ainda.")}</p>}
+    </details>
+  );
+}
+
 /** Acima dos Ajustes: a versão em uso, numa linha, ou o botão da versão nova quando há uma. */
 export function BotaoDaVersao({ v, abrir }: { v: Versao | null; abrir: (sim: boolean) => void }) {
   if (!v || v.modo === "codigo") return null;
@@ -121,7 +137,7 @@ export function CaixaDaVersao({ v, erro, fazer, aberta, abrir }: Vez & { aberta:
   const procurar = async () => { setProcurando(true); await fazer("procurar"); setProcurando(false); };
   const [titulo, miolo, botoes] = ((): [string, React.ReactNode, React.ReactNode] => {
     switch (v.fase) {
-      case "nada": return [tr("Versão {0}", v.atual), <div role="status">{procurando ? <p className="v-texto">{tr("Procurando versão nova…")}</p> : <Situacao v={v} />}</div>, <>
+      case "nada": return [tr("Versão {0}", v.atual), <><div role="status">{procurando ? <p className="v-texto">{tr("Procurando versão nova…")}</p> : <Situacao v={v} />}</div><Registro v={v} /></>, <>
         <button className="botao solido" disabled={procurando} onClick={procurar}>{tr("Procurar agora")}</button>
         <LinkTrade className="botao" href={v.pagina}>{tr("Ver no GitHub ↗")}</LinkTrade>
       </>];
@@ -191,6 +207,7 @@ export function AvisoDeVersao({ aberta }: { aberta: boolean }) {
         <span>{tr("Avisar quando sair versão nova")}</span>
       </label>
       <p className="regra" style={{ marginTop: 8 }}>{tr("Ao abrir, o UpaBuild pergunta ao GitHub qual é a última versão; nada sobre você ou o seu personagem é enviado. Só baixa e instala quando você clicar. Você está na {0}.", v.atual)}</p>
+      <Registro v={v} />
       {erro && <p className="ultima-vez sit-erro" role="alert">{tr("Não deu certo.")}</p>}
     </>
   );

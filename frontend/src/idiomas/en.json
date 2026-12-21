@@ -1298,5 +1298,11 @@
   "Procure para saber se há versão nova.": "Check to see if there is a new version.",
   "Versão {0} · em dia": "Version {0} · up to date",
   "Procurar agora": "Check now",
-  "Ver no GitHub ↗": "View on GitHub ↗"
+  "Ver no GitHub ↗": "View on GitHub ↗",
+  "Registro de atualizações": "Update log",
+  "não instalou": "did not install",
+  "pelo app": "through the app",
+  "instalada à mão": "installed by hand",
+  "primeira no registro": "first in the log",
+  "Nenhuma atualização registrada ainda.": "No updates logged yet."
 }

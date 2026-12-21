@@ -238,3 +238,40 @@ def test_procurar_mostra_a_versao_mesmo_com_o_aviso_desligado(site):
     d = cliente.post("/api/versao", json={"acao": "procurar"}).json()
     assert (d["ligado"], d["fase"], d["versao"]) == (False, "aviso", "9.9.9")
     assert cliente.post("/api/versao", json={"acao": "nao-avisar"}).json()["fase"] == "nada"
+
+
+def test_registra_a_troca_uma_vez_e_diz_como_foi(site, monkeypatch):
+    versao.anotar_troca()
+    versao.anotar_troca()
+    assert [(r["de"], r["para"], r["pelo_app"]) for r in versao.registro()] == [(None, "1.0.0", False)]
+    monkeypatch.setattr(config, "VERSAO", "1.1.0")
+    versao.anotar_troca()
+    versao._guardar(instalando={"versao": "1.2.0", "de": "1.1.0", "quando": "2026-01-02T03:04:05"})
+    monkeypatch.setattr(config, "VERSAO", "1.2.0")
+    versao.anotar_troca()
+    novas = versao.estado()["registro"][:2]
+    assert [(r["de"], r["para"], r["deu"], r["pelo_app"]) for r in novas] == [("1.1.0", "1.2.0", True, True), ("1.0.0", "1.1.0", True, False)]
+    assert novas[0]["quando"] == "2026-01-02T03:04:05"
+
+
+def test_quem_vem_da_172_pelo_app_entra_no_registro(site, monkeypatch):
+    versao._guardar(instalando={"versao": "1.7.3", "novidades": {}})  # como a 1.7.2 deixa
+    monkeypatch.setattr(config, "VERSAO", "1.7.3")
+    versao.anotar_troca()
+    r = versao.registro()[0]
+    assert (r["de"], r["para"], r["pelo_app"]) == ("1.7.2", "1.7.3", True)
+
+
+def test_instalacao_que_falhou_entra_no_registro_uma_vez(site):
+    versao._guardar(instalando={"versao": "9.9.9", "novidades": {}})
+    versao.verificar()
+    versao.verificar()
+    assert [(r["de"], r["para"], r["deu"]) for r in versao.registro()] == [("1.0.0", "9.9.9", False)]
+
+
+def test_registro_estragado_ou_comprido_nao_atrapalha(site):
+    versao._guardar(registro="lixo")
+    assert versao.registro() == []
+    versao._guardar(registro=[{"para": str(n)} for n in range(versao.MAIOR_REGISTRO)])
+    versao.anotar_troca()
+    assert len(versao.registro()) == versao.MAIOR_REGISTRO and versao.registro()[0]["para"] == "1.0.0"

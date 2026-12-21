@@ -50,7 +50,7 @@ automática desligada, o arquivo `Settings.xml` do Path of Building 2, que guard
 ## O que o programa guarda
 
 Na pasta `%LOCALAPPDATA%\UpaBuild` (ou `meus-dados`, na versão portátil): as passivas e os bônus de campanha que você marcou, o orçamento
-digitado, imagens e textos já baixados, a lista "Pra vender", as melhorias que você marcou como feitas, a skill escolhida para medir o dano, as builds que você guardou para seguir, quem segue cada uma e os passos que marcou, as builds que você cria (com as suas anotações) e uma cópia de cada build sua por ato, para a evolução, a tecla do atalho, o tema, se você quer o aviso de versão nova e o instalador dela até ser usado, e um registro de erros (`painel.log`). Com a
+digitado, imagens e textos já baixados, a lista "Pra vender", as melhorias que você marcou como feitas, a skill escolhida para medir o dano, as builds que você guardou para seguir, quem segue cada uma e os passos que marcou, as builds que você cria (com as suas anotações) e uma cópia de cada build sua por ato, para a evolução, a tecla do atalho, o tema, se você quer o aviso de versão nova, o registro das atualizações (versões e datas) e o instalador da versão nova até ser usado, e um registro de erros (`painel.log`). Com a
 atualização automática ligada, também o nome do personagem acompanhado e as builds importadas. Nada disso sai do seu computador.
 Para apagar tudo, remova essa pasta.
 
