@@ -27,12 +27,15 @@ MAX_ETAPAS = 20
 MAX_NOTAS = 8000
 RECENTE = 2 * 86400  # só oferece arquivo baixado nos últimos dois dias
 
-# Nome do lugar no arquivo -> nome do slot no PoB2. As armas do segundo set e os frascos ficam de fora.
+# Nome do lugar no arquivo -> nome do slot no PoB2. Os frascos e os patuás ficam de fora.
 _SLOTS = {
     "Weapon1": "Weapon 1", "Offhand1": "Weapon 2", "Helm1": "Helmet", "BodyArmour1": "Body Armour", "Gloves1": "Gloves",
     "Boots1": "Boots", "Amulet1": "Amulet", "Belt1": "Belt", "Ring1": "Ring 1", "Ring2": "Ring 2",
 }
 SLOTS = tuple(_SLOTS.values())
+# As armas do set II: vão à parte, com o nome do lugar que ocupam quando esse set está na mão.
+_SLOTS_2 = {"Weapon2": "Weapon 1", "Offhand2": "Weapon 2"}
+_SWAP = {"Weapon 1 Swap": "Weapon 1", "Weapon 2 Swap": "Weapon 2"}
 _COR = re.compile(r"\^(?:x[0-9A-Fa-f]{6}|\d)")
 
 
@@ -62,18 +65,32 @@ def _etapa_do_arquivo(d: dict) -> dict:
             suportes = [x.get("id") if isinstance(x, dict) else x for x in _lista(s.get("support_skills"))]
             skills.append({"id": s["id"], "suportes": [x for x in suportes if isinstance(x, str)], "nivel": None})
     itens: dict[str, dict] = {}
+    itens2: dict[str, dict] = {}
     for s in _lista(d.get("inventory_slots")):
-        slot = _SLOTS.get(s.get("inventory_id")) if isinstance(s, dict) else None
-        if not slot or slot in itens:
+        lugar = s.get("inventory_id") if isinstance(s, dict) else None
+        slot, onde = (_SLOTS[lugar], itens) if lugar in _SLOTS else (_SLOTS_2[lugar], itens2) if lugar in _SLOTS_2 else (None, itens)
+        if not slot or slot in onde:
             continue
         if _texto(s.get("unique_name")):
-            itens[slot] = {"unico": _texto(s["unique_name"])}
+            onde[slot] = {"unico": _texto(s["unique_name"])}
             continue
         linhas = [re.sub(r"^\d+\.\s*", "", x).strip() for x in _texto(s.get("additional_text"), 3000).splitlines()]
         if linhas and linhas[0]:
-            itens[slot] = {"base": linhas[0], "implicitos": [], "mods": [x for x in linhas[1:] if x]}
+            onde[slot] = {"base": linhas[0], "implicitos": [], "mods": [x for x in linhas[1:] if x]}
     sets = {p["id"]: p["weapon_set"] for p in passivas if p.get("weapon_set") in (1, 2, 3)}
-    return {"nos": [p["id"] for p in passivas], "sets": sets, "skills": skills, "itens": itens}
+    # O arquivo só marca os sets I e II. Numa build com o terceiro set de armas, os pontos dele vêm no fim, depois da
+    # ascendência, sem marca nenhuma: são os que aparecem ali pela primeira vez (os outros são passivas de atributo
+    # repetidas da lista principal). Sem o terceiro set, o que aparece só ali é sobra da página do guia, e não conta.
+    if any("ThreeWeaponSets" in p["id"] for p in passivas):
+        vistos: set[str] = set()
+        depois_da_ascendencia = False
+        for p in passivas:
+            if p["id"].startswith("Ascendancy"):
+                depois_da_ascendencia = True
+            elif depois_da_ascendencia and p["id"] not in vistos and p["id"] not in sets:
+                sets[p["id"]] = 3
+            vistos.add(p["id"])
+    return {"nos": [p["id"] for p in passivas], "sets": sets, "skills": skills, "itens": itens, "itens2": itens2}
 
 
 def _partir_nome(nome: str) -> tuple[str, str]:
@@ -275,12 +292,14 @@ def ler_codigo(codigo: str) -> dict:
             if n == em_uso and k == grupo_principal:
                 principal = gemas[0].get("gemId")
         conjunto = _do_conjunto(raiz.find("Items"), "ItemSet", "activeItemSet", len(arvores), n, titulo)
-        itens = {}
+        itens, itens2 = {}, {}
         for s in conjunto.findall("Slot") if conjunto is not None else ():
             if s.get("name") in SLOTS and (item := _item_do_codigo(textos.get(s.get("itemId"), ""))):
                 itens[s.get("name")] = item
+            elif s.get("name") in _SWAP and (item := _item_do_codigo(textos.get(s.get("itemId"), ""))):
+                itens2[_SWAP[s.get("name")]] = item
         etapas.append({"nome": titulo[:40] or (f"Etapa {n + 1}" if len(arvores) > 1 else t("Versão final")),
-                       "nivel": nivel if n == em_uso else None, "nos": nos, "sets": sets, "skills": skills, "itens": itens})
+                       "nivel": nivel if n == em_uso else None, "nos": nos, "sets": sets, "skills": skills, "itens": itens, "itens2": itens2})
         usada = etapas[-1] if n == em_uso else usada
     etapas = _da_primeira_a_ultima(etapas, usada, len(raiz.findall("Items/ItemSet")) == 1)
     if not etapas:

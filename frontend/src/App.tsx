@@ -4,6 +4,7 @@ import { Fundo, VIAGEM } from "./Fundo";
 import { Arvore, type ArvoreDados } from "./Arvore";
 import { LinkTrade, PAGINA_DO_POB, buscar, enviar, type Motor } from "./base";
 import { buscasPedidas } from "./busca";
+import { TelaAtributos, type NoPedido } from "./Atributos";
 import { BarraDaVenda, TelaAvaliar, useAvaliacao } from "./Avaliar";
 import { Lado } from "./Menu";
 import { TELAS, telaDoEndereco, type Tela } from "./telas";
@@ -38,12 +39,16 @@ export function App() {
   const avaliacao = useAvaliacao(arquivo, versao);
   // Duas árvores: a da build que você segue e a sua, por conta própria
   const [arvoreDe, setArvoreDe] = useState<"guia" | "minha">("guia");
+  const EvolucaoNoSeguir = NoSeguir;
   const seguida = useGuia(arquivo, versao, tela === "seguir" || (tela === "arvore" && arvoreDe === "guia"), setArvore);
-  const daGuia = useArvoreDoGuia(seguida, marcas > 0 ? () => { enviar<ArvoreDados>("/api/arvore/desfazer", { build: arquivo }).then(setArvore).catch(() => {}); } : null);
+  const daGuia = useArvoreDoGuia(seguida, marcas > 0 ? () => { enviar<ArvoreDados>("/api/arvore/desfazer", { build: arquivo }).then(setArvore).catch(() => {}); } : null,
+    () => irPara("seguir"));
   const extra = TELAS_EXTRAS.find((t) => t.id === tela);
   const [extraCheio, setExtraCheio] = useState(false);
   const [venda, setVenda] = useState<Venda | null>(null);
   const [pecaPedida, setPecaPedida] = useState<string | null>(null);
+  const [noPedido, setNoPedido] = useState<NoPedido | null>(null);
+  const [fracos, setFracos] = useState(0);
 
   // Troca de tela: o menu responde na hora, o fundo desliza por trás e a tela troca logo em seguida
   const [destino, setDestino] = useState<Tela>(tela);
@@ -81,7 +86,7 @@ export function App() {
   }, []);
   const doJogo = useRef<(texto: string | null) => void>(() => {});
   doJogo.current = (texto) => { avaliacao.doJogo(texto); irPara("avaliar"); };
-  const irPara = (t: Tela) => { mudar(t); history.replaceState(null, "", "#" + t); if (t !== "equipamento") setPecaPedida(null); };
+  const irPara = (t: Tela) => { mudar(t); history.replaceState(null, "", "#" + t); if (t !== "equipamento") setPecaPedida(null); if (t !== "arvore") setNoPedido(null); };
   useEffect(() => {
     const trocar = () => mudar(telaDoEndereco());
     window.addEventListener("hashchange", trocar);
@@ -163,6 +168,12 @@ export function App() {
     ? { ...painel, build: { ...painel.build, stats: { ...painel.build.stats, ...motor.base } } } : painel), [painel, motor]);
   const b = medido?.build ?? null;
   const livres = arvore?.disponivel ? arvore.pontos.livres : 0;
+  useEffect(() => {
+    if (!arquivo) { setFracos(0); return; }
+    let vivo = true;
+    buscar<{ urgentes: number }>(`/api/atributos/resumo?build=${encodeURIComponent(arquivo)}`).then((r) => { if (vivo) setFracos(r.urgentes); }).catch(() => { if (vivo) setFracos(0); });
+    return () => { vivo = false; };
+  }, [arquivo, versao]);
   const daBuild = !!b && !!subiu && b.arquivo.replace(/( \(automática\))?\.xml$/i, "").toLowerCase() === subiu.nome.toLowerCase();
   const reler = () => setPedidos((n) => n + 1);
   const avaliarOutro = () => {
@@ -174,7 +185,7 @@ export function App() {
     <div className="app">
       <Fundo build={arquivo} telas={TELAS} tela={destino} />
       <Lado painel={painel} builds={builds} escolha={escolha} abrirBuild={abrirBuild} log={registro}
-        tela={destino} irPara={irPara} livres={livres} aVender={venda?.itens.length ?? 0} />
+        tela={destino} irPara={irPara} livres={livres} aVender={venda?.itens.length ?? 0} fracos={fracos} />
       <div ref={conteudo} className={"conteudo" + ((tela === "arvore" && b) || (extra && extraCheio) ? " cheio" : "") + (saindo ? " saindo" : "")}>
         {erro && <div className="avisos"><p className="aviso" role="alert"><b>{tr("Sem conexão.")}</b> {erro}</p></div>}
         {subiu && (
@@ -191,7 +202,7 @@ export function App() {
         {!medido ? <Esqueleto /> : extra ? <extra.Tela cheio={setExtraCheio} /> : !b ? <SemBuild pasta={medido.pasta_builds ?? ""} /> : tela === "arvore" ? (
           !arvore ? <div className="esqueleto" style={{ flex: 1, margin: 24 }} aria-busy="true" aria-label={tr("Montando a árvore no PoB2")} />
           : !arvore.disponivel ? <main className="tela"><p className="aviso"><b>{tr("Sem árvore.")}</b> {tr("O motor do PoB2 está desligado:")} {arvore.motivo}.</p></main>
-          : <Arvore key={arvoreDe} dados={arvore} aoMudar={setArvore} guia={arvoreDe === "guia" ? daGuia : null}
+          : <Arvore key={arvoreDe} dados={arvore} aoMudar={setArvore} guia={arvoreDe === "guia" ? daGuia : null} pedida={noPedido}
               troca={daGuia && (
                 <div className="troca-de-arvore" role="group" aria-label={tr("Qual árvore")}>
                   <button aria-pressed={arvoreDe === "guia"} onClick={() => setArvoreDe("guia")}>{tr("Do guia")}<small>{tr("a que você segue")}</small></button>
@@ -204,11 +215,12 @@ export function App() {
               <TelaAgora key={versao} painel={medido} motor={motor} arvore={arvore} economia={economia} versao={versao} irPara={irPara}
                 verPeca={(slot) => { setPecaPedida(slot); irPara("equipamento"); }} />
             )}
-            {tela === "seguir" && <TelaSeguir vez={seguida} abrir={abrirBuild} painel={medido} versao={versao} verArvore={(comPasso) => { if (!comPasso) seguida.setPasso(null); setArvoreDe("guia"); irPara("arvore"); }} />}
-            {tela === "seguir" && NoSeguir && <NoSeguir build={b.arquivo} versao={versao} />}
+            {tela === "seguir" && <TelaSeguir vez={seguida} abrir={abrirBuild} painel={medido} versao={versao} arvore={arvore} verArvore={(comPasso) => { if (!comPasso) seguida.setPasso(null); setArvoreDe("guia"); irPara("arvore"); }}
+              evolucao={EvolucaoNoSeguir && ((etapa) => <EvolucaoNoSeguir build={b.arquivo} versao={versao} etapa={etapa} />)} />}
             {tela === "avaliar" && <TelaAvaliar vez={avaliacao} venda={venda} setVenda={setVenda} />}
+            {tela === "atributos" && <TelaAtributos build={b.arquivo} versao={versao} verNo={(n) => { setArvoreDe("minha"); irPara("arvore"); setNoPedido(n); }} />}
             {tela === "equipamento" && <TelaEquipamento key={versao} painel={medido} motor={motor} economia={economia} versao={versao} pedida={pecaPedida} />}
-            {tela === "personagem" && <TelaPersonagem painel={medido} motor={motor} versao={versao} aoMudar={reler} verEquipamento={() => irPara("equipamento")} />}
+            {tela === "personagem" && <TelaPersonagem painel={medido} motor={motor} versao={versao} aoMudar={reler} verEquipamento={() => irPara("equipamento")} verAtributos={() => irPara("atributos")} />}
             {tela === "sessao" && (registro ? <TelaSessao log={registro} economia={economia} /> : <Esqueleto />)}
             <footer className="rodape">
               {tr("UpaBuild não é afiliado à Grinding Gear Games nem endossado por ela. Dados de jogo © Grinding Gear Games. Cálculos, mods e nomes de área: Path of Building Community (PoE2), licença MIT. Preços: poe.ninja.")}

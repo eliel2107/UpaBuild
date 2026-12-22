@@ -1,5 +1,39 @@
 # Histórico de versões
 
+## 1.8.0 (22/12/2026)
+
+- Tela nova, Atributos: mostra os pontos fracos da build em ordem de urgência (resistências, mana, golpe máximo,
+  força/destreza/inteligência, espírito) e o que resolve cada um, medido no PoB2: runas, passivas, suportes, as
+  peças do guia e a outra mão de quem usa arma de duas mãos.
+- Cada sugestão avisa o que ela piora em outro lugar (a vida que passa a cair, o atributo que passa a faltar) e,
+  para quem segue um guia, se a passiva está nele. As runas trazem o preço e o link do trade; as passivas abrem
+  direto na árvore.
+- Pacote: as mudanças que resolvem juntas a mana ou as resistências, medidas juntas, passo a passo.
+- Recurso da classe: glória, frenesi, fúria e as outras cargas que as suas skills usam, com o que mexe em cada um.
+  O que o PoB2 não calcula vem marcado como explicado, sem número.
+- Dá para medir parado ou em luta (fúria cheia e os bônus de quem acabou de matar e de acertar).
+- O menu mostra quantos pontos fracos urgentes a build tem.
+- Seguir build no formato da Atributos, em abas: Passos, Equipamento do guia, Skills e suportes e Evolução. As etapas
+  viraram uma faixa no topo, e a página deixa de ser uma coluna comprida.
+- Passos: só passivas e skills, com o passo aberto ao lado (por quê, e o que fazer se ainda não dá).
+  Cada passo tem o desenho da passiva ou da gema, e o passo de árvore mostra o caminho num recorte da árvore.
+- Equipamento do guia: o set da etapa montado no boneco, como na tela Equipamento. Clicar numa peça mostra por que
+  ela está na build, quanto cada mod rende para você, o que procurar no trade, a sua ao lado da do guia e os únicos
+  que servem no lugar. As peças que hoje não melhoram a sua build ficam apagadas.
+- O painel passa a ler as armas do set II do guia, com um seletor de set em cima do boneco. Quem já segue um guia
+  precisa adicioná-lo de novo para o set II aparecer.
+- Personagem no mesmo formato: as medidas viraram cards no topo (resistências, vida, golpe máximo, armadura, mana,
+  espírito, atributos e dano), as skills ficam à esquerda com o desenho e os encaixes de suporte, e o que está aberto
+  aparece ao lado. Clicar num card mostra de quais peças aquilo vem, com um atalho para a tela Atributos.
+- Personagem: os suportes que mais aumentam o dano de uma skill só são testados quando você pede, para não
+  prender as outras contas do PoB2.
+- Árvore do guia: agora é desenhada como a sua, com os pontos do guia acesos e os sets de armas dele nas cores do
+  jogo (I vermelho, II verde, III azul). A comparação com a sua árvore virou o botão "Comparar com a minha".
+- Árvore do guia: a barra de cima ganhou o botão de voltar ao Seguir build.
+- Guias com três sets de armas (Mestre de Armas): a árvore do guia passa a mostrar em azul os pontos do set III que
+  o arquivo baixado traz. O arquivo não marca esse set e, em algumas etapas, vem com poucos pontos dele.
+  Quem já segue um guia precisa adicioná-lo de novo.
+
 ## 1.7.7 (21/12/2026)
 
 - Seguir build: ao abrir uma skill, os suportes que a build usa aparecem com nome e ícone; toque num deles para ler o

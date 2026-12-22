@@ -56,8 +56,14 @@ O que ele faz, como instalar e como importar o seu personagem no Path of Buildin
 * **Início**: os problemas da build em ordem, o próximo ponto de passiva e o slot que mais rende na troca, já com o
   item recomendado para ele.
 * **Seguir build**: traga a build de quem você acompanha (o arquivo do Mobalytics, ou o link ou código do Path of Building) e
-  receba o passo a passo até ela: o que fazer primeiro, por que é bom, o que pesa contra, o que usar no lugar do que
-  você ainda não tem e o que não vale copiar. Se a build vem por etapas, cada uma tem a sua lista.
+  receba o passo a passo até ela, numa tela só e em abas. Em **Passos**, as passivas e as skills em ordem, cada uma com
+  o desenho, o ganho medido no seu personagem, o que pesa contra e o caminho na árvore. Em **Equipamento do guia**, o
+  set da etapa montado no boneco: clique numa peça para ver por que ela está na build, quanto cada mod rende para você,
+  o que procurar no trade e o que usar no lugar. Em **Skills e suportes**, o que você já tem e o que falta. Se a build
+  vem por etapas, cada uma tem a sua lista.
+* **Atributos**: os pontos fracos da build em ordem de urgência (resistências, mana, golpe máximo, força, destreza e
+  inteligência, espírito) e o que resolve cada um, medido no PoB2: runas, passivas, suportes, as peças do guia e a outra
+  mão. Cada sugestão avisa o que ela piora em outro lugar. Dá para medir parado ou em luta.
 * **Criar build**: monte a sua própria build, sem seguir ninguém. Você escolhe a ideia (classe, arma, a skill de
   limpar mapa e a de chefe) e o painel explica o que faz essa skill crescer. Depois monta um roteiro por ato, com o
   próximo passo medido no motor do PoB2: suporte, passiva ou peça. Dá para voltar a um ato, trocar a skill no meio do
@@ -71,7 +77,8 @@ O que ele faz, como instalar e como importar o seu personagem no Path of Buildin
   O que você separar entra na lista "Pra vender", com a soma.
 * **Árvore**: a árvore de passivas com a arte do jogo e os textos em português. Sugere os melhores pontos a até
   5 de distância, mostra os pontos de cada set de armas em cores e os da ascendência. Seguindo uma build, você alterna entre a árvore
-  do guia, com o que é igual, o que falta e o que sobra, e a sua.
+  do guia, desenhada como a sua e com os sets de armas dele nas mesmas cores, e a sua. **Comparar com a minha** mostra o
+  que é igual, o que falta e o que sobra.
 * **Equipamento**: o boneco com as suas peças, marcadas pelo ganho na troca. Clique numa peça para ver o que procurar no
   lugar dela, com o dano e a vida de antes e depois, e para simular ali mesmo um item que você achou. Vale também para os
   sets de armas II e III.
@@ -81,8 +88,10 @@ O que ele faz, como instalar e como importar o seu personagem no Path of Buildin
 * **Busca pronta no trade oficial**: marque os mods que o item precisa ter e o mínimo de cada um; a busca abre no seu
   navegador já preenchida, só com o que você consegue equipar e, se quiser, na moeda e até o preço que você
   escolher.
-* **Personagem**: resistências, atributos, skills com os suportes equipados e os suportes que mais aumentam o dano.
-  Clicar numa medida mostra de quais peças ela vem, e você escolhe qual skill mede o dano do painel.
+* **Personagem**: as medidas da build em cards (resistências, vida, golpe máximo, armadura, mana, espírito, atributos e
+  dano) e as skills com o desenho e os suportes equipados. Clicar num card mostra de quais peças ele vem; clicar numa
+  skill mostra os suportes que mais aumentam o dano dela e quanto rende subir um nível. Você escolhe qual skill mede o
+  dano do painel.
 * **Bônus permanentes da campanha**: o que você já pegou entra nas contas; do que falta, o painel avisa a área e o que
   fazer. Vale para personagens trazidos pela atualização automática.
 * **Sessão**: áreas, mortes e níveis lidos do log do jogo, e a cotação das moedas.
@@ -165,7 +174,7 @@ troque ou desligue em **Ajustes**.
 
 ### 7. Siga a build de alguém
 
-<img alt="Tela Seguir build com as etapas de uma build" src="docs/seguir.jpg" width="100%" />
+<img alt="Tela Seguir build: as etapas no topo, os passos à esquerda e o caminho de uma passiva na árvore" src="docs/seguir.jpg" width="100%" />
 
 1. Abra **Seguir build** e clique em **Adicionar outra build**.
 2. Traga a build de um destes jeitos:
@@ -173,9 +182,17 @@ troque ou desligue em **Ajustes**.
      é só clicar em **Adicionar esta build**. É o jeito mais completo: costuma vir do ato 1 ao fim de jogo.
    - **Link**: cole o endereço da build no pobb.in, no Maxroll, no pob.codes ou no poe2db.
    - **Código**: no poe.ninja ou no Path of Building, copie o código da build e cole no mesmo campo.
-3. O painel vê a classe e liga a build ao seu personagem. Cada etapa (ato, mapas, fim de jogo) vira uma lista de
-   passos em ordem: passivas, skills, suportes e peças, cada um com o ganho medido no **seu** personagem.
-4. Fez no jogo? Clique em **Já fiz**. **Ver na árvore** mostra o que é igual, o que falta e o que sobra.
+3. O painel vê a classe e liga a build ao seu personagem. Escolha a etapa (ato, mapas, fim de jogo) na faixa de cima.
+4. Em **Passos** ficam as passivas e as skills em ordem, cada uma com o ganho medido no **seu** personagem. Clique num
+   passo para ver por que ele é bom, o que pesa contra e o caminho na árvore. Fez no jogo? Clique em **Já pus no jogo**.
+5. Em **Equipamento do guia** aparece o set da etapa montado no boneco. As peças marcadas com **copiar** melhoram a sua
+   build hoje; as apagadas, não. Clique numa peça para ver o que procurar e abrir a busca no trade.
+6. **Ver na árvore** mostra a árvore do guia com os sets de armas em cores. Para voltar, use **Voltar ao Seguir build**.
+
+| | |
+|---|---|
+| <img alt="Equipamento do guia no boneco, com o detalhe de uma peça" src="docs/seguir-equipamento.jpg" /> | <img alt="Árvore do guia com os sets de armas I, II e III em cores" src="docs/arvore-guia.jpg" /> |
+| **Equipamento do guia**: o set da etapa e o porquê de cada peça | **Árvore do guia**: set I em vermelho, II em verde e III em azul |
 
 Se quem fez a build guardou só a versão final, vem uma etapa só, e a tela avisa. Em **Minhas builds** você guarda
 várias, dá o nome que quiser e escolhe qual personagem segue qual, sem perder o que já marcou. O painel só baixa a build
@@ -208,15 +225,21 @@ peças são a ordem do que rende mais. Pôs no jogo? Clique em **Já pus no jogo
 O Path of Building ainda não calcula tudo das skills novas: quando um tipo de dano dá zero na skill, a tela avisa
 para comparar no jogo antes de descartar. **Salvar para o PoB2** grava a build num arquivo novo, sem mexer nas suas.
 
-### 10. Árvore e personagem
+### 10. Árvore, personagem e atributos
 
 | | |
 |---|---|
 | <img alt="Tela Árvore" src="docs/arvore.jpg" /> | <img alt="Tela Personagem" src="docs/personagem.jpg" /> |
-| **Árvore**: onde pôr os próximos pontos. Pôs no jogo? Marque no painel | **Personagem**: skills, suportes que mais aumentam o dano e bônus da campanha |
+| **Árvore**: onde pôr os próximos pontos. Pôs no jogo? Marque no painel | **Personagem**: as medidas em cards, as skills com os suportes e os bônus da campanha |
 
-Na tela **Personagem**, marque os bônus permanentes da campanha que você já pegou: o site do jogo não os informa, e
-sem eles as resistências e o espírito aparecem mais baixos que no jogo.
+Na tela **Personagem**, clique num card do topo para ver de quais peças vem aquela medida, ou numa skill para ver os
+suportes dela. Em **Bônus da campanha**, marque os bônus permanentes que você já pegou: o site do jogo não os informa,
+e sem eles as resistências e o espírito aparecem mais baixos que no jogo.
+
+A tela **Atributos** junta os pontos fracos da build, do mais urgente ao menos. Clique num deles para ver o que
+resolve, separado em abas (runas, passivas, suportes, peças do guia), com o que cada opção muda e o que ela piora.
+
+<img alt="Tela Atributos: os pontos fracos à esquerda e o que resolve as resistências à direita" src="docs/atributos.jpg" width="100%" />
 
 ### Depois de jogar
 

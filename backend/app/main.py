@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import (
-    arvore, avaliar, busca, campanha, colar, config, conta, criar, criar_rotas, diagnostico, economia, evolucao, guia, guia_leitura, icones,
+    arvore, atributos, avaliar, busca, campanha, colar, config, conta, criar, criar_rotas, diagnostico, economia, evolucao, guia, guia_leitura, icones,
     melhorar, pob, principal, registro, trade, traducao, venda, versao,
 )
 from .atalho import atalho
@@ -341,6 +341,37 @@ def api_melhorar(p: PedidoDeMelhoria) -> dict:
         return melhorar.montar(_arquivo_da_build(p.build), p.modo, p.teto, p.trocas)
     except MotorIndisponivel as e:
         raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
+
+
+class PedidoDeAtributos(BaseModel):
+    build: str
+    luta: bool = False
+    parte: Literal["mana", "esp"] | None = None
+
+
+@app.post("/api/atributos")
+def api_atributos(p: PedidoDeAtributos) -> dict:
+    """Os pontos fracos da build e o que resolve cada um, medido no motor. Sem `parte` vem o que é rápido;
+    as soluções de mana e de espírito, demoradas, a tela pede depois, uma por vez."""
+    try:
+        return atributos.montar(_arquivo_da_build(p.build), p.luta, p.parte)
+    except MotorIndisponivel as e:
+        raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
+
+
+@app.get("/api/atributos/resumo")
+def api_resumo_dos_atributos(build: str) -> dict:
+    """Quantos pontos fracos pedem atenção, para o menu. Sem o motor, nenhum."""
+    try:
+        return atributos.resumo(_arquivo_da_build(build))
+    except MotorIndisponivel:
+        return {"urgentes": 0, "atencao": 0}
+
+
+@app.get("/api/atributos/gema")
+def api_gema_dos_atributos(nome: str) -> dict:
+    """O que a gema faz, para as sugestões que o motor não mede."""
+    return {"descricao": traducao.descricao_da_gema(nome)}
 
 
 class MelhoriaFeita(BaseModel):

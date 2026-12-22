@@ -879,6 +879,392 @@ function cc_juntos(pedido)
 end
 
 -- Mana da skill principal: quanto tem, quanto gasta e quanto volta por segundo.
+-- ---- Atributos: os pontos fracos da build e o que muda cada um ----------
+local CC_GOLPES = { "Physical", "Fire", "Cold", "Lightning", "Chaos" }
+local CC_ENCAIXES = 5  -- suportes que uma gema de skill leva
+local CC_DUAS_MAOS = { ["Two Hand Sword"] = true, ["Two Hand Axe"] = true, ["Two Hand Mace"] = true }  -- as que a Giant's Blood deixa numa mão
+local CC_GIGANTE = "Giant's Blood"
+
+-- No meio da luta: matou e acertou agora há pouco, levou golpe, fúria cheia. Guarda o que o jogador tinha e devolve depois.
+local cc_antes_da_luta
+function cc_luta(liga)
+  local inp = build.configTab.input
+  if liga and not cc_antes_da_luta then
+    local o = build.calcsTab.mainOutput
+    local v = { conditionKilledRecently = true, multiplierKilledRecently = 5, conditionHitRecently = true, conditionAttackedRecently = true,
+                conditionUsedSkillRecently = true, conditionHitRecentlyWithWeapon = true, conditionBeenHitRecently = true,
+                multiplierRage = o.MaximumRage and o.MaximumRage > 0 and o.MaximumRage or 30 }
+    cc_antes_da_luta = {}
+    for k, x in pairs(v) do
+      cc_antes_da_luta[k] = { inp[k] }
+      if inp[k] == nil or inp[k] == false or inp[k] == 0 then inp[k] = x end
+    end
+  elseif not liga and cc_antes_da_luta then
+    for k, x in pairs(cc_antes_da_luta) do inp[k] = x[1] end
+    cc_antes_da_luta = nil
+  else
+    return
+  end
+  build.configTab:BuildModList()
+  build.buildFlag = true
+  runCallback("OnFrame")
+end
+
+local function cc_atr(o)
+  local golpe
+  for _, k in ipairs(CC_GOLPES) do
+    local v = o[k .. "MaximumHitTaken"]
+    if v and (not golpe or v < golpe) then golpe = v end
+  end
+  return {
+    mana = (o.ManaRegenRecovery or 0) + (o.ManaLeechGainRate or 0) - (o.ManaPerSecondCost or 0),
+    vida_s = (o.LifeRegenRecovery or 0) + (o.LifeLeechGainRate or 0) - (o.LifePerSecondCost or 0),
+    fogo = o.FireResist or 0, gelo = o.ColdResist or 0, raio = o.LightningResist or 0, caos = o.ChaosResist or 0,
+    golpe = golpe or 0, vida = o.Life or 0, dano = o.CombinedDPS or 0,
+    forca = o.Str or 0, destreza = o.Dex or 0, inteligencia = o.Int or 0,
+    pede_forca = o.ReqStr or 0, pede_destreza = o.ReqDex or 0, pede_inteligencia = o.ReqInt or 0,
+    espirito = o.Spirit or 0, livre = o.SpiritUnreserved or 0,
+  }
+end
+
+-- Só interessa o que mexe em alguma coisa: o resto não vira sugestão
+local function cc_atr_mudou(a, b)
+  if math.abs(a.mana - b.mana) > 0.3 or math.abs(a.vida_s - b.vida_s) > 0.5 then return true end
+  for _, k in ipairs({ "fogo", "gelo", "raio", "caos", "forca", "destreza", "inteligencia", "espirito" }) do
+    if math.abs(a[k] - b[k]) >= 1 then return true end
+  end
+  if b.golpe > 0 and math.abs(a.golpe - b.golpe) > 0.005 * b.golpe then return true end
+  return b.dano > 0 and math.abs(a.dano - b.dano) > 0.003 * b.dano
+end
+
+function cc_atr_base()
+  local o = build.calcsTab.mainOutput
+  local r = cc_atr(o)
+  r.mana_livre, r.por_uso = o.ManaUnreserved or o.Mana or 0, o.ManaCost or 0
+  r.gasta, r.volta = o.ManaPerSecondCost or 0, (o.ManaRegenRecovery or 0) + (o.ManaLeechGainRate or 0)
+  r.usos = o.Speed or 0
+  r.golpes = {}
+  for _, k in ipairs(CC_GOLPES) do r.golpes[k] = o[k .. "MaximumHitTaken"] or 0 end
+  r.teto = { fogo = o.FireResistMax or 75, gelo = o.ColdResistMax or 75, raio = o.LightningResistMax or 75 }
+  local env = build.calcsTab.mainEnv
+  local skill = env and env.player and env.player.mainSkill
+  r.skill = skill and skill.activeEffect and skill.activeEffect.grantedEffect and skill.activeEffect.grantedEffect.name or ""
+  r.ascendencia = build.spec.curAscendClassName or ""
+  return cc_json.encode(r)
+end
+
+-- Cada passiva a até `alcance` pontos, com o caminho até ela, e tudo o que ela muda
+function cc_atr_passivas(alcance)
+  local spec = build.spec
+  local asc = spec.curAscendClassName
+  local calcFunc, ref = build.calcsTab:GetMiscCalculator()
+  local base, lista = cc_atr(ref), {}
+  for _, n in pairs(spec.nodes) do
+    if not n.alloc and n.path and n.pathDist and n.pathDist >= 1 and n.pathDist <= alcance
+       and (n.type == "Notable" or n.type == "Normal") and (not n.ascendancyName or n.ascendancyName == asc) then
+      local soma, ids = {}, {}
+      for i = #n.path, 1, -1 do
+        local pn = n.path[i]
+        if not pn.alloc then soma[pn] = true; ids[#ids + 1] = pn.id end
+      end
+      local ok, saida = pcall(calcFunc, { addNodes = soma })
+      if ok and #ids > 0 then
+        local m = cc_atr(saida)
+        if cc_atr_mudou(m, base) then
+          lista[#lista + 1] = { id = n.id, nome = n.dn or "", efeitos = n.sd or {}, pontos = #ids, caminho = ids,
+                                ascendencia = n.ascendancyName and true or nil, m = m }
+        end
+      end
+    end
+  end
+  return cc_json.encode({ base = base, lista = lista })
+end
+
+-- Cada runa que cabe em cada peça, com tudo o que ela muda
+function cc_atr_runas(slots)
+  local calcFunc, ref = build.calcsTab:GetMiscCalculator()
+  local base, lista = cc_atr(ref), {}
+  for _, slot in ipairs(slots) do
+    local item = cc_equipado(slot)
+    if item and not item.corrupted and (item.base.weapon or item.base.armour) and (item.base.socketLimit or 0) >= 1 then
+      local abre = (item.itemSocketCount or 0) == 0
+      if abre then item = cc_copia(item); cc_abrir_encaixe(item) end
+      local vagas, vazias = item.itemSocketCount, 0
+      for i = 1, vagas do if (item.runes[i] or "None") == "None" then vazias = vazias + 1 end end
+      for _, runa in ipairs(build.itemsTab:GetValidRunesForItem(item)) do
+        if runa.name ~= "None" and (runa.req or 0) <= (build.characterLevel or 1) then
+          local n = math.min(vagas, runa.limit or vagas)
+          if vazias > 0 and vazias < n then n = vazias end
+          local ok, novo, saem = pcall(cc_com_runa, item, runa.name, n)
+          if ok then
+            local ok2, saida = pcall(calcFunc, { repSlotName = slot, repItem = novo })
+            if ok2 then
+              local m = cc_atr(saida)
+              if cc_atr_mudou(m, base) then
+                lista[#lista + 1] = { slot = slot, nome = runa.name, n = n, linhas = runa.lines, saem = saem, abre = abre or nil, m = m }
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  return cc_json.encode({ base = base, lista = lista })
+end
+
+-- A skill principal sem cada suporte que tem, e com cada suporte que caberia
+function cc_atr_suportes()
+  local tab = build.skillsTab
+  local grupo = tab.socketGroupList[build.mainSocketGroup]
+  local base = cc_atr(cc_recalcular())
+  local r = { base = base, tirar = {}, por = {} }
+  if not grupo or base.dano <= 0 then return cc_json.encode(r) end
+  local tem, suportes = {}, {}
+  for _, g in ipairs(grupo.gemList) do
+    if g.gemId then tem[g.gemId] = true end
+    local ef = g.gemData and g.gemData.grantedEffect
+    if ef and ef.support and g.enabled ~= false then
+      suportes[#suportes + 1] = g
+      g.enabled = false
+      local ok, s = pcall(function() tab:ProcessSocketGroup(grupo) return cc_recalcular() end)
+      g.enabled = true
+      if ok then r.tirar[#r.tirar + 1] = { nome = g.nameSpec, m = cc_atr(s) } end
+    end
+  end
+  tab:ProcessSocketGroup(grupo)
+  local ativos = grupo.displaySkillList or {}
+  local nivel = build.characterLevel or 1
+  for gemId, gd in pairs(build.data.gems) do
+    local ef = gd.grantedEffect
+    if ef and ef.support and not ef.fromItem and not ef.fromTree and not ef.legacy and not tem[gemId] and not (cc_fora and cc_fora[gd.name])
+       and (ef.levels and ef.levels[1] and ef.levels[1].levelRequirement or 1) <= nivel then
+      local serve = false
+      for _, as in ipairs(ativos) do
+        if calcLib.canGrantedEffectSupportActiveSkill(ef, as) then serve = true break end
+      end
+      if serve then
+        table.insert(grupo.gemList, { nameSpec = gd.name, gemId = gemId, skillId = gd.grantedEffectId, level = 1, quality = 0, enabled = true,
+                                      enableGlobal1 = true, enableGlobal2 = false, count = 1, statSet = { index = 1 }, statSetCalcs = { index = 1 } })
+        local ok, s = pcall(function() tab:ProcessSocketGroup(grupo) return cc_recalcular() end)
+        table.remove(grupo.gemList)
+        if ok then
+          local m = cc_atr(s)
+          if m.mana - base.mana > 0.5 then r.por[#r.por + 1] = { nome = gd.name, gemId = gemId, linhagem = ef.isLineage and true or nil, m = m } end
+        end
+      end
+    end
+  end
+  -- com os encaixes cheios não dá para só pôr: mede no lugar de cada suporte que a skill tem e fica a melhor troca
+  r.cheio = #suportes >= CC_ENCAIXES
+  if r.cheio then
+    for _, x in ipairs(r.por) do
+      local gd = build.data.gems[x.gemId]
+      for _, sai in ipairs(suportes) do
+        sai.enabled = false
+        table.insert(grupo.gemList, { nameSpec = gd.name, gemId = x.gemId, skillId = gd.grantedEffectId, level = 1, quality = 0, enabled = true,
+                                      enableGlobal1 = true, enableGlobal2 = false, count = 1, statSet = { index = 1 }, statSetCalcs = { index = 1 } })
+        local ok, s = pcall(function() tab:ProcessSocketGroup(grupo) return cc_recalcular() end)
+        table.remove(grupo.gemList)
+        sai.enabled = true
+        if ok then
+          local m = cc_atr(s)
+          if not x.troca or m.mana > x.troca.m.mana + 0.05 or (math.abs(m.mana - x.troca.m.mana) <= 0.05 and m.dano > x.troca.m.dano) then
+            x.troca = { sai = sai.nameSpec, m = m }
+          end
+        end
+      end
+    end
+  end
+  for _, x in ipairs(r.por) do x.gemId = nil end
+  tab:ProcessSocketGroup(grupo)
+  cc_recalcular()
+  return cc_json.encode(r)
+end
+
+-- As skills que ficam ligadas e cabem no espírito livre de hoje
+function cc_atr_espirito()
+  local tab = build.skillsTab
+  local base = cc_atr(cc_recalcular())
+  local r = { base = base, lista = {} }
+  local tem, nivel = {}, build.characterLevel or 1
+  for _, gr in ipairs(tab.socketGroupList) do
+    for _, g in ipairs(gr.gemList) do if g.gemId then tem[g.gemId] = true end end
+  end
+  for gemId, gd in pairs(build.data.gems) do
+    local ef = gd.grantedEffect
+    if ef and not ef.support and not ef.fromItem and not ef.fromTree and not ef.legacy and gd.tags and gd.tags.persistent
+       and not tem[gemId] and not (cc_fora and cc_fora[gd.name]) then
+      local lv
+      for i = 20, 1, -1 do
+        local l = ef.levels and ef.levels[i]
+        if l and (l.levelRequirement or 0) <= nivel then lv = i break end
+      end
+      local custo = lv and ef.levels[lv].spiritReservationFlat
+      if custo and custo > 0 and custo <= base.livre then
+        local grupo = { label = "", enabled = true, slotEnabled = true, gemList = { {
+          nameSpec = gd.name, gemId = gemId, skillId = gd.grantedEffectId, level = lv, quality = 0, enabled = true,
+          enableGlobal1 = true, enableGlobal2 = false, count = 1, statSet = { index = 1 }, statSetCalcs = { index = 1 } } } }
+        table.insert(tab.socketGroupList, grupo)
+        local ok, s = pcall(function() tab:ProcessSocketGroup(grupo) return cc_recalcular() end)
+        table.remove(tab.socketGroupList)
+        if ok then r.lista[#r.lista + 1] = { nome = gd.name, custo = custo, m = cc_atr(s) } end
+      end
+    end
+  end
+  cc_recalcular()
+  return cc_json.encode(r)
+end
+
+-- Várias mudanças somadas, uma depois da outra: passivas (com o caminho) e suportes tirados da skill principal
+function cc_atr_passos(pedido)
+  local passos = cc_json.decode(pedido)
+  local tab = build.skillsTab
+  local grupo = tab.socketGroupList[build.mainSocketGroup]
+  local itens = build.itemsTab
+  local soma, desligados, guardados, r = {}, {}, {}, {}
+  r[1] = cc_atr(cc_recalcular())
+  for _, p in ipairs(passos) do
+    if p.runa then
+      local item = cc_equipado(p.runa.slot)
+      if item then
+        local base = item
+        if (item.itemSocketCount or 0) == 0 then base = cc_copia(item); cc_abrir_encaixe(base) end
+        local ok, novo = pcall(cc_com_runa, base, p.runa.nome, p.runa.n)
+        if ok then
+          novo.id = item.id
+          if not guardados[item.id] then guardados[item.id] = item end
+          itens.items[item.id] = novo
+          cc_recalcular()
+        end
+      end
+    elseif p.no then
+      local n = build.spec.nodes[p.no]
+      if n and n.path then
+        for i = #n.path, 1, -1 do
+          local pn = n.path[i]
+          if not pn.alloc then soma[pn] = true end
+        end
+      end
+    elseif p.tirar and grupo then
+      for _, g in ipairs(grupo.gemList) do
+        if g.nameSpec == p.tirar and g.enabled ~= false then
+          g.enabled = false; desligados[#desligados + 1] = g
+        end
+      end
+      tab:ProcessSocketGroup(grupo); cc_recalcular()
+    end
+    local calcFunc = build.calcsTab:GetMiscCalculator()
+    local ok, saida = pcall(calcFunc, { addNodes = soma })
+    r[#r + 1] = ok and cc_atr(saida) or false
+  end
+  for _, g in ipairs(desligados) do g.enabled = true end
+  for id, item in pairs(guardados) do itens.items[id] = item end
+  if grupo then tab:ProcessSocketGroup(grupo) end
+  cc_recalcular()
+  return cc_json.encode(r)
+end
+
+-- Peças no lugar das de hoje, uma por vez (as do guia), com tudo o que cada uma muda
+function cc_atr_itens(pedido)
+  local calcFunc, ref = build.calcsTab:GetMiscCalculator()
+  local r = { base = cc_atr(ref), lista = {} }
+  for i, x in ipairs(cc_json.decode(pedido)) do
+    local ok, item = pcall(function() return new("Item"):Item(x.texto) end)
+    if ok and item and item.base then
+      local ok2, saida = pcall(calcFunc, { repSlotName = x.slot, repItem = item })
+      if ok2 then r.lista[#r.lista + 1] = { i = i, m = cc_atr(saida) } end
+    end
+  end
+  return cc_json.encode(r)
+end
+
+-- A outra mão de quem usa arma de duas mãos: com a Giant's Blood cabe um escudo, um cetro ou outra arma igual
+function cc_atr_armas(pedido)
+  local arma = cc_equipado("Weapon 1")
+  local r = { lista = {} }
+  if not arma or not CC_DUAS_MAOS[arma.type or ""] then return cc_json.encode(r) end
+  local no
+  for _, n in pairs(build.spec.nodes) do if n.dn == CC_GIGANTE then no = n break end end
+  if not no or not (no.alloc or no.path) then return cc_json.encode(r) end
+  local soma, ids = {}, {}
+  if not no.alloc then
+    for i = #no.path, 1, -1 do
+      local pn = no.path[i]
+      if not pn.alloc then soma[pn] = true; ids[#ids + 1] = pn.id end
+    end
+  end
+  local calcFunc, ref = build.calcsTab:GetMiscCalculator()
+  r.base, r.no, r.caminho, r.tem = cc_atr(ref), no.id, ids, no.alloc and true or false
+  r.ocupada = cc_equipado("Weapon 2") and true or false
+  local function medir(chave, item)
+    local ok, saida = pcall(calcFunc, { addNodes = soma, repSlotName = "Weapon 2", repItem = item })
+    if ok then r.lista[#r.lista + 1] = { chave = chave, m = cc_atr(saida) } end
+  end
+  local ok, copia = pcall(function() return new("Item"):Item(arma:BuildRaw()) end)
+  if ok and copia and copia.base then medir("igual", copia) end
+  for i, x in ipairs(cc_json.decode(pedido)) do
+    local ok2, item = pcall(function() return new("Item"):Item(x.texto) end)
+    if ok2 and item and item.base then medir(i, item) end
+  end
+  return cc_json.encode(r)
+end
+
+-- Recursos de classe (glória, cargas, fúria): quais as skills da build usam, e o que mexe em cada um
+function cc_atr_recursos(pedido)
+  local recursos = cc_json.decode(pedido)
+  local spec = build.spec
+  local asc = spec.curAscendClassName
+  local calcFunc, ref = build.calcsTab:GetMiscCalculator()
+  local dano = ref.CombinedDPS or 0
+  local tem, minhas = {}, {}
+  for _, gr in ipairs(build.skillsTab.socketGroupList) do
+    if gr.enabled ~= false then
+      for _, g in ipairs(gr.gemList) do
+        local ef = g.gemData and g.gemData.grantedEffect
+        if ef and g.enabled ~= false then
+          if g.gemId then tem[g.gemId] = true end
+          if not ef.support then minhas[#minhas + 1] = { nome = g.nameSpec, texto = (ef.description or ""):lower() } end
+        end
+      end
+    end
+  end
+  local r = {}
+  for _, rec in ipairs(recursos) do
+    local usam = {}
+    for _, s in ipairs(minhas) do if s.texto:find(rec.padrao) then usam[#usam + 1] = s.nome end end
+    if #usam > 0 then
+      local nos, gemas = {}, {}
+      for _, n in pairs(spec.nodes) do
+        if not n.alloc and n.path and n.pathDist and n.pathDist >= 1 and n.pathDist <= rec.alcance
+           and (n.type == "Notable" or n.type == "Normal") and (not n.ascendancyName or n.ascendancyName == asc)
+           and table.concat(n.sd or {}, " "):lower():find(rec.padrao) then
+          local soma, ids = {}, {}
+          for i = #n.path, 1, -1 do
+            local pn = n.path[i]
+            if not pn.alloc then soma[pn] = true; ids[#ids + 1] = pn.id end
+          end
+          local ok, saida = pcall(calcFunc, { addNodes = soma })
+          nos[#nos + 1] = { id = n.id, nome = n.dn or "", efeitos = n.sd or {}, pontos = #ids, caminho = ids,
+                            ascendencia = n.ascendancyName and true or nil,
+                            dano = ok and dano > 0 and 100 * ((saida.CombinedDPS or 0) - dano) / dano or 0 }
+        end
+      end
+      local nivel = build.characterLevel or 1
+      for gemId, gd in pairs(build.data.gems) do
+        local ef = gd.grantedEffect
+        local texto = ef and (ef.description or ""):lower() or ""
+        if ef and not tem[gemId] and not ef.fromItem and not ef.fromTree and not ef.legacy and not (cc_fora and cc_fora[gd.name])
+           and (ef.levels and ef.levels[1] and ef.levels[1].levelRequirement or 1) <= nivel
+           and texto:find(rec.padrao) and (texto:find("gain") or texto:find("grant") or texto:find("generat") or texto:find("build")) then
+          gemas[#gemas + 1] = { nome = gd.name, suporte = ef.support and true or nil }
+        end
+      end
+      r[#r + 1] = { chave = rec.chave, usam = usam, nos = nos, gemas = gemas }
+    end
+  end
+  return cc_json.encode(r)
+end
+
 function cc_mana()
   local o = build.calcsTab.mainOutput
   return cc_json.encode({ mana = o.ManaUnreserved or o.Mana or 0, gasta = o.ManaPerSecondCost or 0,
@@ -1212,5 +1598,59 @@ class Motor:
             return json.loads(r) if r else None
         return self._executar(tarefa)
 
+
+    def _com_fora(self, caminho: Path, funcao, espera: float = 600, luta: bool = False):
+        """`luta`: mede como no meio da luta (matou e acertou agora há pouco, fúria cheia) e devolve a build como estava."""
+        def tarefa():
+            self._garantir_build(caminho)
+            g = self._lua.globals()
+            g.cc_fora = self._lua.table_from(dict.fromkeys(fora_do_jogo.FORA, True))  # o jogo não dá mais
+            if not luta:
+                return json.loads(funcao(g))
+            g.cc_luta(True)
+            try:
+                return json.loads(funcao(g))
+            finally:
+                g.cc_luta(False)
+        return self._executar(tarefa, espera=espera)
+
+    def atributos(self, caminho: Path, luta: bool = False) -> dict:
+        """Os números da build que a tela Atributos julga: mana, resistências, golpe máximo, atributos e espírito."""
+        return self._com_fora(caminho, lambda g: g.cc_atr_base(), 120, luta)
+
+    def atributos_das_passivas(self, caminho: Path, alcance: int, luta: bool = False) -> dict:
+        return self._com_fora(caminho, lambda g: g.cc_atr_passivas(alcance), luta=luta)
+
+    def atributos_das_runas(self, caminho: Path, slots: list[str], luta: bool = False) -> dict:
+        return self._com_fora(caminho, lambda g: g.cc_atr_runas(self._lua.table_from(slots)), luta=luta)
+
+    def atributos_dos_suportes(self, caminho: Path, luta: bool = False) -> dict:
+        return self._com_fora(caminho, lambda g: g.cc_atr_suportes(), luta=luta)
+
+    def atributos_do_espirito(self, caminho: Path, luta: bool = False) -> dict:
+        def medir(g):
+            try:
+                return g.cc_atr_espirito()
+            finally:
+                # pôr e tirar dezenas de skills deixa as contas seguintes bem mais lentas, com os mesmos números:
+                # a build é aberta de novo no próximo pedido
+                self._carregada = None
+        return self._com_fora(caminho, medir, luta=luta)
+
+    def atributos_somados(self, caminho: Path, passos: list[dict], luta: bool = False) -> list:
+        """A build depois de cada passo, somando: {"no": id} põe a passiva, {"tirar": nome} tira o suporte,
+        {"runa": {"slot", "nome", "n"}} põe a runa na peça."""
+        return self._com_fora(caminho, lambda g: g.cc_atr_passos(json.dumps(passos)), luta=luta)
+
+    def atributos_dos_itens(self, caminho: Path, itens: list[dict], luta: bool = False) -> dict:
+        """Cada peça ({"slot", "texto"}) no lugar da de hoje; `i` é a posição dela no pedido, a partir de 1."""
+        return self._com_fora(caminho, lambda g: g.cc_atr_itens(json.dumps(itens)), luta=luta)
+
+    def atributos_das_armas(self, caminho: Path, itens: list[dict], luta: bool = False) -> dict:
+        """A outra mão de quem usa arma de duas mãos, com a Giant's Blood: uma arma igual e cada peça de `itens`."""
+        return self._com_fora(caminho, lambda g: g.cc_atr_armas(json.dumps(itens)), luta=luta)
+
+    def recursos_de_classe(self, caminho: Path, recursos: list[dict], luta: bool = False) -> list:
+        return self._com_fora(caminho, lambda g: g.cc_atr_recursos(json.dumps(recursos)), luta=luta)
 
 motor = Motor()

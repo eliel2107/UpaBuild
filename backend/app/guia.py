@@ -254,14 +254,15 @@ def trazer(caminho: Path, lido: dict) -> str:
             if g and g["nome"] not in vistas:
                 vistas.add(g["nome"])
                 skills.append({**g, "nivel": s["nivel"], "suportes": [x for x in map(gema, s["suportes"]) if x]})
-        itens = {}
-        for slot, item in e["itens"].items():
-            if item.get("unico") in d["unicos"] or (item.get("base") and colar.base(item["base"])):
-                itens[slot] = item
-            else:
-                fora += 1
+        itens, itens2 = {}, {}
+        for de, para in ((e["itens"], itens), (e.get("itens2") or {}, itens2)):
+            for slot, item in de.items():
+                if item.get("unico") in d["unicos"] or (item.get("base") and colar.base(item["base"])):
+                    para[slot] = item
+                else:
+                    fora += 1
         etapas.append({"nome": e["nome"], "nivel": e["nivel"], "nos": [n for n in ids if n is not None],
-                       "sets": sets, "skills": skills, "itens": itens})
+                       "sets": sets, "skills": skills, "itens": itens, "itens2": itens2})
     principal = gema(lido["principal"])
     classe = lido.get("classe") or re.sub(r"\d+$", "", lido["ascensao"])
     g = {**{k: lido[k] for k in ("origem", "titulo", "autor", "link", "notas")}, "classe": classe, "fora": fora,
@@ -691,6 +692,20 @@ class _Medicao:
             "ordem": (9 if espera else 3, -(dano + vida)),
         }
 
+    def so_mostrar(self, slot: str, item: dict, set_: int = 1) -> dict:
+        """A peça do guia sem conta nenhuma: a que não dá para comparar com a do jogador, ou a do set II de armas."""
+        unicos = self.d["unicos"]
+        unico, base = unicos.get(item.get("unico")), self._base_do_item(item)
+        usado = self.build.slots.get(slot) if set_ == 1 else None
+        return {
+            "id": f"item:{slot}:{set_}:{zlib.crc32(_texto_do_item(item, unicos).encode())}", "tipo": "item", "slot": slot,
+            "item": _rotulos(unico["nome"] if unico else "", base), "nivel": unico["nivel"] if unico else (colar.base(base).get("req") or {}).get("level", 0),
+            "dano": None, "vida": None, "liga": False, "resistencias": {}, "falta": [], "espera": None, "nos": None, "alvo": None, "arma_junto": None,
+            "mods": _mods_do_unico(unico) if unico else [_mod_pt(m) for m in [*item["implicitos"], *item["mods"]]], "por_mod": [],
+            "preco": self.precos.get((unico["nome"], base)) if unico else None, "trade": _link(item, unicos), "alternativas": [],
+            "igual": bool(unico and usado and usado.nome == unico["nome"]), "ordem": (9, 0),
+        }
+
     # --- skills
     def gema(self, s: dict) -> dict:
         return {"nome": s["nome"], "pt": traducao.gema(s["nome"]), "icone": traducao.icone_da_gema(s["nome"]), "tem": s["nome"] in self.skills,
@@ -722,8 +737,14 @@ class _Medicao:
         with ThreadPoolExecutor(max_workers=6) as grupo:  # imagem e descrição vêm da internet na primeira vez
             gemas = list(grupo.map(self.gema, self.e["skills"]))
         saida = {"nome": self.e["nome"], "passou": False, "passos": [], "nao_copiar": [], "skills": gemas, "sem_efeito": 0, "depois": 0,
-                 "livres": self.livres, "sem_dano": not self.base.get("CombinedDPS")}
+                 "livres": self.livres, "sem_dano": not self.base.get("CombinedDPS"), "outras": [], "set2": []}
+        saida["set2"] = [self.so_mostrar(slot, item, 2) for slot, item in (self.e.get("itens2") or {}).items()]
         if not ultima and _contar(self.e, self.nos, self.meus, self.skills)["pct"] >= JA_PASSOU:
+            # o set continua à vista, só sem a conta de cada peça
+            saida["outras"] = [self.so_mostrar(slot, item) for slot, item in self.e["itens"].items()]
+            _em_portugues(saida["outras"] + saida["set2"])
+            for p in saida["outras"] + saida["set2"]:
+                del p["ordem"]
             return {**saida, "passou": True}
         passos, saida["sem_efeito"], saida["depois"] = self.passivas()
         passos += self.passos_de_skill(gemas)
@@ -732,10 +753,12 @@ class _Medicao:
             if p:
                 bom = p["liga"] or (p["dano"] + p["vida"] >= VALE and p["dano"] >= -5 and p["vida"] >= -15)
                 (passos if bom else saida["nao_copiar"]).append(p)
+            else:
+                saida["outras"].append(self.so_mostrar(slot, item))
         passos.sort(key=lambda p: p["ordem"])
         saida["nao_copiar"].sort(key=lambda p: p["ordem"][1])
-        _em_portugues(passos + saida["nao_copiar"])
-        for p in passos + saida["nao_copiar"]:
+        _em_portugues(passos + saida["nao_copiar"] + saida["outras"] + saida["set2"])
+        for p in passos + saida["nao_copiar"] + saida["outras"] + saida["set2"]:
             del p["ordem"]
         return {**saida, "passos": passos}
 

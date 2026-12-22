@@ -59,6 +59,7 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `atalho.py` | Tecla que avalia o item copiado, só com o jogo na frente |
 | `guia_leitura.py` | Lê a build a seguir: arquivo do Mobalytics, código do PoB2 (colado ou pelo link de pobb.in, Maxroll, pob.codes e poe2db) e busca nos downloads |
 | `guia.py` | Compara a build seguida com a do jogador e monta os passos |
+| `atributos.py` | Os pontos fracos da build (resistências, mana, golpe máximo, atributos, espírito) e o que resolve cada um |
 | `principal.py` | Skill que mede o dano, quando o jogador escolhe outra |
 | `janela.py` | A janela do programa, desenhada pelo WebView2 do Windows (pywebview) |
 | `barra.py` | Sem o WebView2, a janela é do Edge ou Chrome: apresenta-a ao Windows como UpaBuild na barra de tarefas |
@@ -70,14 +71,15 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | Arquivo | Faz |
 |---|---|
 | `App.tsx` | A casca: escolhe a build, troca de tela e ouve os avisos do servidor |
-| `Agora.tsx`, `Seguir.tsx`, `Avaliar.tsx`, `Arvore.tsx`, `Equipamento.tsx`, `Personagem.tsx`, `Sessao.tsx` | Uma tela cada |
-| `Campanha.tsx`, `Faixa.tsx` | Bônus da campanha e faixa de medidas, usados na tela Personagem |
+| `Agora.tsx`, `Seguir.tsx`, `Avaliar.tsx`, `Atributos.tsx`, `Arvore.tsx`, `Equipamento.tsx`, `Personagem.tsx`, `Sessao.tsx` | Uma tela cada |
+| `Campanha.tsx`, `Faixa.tsx` | Bônus da campanha, na tela Personagem, e a faixa de medidas da tela Início |
+| `MiniArvore.tsx` | O desenho de uma passiva e o recorte da árvore com o caminho de um passo, usados no Seguir build |
 | `Simulacao.tsx` | Campo de colar e tabelas de antes e depois, usados em Avaliar e Equipamento |
 | `Melhorar.tsx` | "Melhorar o que uso", a segunda parte da tela Equipamento |
 | `busca.tsx` | Item recomendado, orçamento e montagem da busca |
 | `Menu.tsx` | Menu da esquerda e avisos legais |
 | `Ajustes.tsx`, `Conta.tsx` | Perfis de cores, tecla do atalho e a atualização automática, numa janela só |
-| `Criar.tsx`, `Evolucao.tsx`, `criar.css` | Criar build e Evolução por ato (esta também no fim do Seguir build) |
+| `Criar.tsx`, `Evolucao.tsx`, `criar.css` | Criar build e Evolução por ato (esta também numa aba do Seguir build) |
 | `extras.tsx` | Telas que entram no menu depois de outra (Criar build, depois de Seguir build) |
 | `base.tsx`, `tipos.ts`, `telas.ts`, `lugares.ts` | Peças pequenas, tipos da API, lista de telas e lugar de cada peça no boneco |
 | `Fundo.tsx` | Fundo em galeria |
@@ -150,6 +152,10 @@ Ao publicar uma versão:
 (ou `.build`) é o arquivo que o próprio jogo usa no planejador, com passivas e gemas pelo código interno; o código do
 PoB2 é XML comprimido, e cada árvore dele vira uma etapa. Os dois são dado de fora: há limite de tamanho antes e depois
 de descomprimir, nada é extraído para o disco e XML com DOCTYPE é recusado.
+
+Do arquivo vêm também as armas do set II (`itens2`) e os sets de armas das passivas. O arquivo só marca os sets I e II;
+numa build com o terceiro set, os pontos dele são os que aparecem só no fim da lista, depois da ascendência, e podem
+vir incompletos.
 
 `guia.py` troca os códigos pelos dados do motor e guarda as builds em `guias.json`, junto de quem
 segue cada uma. O vínculo é com o personagem, e não com o arquivo (a build do PoB2 e a automática dividem o mesmo), e os
