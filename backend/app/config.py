@@ -5,6 +5,7 @@ e por fim o que for achado no computador (pasta Documentos, bibliotecas da Steam
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -36,6 +37,11 @@ def _arquivo_de_config() -> dict:
         return d if isinstance(d, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+def copia() -> str:
+    """Qual cópia do programa é esta: a instalada, uma portátil ou a do código. Cada uma tem a sua pasta de dados."""
+    return hashlib.sha256(str(ESTADO.resolve()).lower().encode()).hexdigest()[:16]
 
 
 def _registro(chave: str, valor: str) -> str | None:

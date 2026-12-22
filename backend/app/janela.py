@@ -88,11 +88,10 @@ class _Ponte:
         pintar_barra(webview.windows[0].native.Handle.ToInt32(), str(cor))
 
 
-def abrir(url: str, fechar: threading.Event | None = None) -> bool:
-    """Abre a janela e só volta quando ela é fechada, pelo jogador ou por `fechar`. Falso se este Windows não tem o que é
-    preciso."""
+def disponivel() -> bool:
+    """Se este Windows tem o que a janela própria precisa."""
     try:
-        import webview
+        import webview  # noqa: F401
         from webview.platforms import winforms
     except Exception as e:  # sem .NET ou sem a biblioteca
         print(f"janela própria indisponível: {e}")
@@ -100,6 +99,15 @@ def abrir(url: str, fechar: threading.Event | None = None) -> bool:
     if winforms.renderer != "edgechromium":
         print("janela própria indisponível: falta o WebView2")
         return False
+    return True
+
+
+def abrir(url: str, fechar: threading.Event | None = None) -> bool:
+    """Abre a janela e só volta quando ela é fechada, pelo jogador ou por `fechar`. Falso se este Windows não tem o que é
+    preciso."""
+    if not disponivel():
+        return False
+    import webview
     trazer_preferencias()
     tela = webview.screens[0]
     janela = webview.create_window(TITULO, url, width=min(1600, tela.width - 40), height=min(900, tela.height - 80),
