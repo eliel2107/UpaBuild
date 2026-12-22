@@ -336,5 +336,12 @@
   "{0} · set {1}": "{0} · set {1}",
   "{0}: nada mudou no site desde a última vez.": "{0}: nada cambió en el sitio desde la última vez.",
   "{0}: só {1}": "{0}: solo {1}",
-  "É preciso concordar com o aviso para ligar.": "Hay que aceptar el aviso para activarla."
+  "É preciso concordar com o aviso para ligar.": "Hay que aceptar el aviso para activarla.",
+  "Não pode ser atordoado": "No puedes ser aturdido",
+  "Imune a congelamento": "Inmune a la congelación",
+  "Imune a incêndio": "Inmune a la ignición",
+  "Imune a eletrificação": "Inmune a la electrocución",
+  "Imune a envenenamento": "Inmune al veneno",
+  "Usado quando você é amaldiçoado": "Se usa cuando te maldicen",
+  "{0} por {1} s": "{0} durante {1} s"
 }

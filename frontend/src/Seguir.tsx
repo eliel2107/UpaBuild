@@ -30,6 +30,7 @@ interface GemaDoGuia { nome: string; pt: string; icone: string | null; tem: bool
 interface SuporteDoGuia { nome: string; pt: string; icone: string | null; tem: boolean; descricao: string | null; fora: boolean }
 interface PassoBase { id: string; dano: number | null; vida: number | null; espera: "pontos" | "nivel" | "atributos" | null }
 export interface PassoDeNo extends PassoBase { tipo: "no"; nome: string; nos: number[]; alvo: number; pontos: number; asc: boolean; set: number; efeitos: string[] }
+type PecaDoCinto = PassoDeItem & { efeito: string[] };
 interface PassoDeItem extends PassoBase {
   tipo: "item"; slot: string; item: Rotulos; nivel: number; liga: boolean; resistencias: Record<string, number>; falta: { atributo: string; pede: number; tem: number }[];
   nos: number[] | null; alvo: number | null; arma_junto: Rotulos | null; mods: string[]; por_mod: { mod: string; dano: number; vida: number }[];
@@ -43,6 +44,8 @@ interface Medida {
   nome: string; passou: boolean; passos: Passo[]; nao_copiar: PassoDeItem[]; skills: GemaDoGuia[]; sem_efeito: number; depois: number; livres: number; sem_dano: boolean;
   /** Peças do guia sem conta (iguais às do jogador ou que não dá para comparar) e as armas do set II. */
   outras?: PassoDeItem[]; set2?: PassoDeItem[];
+  /** Frascos e patuás da etapa. Nulo: a build foi guardada antes de o painel ler essa parte. */
+  cinto?: PecaDoCinto[] | null;
 }
 
 const ROMANO = ["", "I", "II", "III"];
@@ -52,6 +55,7 @@ const NOME_DO_ATRIBUTO: Record<string, string> = { Str: tr("Força"), Dex: tr("D
 const PECA: Record<string, string> = {
   "Weapon 1": tr("Arma"), "Weapon 2": tr("Mão secundária"), Helmet: tr("Elmo"), "Body Armour": tr("Peitoral"), Gloves: tr("Luvas"), Boots: tr("Botas"), Belt: tr("Cinto"),
   Amulet: tr("Amuleto"), "Ring 1": tr("Anel 1"), "Ring 2": tr("Anel 2"),
+  "Flask 1": tr("Frasco 1"), "Flask 2": tr("Frasco 2"), "Charm 1": tr("Patuá 1"), "Charm 2": tr("Patuá 2"), "Charm 3": tr("Patuá 3"),
 };
 const primeira = (t: string) => t[0].toUpperCase() + t.slice(1);
 const nomeDaPeca = (i: Rotulos) => i.nome ?? i.base_pt;
@@ -501,22 +505,24 @@ function useBuscaDaPeca(p: PassoDeItem, build: string, nivel: number) {
     slot: p.slot, base: p.item.base, nivel: soEquipavel ? nivel : null, moeda: orcamento?.moeda ?? "qualquer", preco: orcamento?.preco || null,
     mods: escolhidos.map((m) => ({ id: m.id, minimo: Number(marcados[m.id].replace(",", ".")) || m.minimo })),
   });
-  const n = escolhidos.length;
+  // frasco e patuá podem ir só com a base, que é o que diz o que eles fazem
+  const n = escolhidos.length, pronta = n > 0 || doCinto(p.slot);
   useEffect(() => {
     setUrl(null);
-    if (n === 0) return;
+    if (!pronta) return;
     let vivo = true;
     fetch("/api/guia/busca", { method: "POST", headers: { "Content-Type": "application/json" }, body: pedido })
       .then((r) => (r.ok ? r.json() : null)).then((r) => vivo && setUrl(r?.url ?? null)).catch(() => {});
     return () => { vivo = false; };
-  }, [pedido, n]);
+  }, [pedido, pronta]);
   const gravar = (novo: Record<string, string>) => { setMarcados(novo); localStorage.setItem(chave, JSON.stringify(novo)); };
   const alternar = (id: string, minimo: number) => {
     const { [id]: tinha, ...resto } = marcados;
     gravar(tinha === undefined ? { ...marcados, [id]: String(minimo) } : resto);
   };
-  return { marcados, escolhidos, url, orcamento, nivel, soEquipavel, setSoEquipavel, alternar, mudar: (id: string, v: string) => gravar({ ...marcados, [id]: v }) };
+  return { marcados, escolhidos, pronta, url, orcamento, nivel, soEquipavel, setSoEquipavel, alternar, mudar: (id: string, v: string) => gravar({ ...marcados, [id]: v }) };
 }
+const doCinto = (slot: string) => /^(Flask|Charm)/.test(slot);
 type BuscaDaPeca = ReturnType<typeof useBuscaDaPeca>;
 
 /** O mod com o mínimo pedido. Em "10 a 20 de dano" o trade filtra pela média, então o mínimo vai à parte. */
@@ -525,9 +531,9 @@ const comMinimo = (texto: string, minimo: string) =>
 
 function BotaoDaBusca({ b }: { b: BuscaDaPeca }) {
   const n = b.escolhidos.length;
-  return n > 0 && b.url
-    ? <LinkTrade className="botao solido" href={b.url}>{tr("Buscar com")} {n === 1 ? tr("este mod") : tr("estes {0} mods", n)} <span aria-hidden="true">↗</span></LinkTrade>
-    : <button type="button" className="botao solido" disabled>{n === 0 ? tr("Marque pelo menos um mod") : tr("Montando a busca…")}</button>;
+  return b.pronta && b.url
+    ? <LinkTrade className="botao solido" href={b.url}>{n === 0 ? tr("Buscar esta base") : <>{tr("Buscar com")} {n === 1 ? tr("este mod") : tr("estes {0} mods", n)}</>} <span aria-hidden="true">↗</span></LinkTrade>
+    : <button type="button" className="botao solido" disabled>{!b.pronta ? tr("Marque pelo menos um mod") : tr("Montando a busca…")}</button>;
 }
 
 function EscolherMods({ p, b, meus }: { p: PassoDeItem; b: BuscaDaPeca; meus: Set<string> }) {
@@ -645,6 +651,28 @@ function FichaDoGuia({ x, set, vez, painel, versao, verArvore }: { x: DoSet; set
   );
 }
 
+/** Frasco ou patuá do guia: o que ele faz e a busca no trade, sem conta de ganho. */
+function FichaDoCinto({ p, build }: { p: PecaDoCinto; build: { arquivo: string; nivel: number } }) {
+  const b = useBuscaDaPeca(p, build.arquivo, build.nivel), patua = p.slot.startsWith("Charm");
+  return (
+    <div className={"sg-ficha " + qualidadeDoCinto(p)}>
+      <h2><span className="nome-do-item">{nomeDaPeca(p.item)}</span></h2>
+      <p className="rotulo">{tr("{0} do guia", PECA[p.slot])} · {p.item.unico ? tr("único, base {0}", p.item.base_pt) : p.mods.length ? tr("mágico") : tr("sem mods no guia")}{p.nivel ? ` · ${tr("pede nível {0}", p.nivel)}` : ""}</p>
+      {p.igual && <p className="sg-estado"><span className="sit-ok">{p.item.unico ? tr("✓ Você já usa este.") : tr("✓ Você já usa um desta base.")}</span></p>}
+      <div className="acoes">
+        {!p.item.unico ? <BotaoDaBusca b={b} /> : p.trade && <LinkTrade className="botao solido" href={p.trade}>{tr("Ver no trade ↗")}</LinkTrade>}
+        {p.preco !== null && <span className="rotulo">{emExalted(p.preco)} · {tr("referência do poe.ninja")}</span>}
+      </div>
+      {b.escolhidos.length > 0 && <p className="atr-regra">{tr("O item precisa ter {0}.", lista.format(b.escolhidos.map((m) => comMinimo(m.texto, b.marcados[m.id]))))}</p>}
+      {p.efeito.length > 0 && <><h3 className="secao-titulo">{tr("O que ele faz")}</h3><ul className="mods">{p.efeito.map((m) => <li key={m}><span>{m}</span></li>)}</ul></>}
+      {p.procurar.length > 0 ? <><h3 className="secao-titulo">{tr("O que procurar")}</h3><EscolherMods p={p} b={b} meus={new Set()} /></>
+        : p.mods.length > 0 ? <><h3 className="secao-titulo">{tr("Mods")}</h3><ul className="mods">{p.mods.map((m) => <li key={m}><span>{m}</span></li>)}</ul></>
+        : <p>{patua ? tr("O guia pede só esta base: qualquer patuá dela serve.") : tr("O guia pede só esta base: qualquer frasco dela serve.")}</p>}
+    </div>
+  );
+}
+const qualidadeDoCinto = (p: PecaDoCinto) => (p.item.unico ? "unico" : p.mods.length ? "magico" : "normal");
+
 function EquipamentoDoGuia({ vez, d, etapa, painel, versao, verArvore }: { vez: GuiaDaVez; d: Medida; etapa: string; painel: Painel; versao: string; verArvore: (p: Passo) => void }) {
   const [clicada, setClicada] = useState<string | null>(null);
   const [set, setSet] = useState(1);
@@ -656,9 +684,10 @@ function EquipamentoDoGuia({ vez, d, etapa, painel, versao, verArvore }: { vez: 
   for (const p of d.set2 ?? []) doSet2[p.slot] = { p, vale: null };
   const temSet2 = Object.keys(doSet2).length > 0, qualSet = temSet2 ? set : 1;
   const noLugar = (slot: string): DoSet | null => (qualSet === 2 && slot.startsWith("Weapon") ? doSet2[slot] : doSet1[slot]) ?? null;
+  const cinto = d.cinto ?? [], naCinta = cinto.find((p) => p.slot === clicada) ?? null;
   const cheios = LUGARES.map((l) => l.slot).filter((s) => noLugar(s));
   const aberta = clicada && noLugar(clicada) ? clicada : cheios.find((s) => noLugar(s)!.vale && !vez.feitos.has(noLugar(s)!.p.id)) ?? cheios[0] ?? null;
-  const x = aberta ? noLugar(aberta) : null;
+  const x = aberta && !naCinta ? noLugar(aberta) : null;
   const todas = Object.values(doSet1), valem = todas.filter((y) => y.vale).length, medidas = todas.filter((y) => y.vale !== null).length;
   const abrir = (slot: string) => {
     setClicada(slot);
@@ -692,16 +721,33 @@ function EquipamentoDoGuia({ vez, d, etapa, painel, versao, verArvore }: { vez: 
                   const y = noLugar(l.slot), marcada = y && vez.feitos.has(y.p.id);
                   return (
                     <button key={l.slot} className={"vaga " + (y ? (y.p.item.unico ? "unico" : "raro") : "") + (y && y.vale === false ? " quieta" : "")} style={{ gridArea: l.area }} disabled={!y}
-                      aria-pressed={!!y && l.slot === aberta} aria-label={`${PECA[l.slot]}: ${y ? nomeDaPeca(y.p.item) : tr("vazio")}`} onClick={() => abrir(l.slot)}>
+                      aria-pressed={!!x && l.slot === aberta} aria-label={`${PECA[l.slot]}: ${y ? nomeDaPeca(y.p.item) : tr("vazio")}`} onClick={() => abrir(l.slot)}>
                       {y ? <ImagemDoItem i={y.p.item} /> : l.curto}
                       {y && (marcada ? <em className="feita">{tr("tenho")}</em> : y.vale ? <em>{tr("copiar")}</em> : null)}
                     </button>
                   );
                 })}
               </div>
-              <p className="atr-regra">{tr("Cada ganho é medido sozinho no seu personagem de hoje, então eles não se somam. O guia não traz explicações: os motivos e os substitutos saem dessa conta. Joias, frascos e patuás não são comparados.")}</p>
+              {cinto.length > 0 && (
+                <div className="sg-cinto">
+                  {([["Flask", tr("Frascos")], ["Charm", tr("Patuás")]] as const).map(([tipo, nome]) => {
+                    const dele = cinto.filter((p) => p.slot.startsWith(tipo));
+                    return dele.length > 0 && (
+                      <div key={tipo} role="group" aria-label={nome}>
+                        <span className="rotulo">{nome}</span>
+                        <div>{dele.map((p) => (
+                          <button key={p.slot} className={"vaga " + qualidadeDoCinto(p)} aria-pressed={p === naCinta} title={nomeDaPeca(p.item)}
+                            aria-label={`${PECA[p.slot]}: ${nomeDaPeca(p.item)}`} onClick={() => abrir(p.slot)}><ImagemDoItem i={p.item} /></button>
+                        ))}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              {d.cinto === null && <p className="atr-regra">{tr("Esta build foi adicionada antes de o painel ler frascos e patuás. Adicione o arquivo ou o link dela de novo para vê-los aqui.")}</p>}
+              <p className="atr-regra">{tr("Cada ganho é medido sozinho no seu personagem de hoje, então eles não se somam. O guia não traz explicações: os motivos e os substitutos saem dessa conta. Frascos e patuás aparecem sem ganho, e as joias ficam de fora.")}</p>
             </div>
-            <div ref={ficha}>{x && <FichaDoGuia key={x.p.id} x={x} set={qualSet} vez={vez} painel={painel} versao={versao} verArvore={verArvore} />}</div>
+            <div ref={ficha}>{naCinta ? <FichaDoCinto key={naCinta.id} p={naCinta} build={painel.build!} /> : x && <FichaDoGuia key={x.p.id} x={x} set={qualSet} vez={vez} painel={painel} versao={versao} verArvore={verArvore} />}</div>
           </div>
         )}
       </div>

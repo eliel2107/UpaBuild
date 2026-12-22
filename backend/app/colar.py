@@ -148,6 +148,12 @@ def _bases() -> dict[str, dict]:
     return {b["name"]: b for b in json.loads((config.DADOS / "bases.json").read_text(encoding="utf-8")).values()}
 
 
+@lru_cache(maxsize=1)
+def do_cinto() -> set[str]:
+    """As bases de frasco e de patuá."""
+    return {n for n, b in _bases().items() if b["type"] in ("Flask", "Charm")}
+
+
 def base(nome: str) -> dict | None:
     """A base pelo nome em inglês."""
     return _bases().get(nome)

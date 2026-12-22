@@ -27,7 +27,7 @@ MAX_ETAPAS = 20
 MAX_NOTAS = 8000
 RECENTE = 2 * 86400  # só oferece arquivo baixado nos últimos dois dias
 
-# Nome do lugar no arquivo -> nome do slot no PoB2. Os frascos e os patuás ficam de fora.
+# Nome do lugar no arquivo -> nome do slot no PoB2.
 _SLOTS = {
     "Weapon1": "Weapon 1", "Offhand1": "Weapon 2", "Helm1": "Helmet", "BodyArmour1": "Body Armour", "Gloves1": "Gloves",
     "Boots1": "Boots", "Amulet1": "Amulet", "Belt1": "Belt", "Ring1": "Ring 1", "Ring2": "Ring 2",
@@ -36,6 +36,8 @@ SLOTS = tuple(_SLOTS.values())
 # As armas do set II: vão à parte, com o nome do lugar que ocupam quando esse set está na mão.
 _SLOTS_2 = {"Weapon2": "Weapon 1", "Offhand2": "Weapon 2"}
 _SWAP = {"Weapon 1 Swap": "Weapon 1", "Weapon 2 Swap": "Weapon 2"}
+# Frascos e patuás: vão à parte, porque não entram na comparação com o que o jogador usa.
+_CINTO = {"Flask1": "Flask", "Charm1": "Charm"}
 _COR = re.compile(r"\^(?:x[0-9A-Fa-f]{6}|\d)")
 
 
@@ -66,9 +68,12 @@ def _etapa_do_arquivo(d: dict) -> dict:
             skills.append({"id": s["id"], "suportes": [x for x in suportes if isinstance(x, str)], "nivel": None})
     itens: dict[str, dict] = {}
     itens2: dict[str, dict] = {}
+    cinto: dict[str, dict] = {}
     for s in _lista(d.get("inventory_slots")):
         lugar = s.get("inventory_id") if isinstance(s, dict) else None
         slot, onde = (_SLOTS[lugar], itens) if lugar in _SLOTS else (_SLOTS_2[lugar], itens2) if lugar in _SLOTS_2 else (None, itens)
+        if lugar in _CINTO and s.get("slot_x") in (0, 1, 2):  # todos têm o mesmo nome no arquivo: o que muda é a posição
+            slot, onde = f"{_CINTO[lugar]} {s['slot_x'] + 1}", cinto
         if not slot or slot in onde:
             continue
         if _texto(s.get("unique_name")):
@@ -90,7 +95,7 @@ def _etapa_do_arquivo(d: dict) -> dict:
             elif depois_da_ascendencia and p["id"] not in vistos and p["id"] not in sets:
                 sets[p["id"]] = 3
             vistos.add(p["id"])
-    return {"nos": [p["id"] for p in passivas], "sets": sets, "skills": skills, "itens": itens, "itens2": itens2}
+    return {"nos": [p["id"] for p in passivas], "sets": sets, "skills": skills, "itens": itens, "itens2": itens2, "cinto": cinto}
 
 
 def _partir_nome(nome: str) -> tuple[str, str]:
@@ -226,6 +231,8 @@ def _item_do_codigo(texto: str) -> dict | None:
     if linhas[0].endswith(("UNIQUE", "RELIC")):
         return {"unico": linhas[1], "texto": "\n".join(linhas)}
     base = next((x for x in linhas[1:4] if colar.base(x)), None)
+    if base is None and linhas[0].endswith("MAGIC"):  # frasco e patuá mágicos trazem a base no meio do nome
+        base = max((b for b in colar.do_cinto() if re.search(rf"\b{b}\b", linhas[1])), key=len, default=None)
     conta = next((i for i, x in enumerate(linhas) if re.fullmatch(r"Implicits: \d+", x)), None)
     if base is None or conta is None:
         return None
@@ -253,7 +260,7 @@ def _da_primeira_a_ultima(etapas: list[dict], em_uso: dict | None, um_so_conjunt
     if um_so_conjunto and em_uso:
         for e in etapas:
             if len(e["nos"]) < 0.75 * len(em_uso["nos"]):
-                e["itens"] = {}
+                e["itens"], e["cinto"] = {}, {}
     if any(depois < 0.75 * antes for i, antes in enumerate(quantas) for depois in quantas[i + 1:]):
         etapas.sort(key=lambda e: len(e["nos"]))
     return etapas
@@ -292,14 +299,17 @@ def ler_codigo(codigo: str) -> dict:
             if n == em_uso and k == grupo_principal:
                 principal = gemas[0].get("gemId")
         conjunto = _do_conjunto(raiz.find("Items"), "ItemSet", "activeItemSet", len(arvores), n, titulo)
-        itens, itens2 = {}, {}
+        itens, itens2, cinto = {}, {}, {}
         for s in conjunto.findall("Slot") if conjunto is not None else ():
             if s.get("name") in SLOTS and (item := _item_do_codigo(textos.get(s.get("itemId"), ""))):
                 itens[s.get("name")] = item
             elif s.get("name") in _SWAP and (item := _item_do_codigo(textos.get(s.get("itemId"), ""))):
                 itens2[_SWAP[s.get("name")]] = item
+            elif re.fullmatch(r"(?:Flask|Charm) [123]", s.get("name") or "") and (item := _item_do_codigo(textos.get(s.get("itemId"), ""))):
+                cinto[s.get("name")] = item
         etapas.append({"nome": titulo[:40] or (f"Etapa {n + 1}" if len(arvores) > 1 else t("Versão final")),
-                       "nivel": nivel if n == em_uso else None, "nos": nos, "sets": sets, "skills": skills, "itens": itens, "itens2": itens2})
+                       "nivel": nivel if n == em_uso else None, "nos": nos, "sets": sets, "skills": skills, "itens": itens, "itens2": itens2,
+                       "cinto": cinto})
         usada = etapas[-1] if n == em_uso else usada
     etapas = _da_primeira_a_ultima(etapas, usada, len(raiz.findall("Items/ItemSet")) == 1)
     if not etapas:

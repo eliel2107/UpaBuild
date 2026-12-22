@@ -68,7 +68,9 @@ def _do_formato_antigo(d: dict) -> dict:
 
 def _id(g: dict) -> str:
     """A mesma build trazida de novo tem o mesmo id, e o que foi feito nela continua."""
-    return hashlib.sha256(json.dumps([g["autor"], g["classe"], g["etapas"]], sort_keys=True).encode()).hexdigest()[:16]
+    # sem os frascos e patuás, que versões antigas não liam: quem traz a build de novo para vê-los não perde o progresso
+    etapas = [{k: v for k, v in e.items() if k != "cinto"} for e in g["etapas"]]
+    return hashlib.sha256(json.dumps([g["autor"], g["classe"], etapas], sort_keys=True).encode()).hexdigest()[:16]
 
 
 def _dono(caminho: Path) -> str:
@@ -261,8 +263,15 @@ def trazer(caminho: Path, lido: dict) -> str:
                     para[slot] = item
                 else:
                     fora += 1
+        cinto = {}
+        for slot, item in (e.get("cinto") or {}).items():
+            unico = d["unicos"].get(item.get("unico"))
+            if (unico["base"] if unico else item.get("base")) in colar.do_cinto():
+                cinto[slot] = item
+            else:
+                fora += 1
         etapas.append({"nome": e["nome"], "nivel": e["nivel"], "nos": [n for n in ids if n is not None],
-                       "sets": sets, "skills": skills, "itens": itens, "itens2": itens2})
+                       "sets": sets, "skills": skills, "itens": itens, "itens2": itens2, "cinto": cinto})
     principal = gema(lido["principal"])
     classe = lido.get("classe") or re.sub(r"\d+$", "", lido["ascensao"])
     g = {**{k: lido[k] for k in ("origem", "titulo", "autor", "link", "notas")}, "classe": classe, "fora": fora,
@@ -396,6 +405,27 @@ def _mods_do_unico(u: dict) -> list[str]:
     return saida
 
 
+def _mod_do_cinto(linha: str) -> str:
+    """O mod de frasco ou de patuá no idioma do painel. O do tempo só está no dicionário do trade com "(Charm)" no fim."""
+    if mods.modelo(_ETIQUETA.sub("", linha)) == "#% increased Duration":
+        return re.sub(r"\s*\([^)]*\)$", "", _mod_pt(linha + " (Charm)"))
+    return _mod_pt(linha)
+
+
+def _efeito_do_patua(base: str) -> list[str]:
+    """Quando o patuá dispara e o que ele dá. O dicionário do jogo não traz as imunidades, então elas vêm daqui."""
+    dados = colar.base(base)
+    if dados["type"] != "Charm":
+        return []
+    nossos = {"Cannot be Stunned": t("Não pode ser atordoado"), "Immune to Freeze": t("Imune a congelamento"), "Immune to Ignite": t("Imune a incêndio"),
+              "Immune to Shock": t("Imune a eletrificação"), "Immune to Poison": t("Imune a envenenamento"),
+              "Used when you become Cursed": t("Usado quando você é amaldiçoado")}
+    def texto(x: str) -> str:
+        return x if idioma.atual() == "en" else nossos.get(x) or _mod_pt(x)
+    buffs = [texto(x) for x in dados["charm"]["buff"]]
+    return [texto(dados["implicit"]), t("{0} por {1} s", ", ".join(buffs), dados["charm"]["duration"])]
+
+
 def _rotulos(nome: str, base: str) -> dict:
     """Nome e base, com os nomes em inglês para buscar a imagem. O português entra no fim, em `_em_portugues`."""
     return {"unico": bool(nome), "nome": nome or None, "base_pt": base, "nome_en": nome or base, "base": base}
@@ -423,6 +453,28 @@ def _link(item: dict, unicos: dict) -> str | None:
 _AO_CONTRARIO_NO_TRADE = {"2590797182", "1692879867", "3301100256", "3639275092", "548070846", "924253255"}
 
 
+# Os mods de frasco e de patuá não estão na lista de mods de equipamento. O id é o do trade.
+_USO_REDUZIDO = "388617051"  # o site guarda "20% reduced Charges per use" como -20: o mínimo do jogador vira o máximo da busca
+_MODS_DO_CINTO = {
+    "#% increased Charges gained": "3196823591", "#% increased maximum Charges": "1366840608",
+    "#% Chance to gain a charge when you kill an enemy": "828533480", "Gains # Charges per Second": "1873752457",
+    "#% increased Duration": "2541588185", "Recover # Life when Used": "2365392475", "Recover # Mana when Used": "1120862500",
+    "Also grants # Guard": "2676834156", "#% increased Recovery rate": "173226756", "#% increased Amount Recovered": "700317374",
+    "#% more Recovery if used while on Low Life": "886931978", "#% more Recovery if used while on Low Mana": "3276224428",
+    "#% increased Life Recovered": "1261982764", "#% increased Mana Recovered": "1811130680",
+    "#% of Recovery applied Instantly": "2503377690", "Grants #% of Life Recovery to Minions": "2416869319",
+    "Removes #% of Life Recovered from Mana when used": "648019518", "Removes #% of Mana Recovered from Life when used": "959641748",
+    "#% reduced Charges per use": _USO_REDUZIDO,
+}
+
+
+def _hash_do_trade(linha: str, item: dict, tags: set[str]) -> str | None:
+    if item["base"] in colar.do_cinto():
+        return _MODS_DO_CINTO.get(mods.modelo(linha))
+    achado = mods.base().reconhecer(linha, tags, 100)
+    return achado.mod.hash_trade if achado else None
+
+
 def _procurar(item: dict, ganhos: dict[str, tuple[float, float]] | None = None) -> list[dict]:
     """Os mods da peça rara que o trade sabe filtrar, do que mais rende ao que menos rende, com o mínimo sugerido."""
     if "unico" in item:
@@ -430,31 +482,37 @@ def _procurar(item: dict, ganhos: dict[str, tuple[float, float]] | None = None) 
     tags, saida = set(colar.base(item["base"]).get("tags", {})), {}
     for original in item["mods"]:
         linha = _ETIQUETA.sub("", original)
-        achado, valores = mods.base().reconhecer(linha, tags, 100), mods.numeros(linha)
-        if not achado or not achado.mod.hash_trade or achado.mod.hash_trade in _AO_CONTRARIO_NO_TRADE or not valores:
+        hash_, valores = _hash_do_trade(linha, item, tags), mods.numeros(linha)
+        if not hash_ or hash_ in _AO_CONTRARIO_NO_TRADE or not valores:
             continue
         dano, vida = (ganhos or {}).get(original, (0.0, 0.0))
         # o site usa a média em "Adds # to #"
-        minimo = max(1, int(sum(valores) / len(valores) * avaliar.PARECIDO))
-        id_ = f"explicit.stat_{achado.mod.hash_trade}"
+        media = sum(valores) / len(valores)
+        minimo = max(1, int(media * avaliar.PARECIDO)) if media >= 1 else round(media * avaliar.PARECIDO, 2)  # 0,15 carga por segundo
+        id_ = f"explicit.stat_{hash_}"
         if id_ in saida:  # o site soma as linhas do mesmo mod
             m = saida[id_]
             m.update(minimo=m["minimo"] + minimo, dano=round(m["dano"] + dano, 1), vida=round(m["vida"] + vida, 1))
         else:
-            saida[id_] = {"id": id_, "texto": _mod_pt(original), "minimo": minimo, "dano": dano, "vida": vida}
+            saida[id_] = {"id": id_, "texto": _mod_do_cinto(original), "minimo": minimo, "dano": dano, "vida": vida}
     return sorted(saida.values(), key=lambda m: -(m["dano"] + m["vida"]))
 
 
 def link_da_peca(slot: str, base: str, exigidos: dict[str, float], nivel: int | None, preco: float | None, moeda: str) -> str | None:
     """Link do trade para uma peça rara do guia, com os mods marcados todos obrigatórios."""
-    dados = colar.base(base)
-    categoria = busca.categoria_do_item(slot, dados) if dados else None
-    if not categoria:
+    dados, do_cinto = colar.base(base), base in colar.do_cinto()
+    categoria = busca.categoria_do_item(slot, dados) if dados and not do_cinto else None
+    if not categoria and not do_cinto:
         return None
-    filtros = {"type_filters": {"disabled": False, "filters": {"category": {"option": categoria}, "rarity": {"option": "nonunique"}}}}
+    # no frasco e no patuá é a base que diz o que ele faz: ela vai pelo nome, e pode ir sem mod nenhum
+    filtros = {"type_filters": {"disabled": False, "filters": {
+        **({"category": {"option": categoria}} if categoria else {}), "rarity": {"option": "nonunique"}}}}
     if nivel:
         filtros["req_filters"] = {"disabled": False, "filters": {"lvl": {"max": nivel}}}
-    consulta = busca.consulta_exata({"query": {"status": {"option": "securable"}, "filters": filtros}}, exigidos)
+    consulta = busca.consulta_exata({"query": {"status": {"option": "securable"}, **({"type": base} if do_cinto else {}), "filters": filtros}}, exigidos)
+    for f in consulta["query"]["stats"][0]["filters"]:
+        if f["id"].endswith(f"_{_USO_REDUZIDO}"):
+            f["value"] = {"max": -f["value"]["min"]}
     return busca.link_com_preco(consulta, preco, moeda)
 
 
@@ -748,6 +806,20 @@ class _Medicao:
             "igual": bool(unico and usado and usado.nome == unico["nome"]), "ordem": (9, 0),
         }
 
+    def do_cinto(self) -> list[dict] | None:
+        """Os frascos e patuás da etapa, sem conta. None quando a build foi guardada antes de o painel ler essa parte."""
+        if self.e.get("cinto") is None:
+            return None
+        saida = []
+        for slot, item in sorted(self.e["cinto"].items()):
+            p = self.so_mostrar(slot, item)
+            unico = "unico" in item
+            meus = [x for s, x in self.build.slots.items() if x and s.startswith(slot[:5])]
+            p |= {"efeito": _efeito_do_patua(p["item"]["base"]), "igual": any(x.nome == item["unico"] if unico else item["base"] in x.base for x in meus),
+                  "mods": p["mods"] if unico else [_mod_do_cinto(m) for m in item["mods"]]}
+            saida.append(p)
+        return saida
+
     # --- skills
     def gema(self, s: dict) -> dict:
         return {"nome": s["nome"], "pt": traducao.gema(s["nome"]), "icone": traducao.icone_da_gema(s["nome"]), "tem": s["nome"] in self.skills,
@@ -781,11 +853,13 @@ class _Medicao:
         saida = {"nome": self.e["nome"], "passou": False, "passos": [], "nao_copiar": [], "skills": gemas, "sem_efeito": 0, "depois": 0,
                  "livres": self.livres, "sem_dano": not self.base.get("CombinedDPS"), "outras": [], "set2": []}
         saida["set2"] = [self.so_mostrar(slot, item, 2) for slot, item in (self.e.get("itens2") or {}).items()]
+        saida["cinto"] = self.do_cinto()
+        do_cinto = saida["cinto"] or []
         if not ultima and _contar(self.e, self.nos, self.meus, self.skills)["pct"] >= JA_PASSOU:
             # o set continua à vista, só sem a conta de cada peça
             saida["outras"] = [self.so_mostrar(slot, item) for slot, item in self.e["itens"].items()]
-            _em_portugues(saida["outras"] + saida["set2"])
-            for p in saida["outras"] + saida["set2"]:
+            _em_portugues(saida["outras"] + saida["set2"] + do_cinto)
+            for p in saida["outras"] + saida["set2"] + do_cinto:
                 del p["ordem"]
             return {**saida, "passou": True}
         passos, saida["sem_efeito"], saida["depois"] = self.passivas()
@@ -799,8 +873,8 @@ class _Medicao:
                 saida["outras"].append(self.so_mostrar(slot, item))
         passos.sort(key=lambda p: p["ordem"])
         saida["nao_copiar"].sort(key=lambda p: p["ordem"][1])
-        _em_portugues(passos + saida["nao_copiar"] + saida["outras"] + saida["set2"])
-        for p in passos + saida["nao_copiar"] + saida["outras"] + saida["set2"]:
+        _em_portugues(passos + saida["nao_copiar"] + saida["outras"] + saida["set2"] + do_cinto)
+        for p in passos + saida["nao_copiar"] + saida["outras"] + saida["set2"] + do_cinto:
             del p["ordem"]
         return {**saida, "passos": passos}
 

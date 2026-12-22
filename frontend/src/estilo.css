@@ -470,6 +470,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: n
 .sg-ficha .atr-nums strong { font-size: 18px; } .sg-ficha .acoes { margin: 2px 0; gap: 8px; } .sg-ficha .botao { min-height: 38px; padding: 4px 14px; font-size: 14px; } .sg-estado { font-size: 14px; line-height: 1.4; }
 .sg-ficha .mods li { font-size: 14px; padding: 6px 0; } .sg-ficha .secao-titulo { font-size: 14px; margin: 6px 0 0; color: var(--texto-2); } .sg-ficha .atr-abas { flex-wrap: wrap; overflow: visible; }
 .sg-ficha .atr-abas button { padding: 7px 11px 8px; font-size: 14px; min-height: 36px; } .sg-ficha .sg-duas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 22px; padding-top: 2px; } .sg-ficha p { max-width: none; }
+.sg-cinto { display: grid; grid-template-columns: 2fr 3fr; gap: 14px; } .sg-cinto > div { display: grid; gap: 5px; align-content: start; } .sg-cinto > div > div { display: flex; gap: 6px; } .sg-cinto .vaga { flex: 1 1 0; max-width: 84px; height: 76px; }
 @container (max-width: 1000px) { .sg-equip { grid-template-columns: minmax(250px, 340px) minmax(0, 1fr); gap: 22px; } }
 @container (max-width: 720px) { .sg-equip { grid-template-columns: minmax(0, 1fr); gap: 18px; } .sg-boneco { position: static; max-width: 440px; } }
 .sg-lado { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; min-height: 0; }

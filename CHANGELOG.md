@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.8.4 (22/12/2026)
+
+- Seguir build: o Equipamento do guia mostra os frascos e os patuás da etapa, com o que cada patuá faz e a busca no
+  trade. A busca vai pela base e pelos mods do guia que você marcar, todos obrigatórios; se o guia não pede mod, só pela
+  base. Builds já adicionadas precisam ser adicionadas de novo para eles aparecerem.
+
 ## 1.8.3 (22/12/2026)
 
 - Instalador: o Defender acusava e apagava o `UpaBuild-Setup.exe` da 1.8.2, por causa da troca do ícone do arquivo. O
