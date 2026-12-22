@@ -21,7 +21,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import arvore, avaliar, colar, config, economia, fora_do_jogo, idioma, pob, traducao
+from . import arvore, avaliar, busca, colar, config, economia, fora_do_jogo, idioma, mods, pob, traducao
 from .guia_leitura import GuiaInvalido
 from .motor import motor
 from .idioma import t
@@ -413,10 +413,49 @@ def _em_portugues(passos: list[dict]) -> None:
 
 
 def _link(item: dict, unicos: dict) -> str | None:
+    """Link do único. A peça rara não tem link pronto: o jogador escolhe os mods em `_procurar`."""
+    if "unico" not in item:
+        return None
+    return avaliar.link_parecidos(colar.Item(raridade="Unique", nome=item["unico"], base=unicos[item["unico"]]["base"]))
+
+
+# Mods de "reduced" que o site guarda como "increased": pedir o valor da peça traria só o contrário dela.
+_AO_CONTRARIO_NO_TRADE = {"2590797182", "1692879867", "3301100256", "3639275092", "548070846", "924253255"}
+
+
+def _procurar(item: dict, ganhos: dict[str, tuple[float, float]] | None = None) -> list[dict]:
+    """Os mods da peça rara que o trade sabe filtrar, do que mais rende ao que menos rende, com o mínimo sugerido."""
     if "unico" in item:
-        return avaliar.link_parecidos(colar.Item(raridade="Unique", nome=item["unico"], base=unicos[item["unico"]]["base"]))
-    mods = [colar.Linha("", _ETIQUETA.sub("", m)) for m in item["mods"]]
-    return avaliar.link_parecidos(colar.Item(raridade="Rare", base=item["base"], mods=mods))
+        return []
+    tags, saida = set(colar.base(item["base"]).get("tags", {})), {}
+    for original in item["mods"]:
+        linha = _ETIQUETA.sub("", original)
+        achado, valores = mods.base().reconhecer(linha, tags, 100), mods.numeros(linha)
+        if not achado or not achado.mod.hash_trade or achado.mod.hash_trade in _AO_CONTRARIO_NO_TRADE or not valores:
+            continue
+        dano, vida = (ganhos or {}).get(original, (0.0, 0.0))
+        # o site usa a média em "Adds # to #"
+        minimo = max(1, int(sum(valores) / len(valores) * avaliar.PARECIDO))
+        id_ = f"explicit.stat_{achado.mod.hash_trade}"
+        if id_ in saida:  # o site soma as linhas do mesmo mod
+            m = saida[id_]
+            m.update(minimo=m["minimo"] + minimo, dano=round(m["dano"] + dano, 1), vida=round(m["vida"] + vida, 1))
+        else:
+            saida[id_] = {"id": id_, "texto": _mod_pt(original), "minimo": minimo, "dano": dano, "vida": vida}
+    return sorted(saida.values(), key=lambda m: -(m["dano"] + m["vida"]))
+
+
+def link_da_peca(slot: str, base: str, exigidos: dict[str, float], nivel: int | None, preco: float | None, moeda: str) -> str | None:
+    """Link do trade para uma peça rara do guia, com os mods marcados todos obrigatórios."""
+    dados = colar.base(base)
+    categoria = busca.categoria_do_item(slot, dados) if dados else None
+    if not categoria:
+        return None
+    filtros = {"type_filters": {"disabled": False, "filters": {"category": {"option": categoria}, "rarity": {"option": "nonunique"}}}}
+    if nivel:
+        filtros["req_filters"] = {"disabled": False, "filters": {"lvl": {"max": nivel}}}
+    consulta = busca.consulta_exata({"query": {"status": {"option": "securable"}, "filters": filtros}}, exigidos)
+    return busca.link_com_preco(consulta, preco, moeda)
 
 
 # --- comparação ----------------------------------------------------------------------------------
@@ -669,12 +708,13 @@ class _Medicao:
         if not depois:
             return None
         dano, vida = self.ganho(depois)
-        por_mod = []
+        por_mod, ganhos = [], {}
         for linha, sem in zip(item.get("mods", []), partes, strict=False):
             if sem:
                 rende = [round((depois.get(k, 0) - sem.get(k, 0)) / self.base[k] * 100, 1) if self.base.get(k) else 0.0
                          for k in ("CombinedDPS", "TotalEHP")]
                 por_mod.append({"mod": _mod_pt(linha), "dano": rende[0], "vida": rende[1]})
+                ganhos[linha] = (rende[0], rende[1])
         por_mod.sort(key=lambda m: -(m["dano"] + m["vida"]))
         nivel = unico["nivel"] if unico else req.get("level", 0)
         falta = self._falta(req, nivel, depois, gigante=bool(rota))
@@ -688,6 +728,7 @@ class _Medicao:
             "mods": _mods_do_unico(unico) if unico else [_mod_pt(m) for m in [*item["implicitos"], *item["mods"]]],
             "por_mod": [m for m in por_mod if m["dano"] + m["vida"] >= 1][:3],
             "preco": self.precos.get((unico["nome"], base)) if unico else None, "trade": _link(item, unicos),
+            "procurar": _procurar(item, ganhos),
             "alternativas": [] if rota or arma else self.alternativas(slot, tipo, unico["nome"] if unico else None),
             "ordem": (9 if espera else 3, -(dano + vida)),
         }
@@ -703,6 +744,7 @@ class _Medicao:
             "dano": None, "vida": None, "liga": False, "resistencias": {}, "falta": [], "espera": None, "nos": None, "alvo": None, "arma_junto": None,
             "mods": _mods_do_unico(unico) if unico else [_mod_pt(m) for m in [*item["implicitos"], *item["mods"]]], "por_mod": [],
             "preco": self.precos.get((unico["nome"], base)) if unico else None, "trade": _link(item, unicos), "alternativas": [],
+            "procurar": _procurar(item),
             "igual": bool(unico and usado and usado.nome == unico["nome"]), "ordem": (9, 0),
         }
 

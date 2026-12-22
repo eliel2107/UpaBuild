@@ -983,6 +983,26 @@ def api_etapa(build: str, i: int) -> dict:
         return guia.etapa(caminho, i, _no_jogo(caminho))
 
 
+class BuscaDoGuia(BaseModel):
+    slot: str = Field(max_length=40)
+    base: str = Field(max_length=100)
+    mods: list[ModExigido] = Field(min_length=1, max_length=20)
+    nivel: int | None = None
+    preco: float | None = None
+    moeda: str = "qualquer"
+
+
+@app.post("/api/guia/busca")
+def api_busca_do_guia(p: BuscaDoGuia) -> dict:
+    """Link do trade para uma peça rara do guia, só com os mods que o jogador marcou, todos obrigatórios."""
+    if any(not re.fullmatch(r"explicit\.stat_\d+", m.id) for m in p.mods):
+        raise HTTPException(422, t("Marque pelo menos um mod deste slot"))
+    url = guia.link_da_peca(p.slot, p.base, {m.id: m.minimo for m in p.mods}, p.nivel, p.preco, p.moeda)
+    if not url:
+        raise HTTPException(422, "Peça desconhecida")
+    return {"url": url}
+
+
 class PassoFeito(BaseModel):
     build: str
     passo: str = Field(max_length=200)

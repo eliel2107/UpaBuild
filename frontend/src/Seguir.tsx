@@ -4,6 +4,7 @@ import type { Item, Painel } from "./tipos";
 import type { ArvoreDados, ArvoreDoGuia, NoArvore } from "./Arvore";
 import { pontosTexto } from "./Arvore";
 import { emExalted } from "./Avaliar";
+import { CamposDePreco, frasePreco, useOrcamento } from "./busca";
 import { Arte, ArteDaPeca, Encaixe, LinkTrade, RESISTENCIAS, buscar, comArtigo, corDoGanho, enviar, nomeDoItem, pctComSinal } from "./base";
 import { classe } from "./formato";
 import { LOCAL, tr } from "./idioma";
@@ -33,6 +34,8 @@ interface PassoDeItem extends PassoBase {
   tipo: "item"; slot: string; item: Rotulos; nivel: number; liga: boolean; resistencias: Record<string, number>; falta: { atributo: string; pede: number; tem: number }[];
   nos: number[] | null; alvo: number | null; arma_junto: Rotulos | null; mods: string[]; por_mod: { mod: string; dano: number; vida: number }[];
   preco: number | null; trade: string | null; alternativas: Alternativa[]; igual?: boolean;
+  /** Peça rara: os mods que o trade sabe filtrar, do que mais rende ao que menos rende. */
+  procurar: { id: string; texto: string; minimo: number; dano: number; vida: number }[];
 }
 interface PassoDeSkill extends PassoBase { tipo: "skill"; motivo: "principal" | "suportes" | "faltam"; gemas: GemaDoGuia[] }
 export type Passo = PassoDeNo | PassoDeItem | PassoDeSkill;
@@ -168,7 +171,6 @@ const PARECIDA = {
   curto: [tr("{0} parecido com o do guia"), tr("{0} parecida com a do guia"), tr("{0} parecidas com as do guia")],
   procure: [tr("Procure um {0} parecido"), tr("Procure uma {0} parecida"), tr("Procure umas {0} parecidas")],
   comprar: [tr("Se comprar um parecido, não abra mão de"), tr("Se comprar uma parecida, não abra mão de"), tr("Se comprar umas parecidas, não abra mão de")],
-  trade: [tr("Procurar parecido no trade ↗"), tr("Procurar parecida no trade ↗"), tr("Procurar parecidas no trade ↗")],
 };
 const parecida = (slot: string, frase: keyof typeof PARECIDA, ...valores: string[]) =>
   PARECIDA[frase][genero(slot)].replace(/\{(\d+)\}/g, (_m, i: string) => valores[Number(i)] ?? "");
@@ -480,12 +482,98 @@ function doPasso(p: PassoDeNo | PassoDeSkill, i: number, quantos: number, vez: G
 /** `vale`: verdadeiro se melhora a build hoje, falso se não, nulo quando não há conta (peça igual à sua, ou do set II). */
 interface DoSet { p: PassoDeItem; vale: boolean | null }
 
+/** A busca de uma peça rara do guia: como em Equipamento, o jogador marca os mods e o trade abre com todos eles obrigatórios. */
+function useBuscaDaPeca(p: PassoDeItem, build: string, nivel: number) {
+  const chave = `exigidos-guia|${build}|${p.id}`;
+  const [marcados, setMarcados] = useState<Record<string, string>>(() => {
+    try {
+      const guardado = JSON.parse(localStorage.getItem(chave) ?? "null");
+      if (guardado) return guardado;
+    } catch { /* guardado ilegível: começa de novo */ }
+    return Object.fromEntries(p.procurar.slice(0, 2).map((m) => [m.id, String(m.minimo)]));
+  });
+  // peça de uma etapa acima do seu nível: com o limite ligado, o trade viria vazio
+  const [soEquipavel, setSoEquipavel] = useState(p.nivel <= nivel);
+  const [url, setUrl] = useState<string | null>(null);
+  const [orcamento] = useOrcamento();
+  const escolhidos = p.procurar.filter((m) => m.id in marcados);
+  const pedido = JSON.stringify({
+    slot: p.slot, base: p.item.base, nivel: soEquipavel ? nivel : null, moeda: orcamento?.moeda ?? "qualquer", preco: orcamento?.preco || null,
+    mods: escolhidos.map((m) => ({ id: m.id, minimo: Number(marcados[m.id].replace(",", ".")) || m.minimo })),
+  });
+  const n = escolhidos.length;
+  useEffect(() => {
+    setUrl(null);
+    if (n === 0) return;
+    let vivo = true;
+    fetch("/api/guia/busca", { method: "POST", headers: { "Content-Type": "application/json" }, body: pedido })
+      .then((r) => (r.ok ? r.json() : null)).then((r) => vivo && setUrl(r?.url ?? null)).catch(() => {});
+    return () => { vivo = false; };
+  }, [pedido, n]);
+  const gravar = (novo: Record<string, string>) => { setMarcados(novo); localStorage.setItem(chave, JSON.stringify(novo)); };
+  const alternar = (id: string, minimo: number) => {
+    const { [id]: tinha, ...resto } = marcados;
+    gravar(tinha === undefined ? { ...marcados, [id]: String(minimo) } : resto);
+  };
+  return { marcados, escolhidos, url, orcamento, nivel, soEquipavel, setSoEquipavel, alternar, mudar: (id: string, v: string) => gravar({ ...marcados, [id]: v }) };
+}
+type BuscaDaPeca = ReturnType<typeof useBuscaDaPeca>;
+
+/** O mod com o mínimo pedido. Em "10 a 20 de dano" o trade filtra pela média, então o mínimo vai à parte. */
+const comMinimo = (texto: string, minimo: string) =>
+  (texto.match(/\d[\d.,]*/g)?.length === 1 ? texto.replace(/\d[\d.,]*/, minimo) : `${semAcentoNumero(texto)} (≥ ${minimo})`);
+
+function BotaoDaBusca({ b }: { b: BuscaDaPeca }) {
+  const n = b.escolhidos.length;
+  return n > 0 && b.url
+    ? <LinkTrade className="botao solido" href={b.url}>{tr("Buscar com")} {n === 1 ? tr("este mod") : tr("estes {0} mods", n)} <span aria-hidden="true">↗</span></LinkTrade>
+    : <button type="button" className="botao solido" disabled>{n === 0 ? tr("Marque pelo menos um mod") : tr("Montando a busca…")}</button>;
+}
+
+function EscolherMods({ p, b, meus }: { p: PassoDeItem; b: BuscaDaPeca; meus: Set<string> }) {
+  const fora = p.mods.filter((m) => !p.procurar.some((x) => x.texto === m));
+  return (
+    <fieldset className="montar-busca">
+      <p className="regra">{tr("Os mods da peça do guia. Marque os que o item precisa ter: o trade abre só com eles, do mais barato ao mais caro.")}</p>
+      <div><div className="orcamento-linha"><span className="rotulo">{tr("Pagar até")}</span><CamposDePreco /></div>
+        <p className="regra">{frasePreco(b.orcamento)}</p></div>
+      <ul>
+        {p.procurar.map((m) => {
+          const ligado = m.id in b.marcados;
+          return (
+            <li key={m.id} className={ligado ? "ligado" : undefined}>
+              <label>
+                <input type="checkbox" checked={ligado} onChange={() => b.alternar(m.id, m.minimo)} />
+                <span>{m.texto}{(m.dano + m.vida >= 1 || meus.has(semAcentoNumero(m.texto))) && <small>
+                  {m.dano + m.vida >= 1 && <GanhoCurto dano={m.dano} vida={m.vida} />}
+                  {meus.has(semAcentoNumero(m.texto)) && <span className="sit-ok"> {tr("a sua tem")}</span>}
+                </small>}</span>
+              </label>
+              {ligado && (
+                <label className="minimo" title={tr("Valor mínimo na busca")}><span className="mono" aria-hidden="true">≥</span>
+                  <input inputMode="decimal" value={b.marcados[m.id]} aria-label={tr("Valor mínimo de {0}", semAcentoNumero(m.texto))} onChange={(e) => b.mudar(m.id, e.target.value)} />
+                </label>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <label className="so-equipavel">
+        <input type="checkbox" checked={b.soEquipavel} onChange={(e) => b.setSoEquipavel(e.target.checked)} />
+        <span>{tr("Só o que o meu nível equipa")}<small>{tr("até o nível {0}", b.nivel)}</small></span>
+      </label>
+      {fora.length > 0 && <p className="regra">{tr("Fora da busca, mas na peça do guia: {0}.", lista.format(fora))}</p>}
+      <p className="regra">{tr("Poucos resultados? Baixe os mínimos ou desmarque um mod.")}</p>
+    </fieldset>
+  );
+}
+
 function FichaDoGuia({ x, set, vez, painel, versao, verArvore }: { x: DoSet; set: number; vez: GuiaDaVez; painel: Painel; versao: string; verArvore: (p: Passo) => void }) {
   const [aba, setAba] = useState("porque");
   const { p, vale } = x, feito = vez.feitos.has(p.id), c = contras(p);
   const minha: Item | null = set === 1 ? painel.slots.find((s) => s.slot === p.slot)?.item ?? null : null;
   const meus = new Set(minha ? [...minha.implicitos, ...minha.mods].map(semAcentoNumero) : []);
-  const chaves = p.item.unico ? [] : p.por_mod.slice(0, 2).map((m) => m.mod);
+  const b = useBuscaDaPeca(p, painel.build!.arquivo, painel.build!.nivel), filtra = p.procurar.length > 0;
   const ganhoDe = (mod: string) => p.por_mod.find((m) => m.mod === mod);
   const abas: [string, string][] = [["porque", tr("Por que está na build")], ["procurar", tr("O que procurar")],
     ...(set === 1 ? [["comparar", tr("A sua e a do guia")] as [string, string]] : []),
@@ -510,11 +598,12 @@ function FichaDoGuia({ x, set, vez, painel, versao, verArvore }: { x: DoSet; set
           : tr("Sem conta: não deu para comparar esta peça com o que você usa hoje.")}
       </p>
       <div className="acoes">
-        {p.trade && <LinkTrade className="botao solido" href={p.trade}>{p.item.unico ? tr("Ver no trade ↗") : parecida(p.slot, "trade")}</LinkTrade>}
+        {filtra ? <BotaoDaBusca b={b} /> : p.trade && <LinkTrade className="botao solido" href={p.trade}>{tr("Ver no trade ↗")}</LinkTrade>}
         {vale && (feito ? <button className="botao" disabled={vez.ocupado} onClick={() => vez.concluir(p, false)}>{tr("Ainda não tenho")}</button>
           : <button className="botao" disabled={vez.ocupado} onClick={() => vez.concluir(p, true)}>{tr("Já tenho")}</button>)}
         {p.nos && <button className="botao" onClick={() => verArvore(p)}>{tr("Ver na árvore")}</button>}
       </div>
+      {filtra && b.escolhidos.length > 0 && <p className="atr-regra">{tr("O item precisa ter {0}. Mude em O que procurar.", lista.format(b.escolhidos.map((m) => comMinimo(m.texto, b.marcados[m.id]))))}</p>}
       <div className="atr-abas" role="tablist">
         {abas.map(([id, nome]) => <button key={id} role="tab" aria-selected={id === escolhida} onClick={() => setAba(id)}>{nome}</button>)}
       </div>
@@ -528,9 +617,10 @@ function FichaDoGuia({ x, set, vez, painel, versao, verArvore }: { x: DoSet; set
         {vale !== null && <p className="atr-regra">{tr("O número ao lado é quanto aquele mod sozinho melhora a sua build de hoje. Mod sem número não muda o dano nem a vida efetiva na conta do PoB2; pode servir para outra coisa, como velocidade ou atributo.")}</p>}
       </>}
       {escolhida === "procurar" && <>
-        {p.item.unico ? <p>{tr("É um item único: procure pelo nome.")}</p>
-          : chaves.length > 0 ? <p>{parecida(p.slot, "comprar")} <b>{lista.format(chaves)}</b>.</p> : <p>{tr("Procure a mesma base com os mods abaixo.")}</p>}
-        <ul className="mods">{p.mods.map((m, i) => <li key={i}><span>{m}</span>{meus.has(semAcentoNumero(m)) && <span className="sit-ok">{tr("a sua tem")}</span>}</li>)}</ul>
+        {filtra ? <EscolherMods p={p} b={b} meus={meus} /> : <>
+          <p>{p.item.unico ? tr("É um item único: procure pelo nome.") : tr("Procure a mesma base com os mods abaixo.")}</p>
+          <ul className="mods">{p.mods.map((m, i) => <li key={i}><span>{m}</span>{meus.has(semAcentoNumero(m)) && <span className="sit-ok">{tr("a sua tem")}</span>}</li>)}</ul>
+        </>}
         {c.length > 0 && <><h3 className="secao-titulo">{tr("O que pesa contra")}</h3><ul className="mods">{c.map((y) => <li key={y}><span>{y}</span></li>)}</ul></>}
         {p.nos && p.falta.length > 0 && <p>{tr("Enquanto faltarem atributos, siga com a arma de duas mãos sem escudo. Força e Destreza podem vir de anel, amuleto e das passivas de atributo.")}</p>}
       </>}
