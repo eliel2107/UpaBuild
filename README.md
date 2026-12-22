@@ -11,7 +11,7 @@ Projeto de fã, sem afiliação com a Grinding Gear Games.
 
 | | |
 |---|---|
-| **[UpaBuild-Setup.exe](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild-Setup.exe)** | Instalador. É só dar dois cliques. |
+| **[UpaBuild.msi](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild.msi)** | Instalador. É só dar dois cliques. |
 | **[UpaBuild-Portable.zip](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild-Portable.zip)** | Versão portátil. Descompacte e abra. |
 
 Não precisa baixar o código nem montar nada: os dois arquivos já vêm prontos. Veja o [passo a passo](#passo-a-passo).
@@ -125,7 +125,7 @@ desta página, clique em **Mais informações** e depois em **Executar assim mes
 
 <img alt="Passo 1: baixe o instalador" src="docs/passo-1.svg" width="100%" />
 
-Baixe o [UpaBuild-Setup.exe](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild-Setup.exe). Se preferir não instalar nada, baixe o
+Baixe o [UpaBuild.msi](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild.msi). Se preferir não instalar nada, baixe o
 [UpaBuild-Portable.zip](https://github.com/eliel2107/UpaBuild/releases/latest/download/UpaBuild-Portable.zip), descompacte e pule para o passo 3.
 
 <img alt="Passo 2: instale" src="docs/passo-2.svg" width="100%" />
@@ -349,7 +349,7 @@ Feiticeira e Druida.
 
 ## Atualizar e desinstalar
 
-- **Atualizar**: feche o painel e rode o `Setup.exe` novo. Os seus dados continuam. Na portátil, copie a pasta
+- **Atualizar**: feche o painel e rode o `UpaBuild.msi` novo. Os seus dados continuam. Na portátil, copie a pasta
   `meus-dados` para a pasta nova.
 - **Desinstalar**: Configurações do Windows, Aplicativos, UpaBuild. Para apagar também as marcas da árvore
   e as imagens guardadas, remova a pasta `%LOCALAPPDATA%\UpaBuild`. As builds do PoB2 não são tocadas.

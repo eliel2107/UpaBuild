@@ -194,6 +194,17 @@ def test_arquivo_trocado_depois_do_download_nao_roda(site, monkeypatch):
     assert chamadas == []
 
 
+def test_prefere_o_msi_e_instala_sem_abrir_o_setup(site, monkeypatch):
+    msi = _release(nome="UpaBuild.msi")
+    site["resposta"] = {**msi, "assets": [*_release()["assets"], *msi["assets"]]}
+    chamadas = _preparar_saida(site, monkeypatch)
+    monkeypatch.setattr(versao.subprocess, "run", lambda *a, **k: pytest.fail("não há o que extrair"))
+    assert site["pedidos"][-1].endswith("/UpaBuild.msi")
+    versao.instalar(True)
+    assert versao.instalar_ao_sair() is True and len(chamadas) == 1
+    assert (versao.PASTA / "UpaBuild.msi").read_bytes() == ARQUIVO
+
+
 def test_portatil_so_avisa(site, monkeypatch):
     monkeypatch.setattr(versao, "MODO", "portatil")
     site["resposta"] = _release(nome="UpaBuild-Portable.zip")
