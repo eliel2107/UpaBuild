@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.7.7 (21/12/2026)
+
+- Seguir build: ao abrir uma skill, os suportes que a build usa aparecem com nome e ícone; toque num deles para ler o
+  que ele faz. A lista dos outros suportes que aumentam o dano fica recolhida até você abrir.
+- Gemas que não podem mais ser obtidas desde a versão 1.0 do jogo (como Sangramento I a IV e Envenenamento I a III)
+  não são mais recomendadas. Quando o guia usa uma delas, o app avisa que ela não cai mais.
+
 ## 1.7.6 (21/12/2026)
 
 - Quando o GitHub limita as consultas deste computador, o aviso de versão diz isso e a hora em que o programa procura

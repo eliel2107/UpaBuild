@@ -21,7 +21,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import arvore, avaliar, colar, config, economia, idioma, pob, traducao
+from . import arvore, avaliar, colar, config, economia, fora_do_jogo, idioma, pob, traducao
 from .guia_leitura import GuiaInvalido
 from .motor import motor
 from .idioma import t
@@ -695,7 +695,8 @@ class _Medicao:
     def gema(self, s: dict) -> dict:
         return {"nome": s["nome"], "pt": traducao.gema(s["nome"]), "icone": traducao.icone_da_gema(s["nome"]), "tem": s["nome"] in self.skills,
                 "grupo": self.grupo_de.get(s["nome"]), "descricao": traducao.descricao_da_gema(s["nome"]),
-                "suportes": [{"nome": x["nome"], "pt": traducao.gema(x["nome"]), "icone": traducao.icone_da_gema(x["nome"]), "tem": _serve(self.skills.get(s["nome"], set()), x["nome"])} for x in s["suportes"]]}
+                "suportes": [{"nome": x["nome"], "pt": traducao.gema(x["nome"]), "icone": traducao.icone_da_gema(x["nome"]),
+                              "descricao": traducao.descricao_da_gema(x["nome"]), "fora": fora_do_jogo.fora(x["nome"]), "tem": _serve(self.skills.get(s["nome"], set()), x["nome"])} for x in s["suportes"]]}
 
     def passos_de_skill(self, gemas: list[dict]) -> list[dict]:
         def passo(id_: str, motivo: str, quais: list[dict], ordem: tuple, dano: float | None = None, vida: float | None = None) -> dict:

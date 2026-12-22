@@ -1318,5 +1318,12 @@
   "Equipe esta skill no jogo e salve a build no PoB2: aí o painel testa cada suporte nela.": "Equip this skill in the game and save the build in PoB2: then the panel tests each support on it.",
   "1 suporte no guia": "1 support in the guide",
   "▲ O GitHub pediu uma pausa nas consultas.": "▲ GitHub asked for a pause in checks.",
-  "Ele limita quantas vezes cada computador pergunta por hora. O UpaBuild procura de novo sozinho às {0}.": "It limits how many times each computer can ask per hour. UpaBuild checks again on its own at {0}."
+  "Ele limita quantas vezes cada computador pergunta por hora. O UpaBuild procura de novo sozinho às {0}.": "It limits how many times each computer can ask per hour. UpaBuild checks again on its own at {0}.",
+  "Suportes que a build usa": "Supports the build uses",
+  "O guia não põe suporte nesta skill.": "The guide puts no support on this skill.",
+  "Outros suportes que aumentam o dano dela": "Other supports that raise its damage",
+  "▲ não cai mais": "▲ no longer drops",
+  "Sem descrição desta gema.": "No description for this gem.",
+  "Desde a versão 1.0 do jogo esta gema não pode mais ser obtida. Quem já tem continua usando; quem não tem precisa de outro suporte.": "Since the game's 1.0 version this gem can no longer be obtained. If you have it, it keeps working; if not, you need another support.",
+  "no jogo: {0}": "in game: {0}"
 }
