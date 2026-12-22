@@ -174,7 +174,7 @@ troque ou desligue em **Ajustes**.
 
 ### 7. Siga a build de alguém
 
-<img alt="Tela Seguir build com as etapas de uma build" src="docs/seguir.jpg" width="100%" />
+<img alt="Tela Seguir build: as etapas no topo, os passos à esquerda e o caminho de uma passiva na árvore" src="docs/seguir.jpg" width="100%" />
 
 1. Abra **Seguir build** e clique em **Adicionar outra build**.
 2. Traga a build de um destes jeitos:
@@ -188,6 +188,11 @@ troque ou desligue em **Ajustes**.
 5. Em **Equipamento do guia** aparece o set da etapa montado no boneco. As peças marcadas com **copiar** melhoram a sua
    build hoje; as apagadas, não. Clique numa peça para ver o que procurar e abrir a busca no trade.
 6. **Ver na árvore** mostra a árvore do guia com os sets de armas em cores. Para voltar, use **Voltar ao Seguir build**.
+
+| | |
+|---|---|
+| <img alt="Equipamento do guia no boneco, com o detalhe de uma peça" src="docs/seguir-equipamento.jpg" /> | <img alt="Árvore do guia com os sets de armas I, II e III em cores" src="docs/arvore-guia.jpg" /> |
+| **Equipamento do guia**: o set da etapa e o porquê de cada peça | **Árvore do guia**: set I em vermelho, II em verde e III em azul |
 
 Se quem fez a build guardou só a versão final, vem uma etapa só, e a tela avisa. Em **Minhas builds** você guarda
 várias, dá o nome que quiser e escolhe qual personagem segue qual, sem perder o que já marcou. O painel só baixa a build
@@ -225,7 +230,7 @@ para comparar no jogo antes de descartar. **Salvar para o PoB2** grava a build n
 | | |
 |---|---|
 | <img alt="Tela Árvore" src="docs/arvore.jpg" /> | <img alt="Tela Personagem" src="docs/personagem.jpg" /> |
-| **Árvore**: onde pôr os próximos pontos. Pôs no jogo? Marque no painel | **Personagem**: skills, suportes que mais aumentam o dano e bônus da campanha |
+| **Árvore**: onde pôr os próximos pontos. Pôs no jogo? Marque no painel | **Personagem**: as medidas em cards, as skills com os suportes e os bônus da campanha |
 
 Na tela **Personagem**, clique num card do topo para ver de quais peças vem aquela medida, ou numa skill para ver os
 suportes dela. Em **Bônus da campanha**, marque os bônus permanentes que você já pegou: o site do jogo não os informa,
@@ -233,6 +238,8 @@ e sem eles as resistências e o espírito aparecem mais baixos que no jogo.
 
 A tela **Atributos** junta os pontos fracos da build, do mais urgente ao menos. Clique num deles para ver o que
 resolve, separado em abas (runas, passivas, suportes, peças do guia), com o que cada opção muda e o que ela piora.
+
+<img alt="Tela Atributos: os pontos fracos à esquerda e o que resolve as resistências à direita" src="docs/atributos.jpg" width="100%" />
 
 ### Depois de jogar
 
