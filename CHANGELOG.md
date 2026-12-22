@@ -1,6 +1,6 @@
 # Histórico de versões
 
-## Próxima versão
+## 1.8.0 (22/12/2026)
 
 - Tela nova, Atributos: mostra os pontos fracos da build em ordem de urgência (resistências, mana, golpe máximo,
   força/destreza/inteligência, espírito) e o que resolve cada um, medido no PoB2: runas, passivas, suportes, as
