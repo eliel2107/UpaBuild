@@ -71,6 +71,43 @@ def test_arquivo_separa_itens_e_sets():
 
 
 
+def test_frascos_e_patuas_do_arquivo_e_do_codigo():
+    e = _etapa("X", inventory_slots=[
+        {"inventory_id": "Charm1", "slot_x": 1, "unique_name": "Arakaali's Gift"},
+        {"inventory_id": "Charm1", "slot_x": 0, "additional_text": "Thawing Charm\n1. Recover 150 Mana when Used"},
+        {"inventory_id": "Flask1", "slot_x": 0, "additional_text": "Ultimate Life Flask"}, {"inventory_id": "Flask1", "slot_x": "1", "additional_text": "Ruby Charm"}])
+    lida = guia_leitura.ler_arquivo("x.build", json.dumps(e).encode())["etapas"][0]
+    assert lida["itens"] == {} and lida["cinto"] == {
+        "Charm 1": {"base": "Thawing Charm", "implicitos": [], "mods": ["Recover 150 Mana when Used"]}, "Charm 2": {"unico": "Arakaali's Gift"},
+        "Flask 1": {"base": "Ultimate Life Flask", "implicitos": [], "mods": []}}
+    # no código, o item mágico traz a base no meio do nome
+    xml = XML.replace("</Item>", """</Item><Item id="2">Rarity: MAGIC
+Medic's Thawing Charm of the Fool
+Implicits: 1
+Used when you become Frozen
+Recover 150 Mana when Used</Item>""").replace('<Slot name="Flask 1"', '<Slot name="Charm 1" itemId="2"/><Slot name="Flask 1"')
+    patua = guia_leitura.ler_codigo(_codigo(xml))["etapas"][1]["cinto"]["Charm 1"]
+    assert (patua["base"], patua["mods"]) == ("Thawing Charm", ["Recover 150 Mana when Used"])
+
+
+def test_patua_vai_ao_trade_pela_base():
+    item = {"base": "Grounding Charm", "implicitos": [], "mods": ["Gains 0.15 Charges per Second", "Also grants 85 Guard", "20% reduced Charges per use"]}
+    lista = guia._procurar(item)
+    assert [(m["id"], m["minimo"]) for m in lista] == [
+        ("explicit.stat_1873752457", 0.13), ("explicit.stat_2676834156", 72), ("explicit.stat_388617051", 17)]
+    for exigidos in ({}, {m["id"]: m["minimo"] for m in lista}):
+        q = json.loads(parse_qs(urlparse(guia.link_da_peca("Charm 1", item["base"], exigidos, None, None, "qualquer")).query)["q"][0])["query"]
+        assert q["type"] == "Grounding Charm" and "category" not in q["filters"]["type_filters"]["filters"]
+        # o "reduced" vai negativo, como o site guarda
+        assert [f["value"] for f in q["stats"][0]["filters"]] == [{"min": 0.13}, {"min": 72}, {"max": -17}][:len(exigidos)]
+
+
+def test_trazer_de_novo_para_ver_os_patuas_mantem_o_id():
+    etapa = {"nome": "X", "nos": [1], "itens": {}}
+    antes = {"autor": "A", "classe": "B", "etapas": [etapa]}
+    assert guia._id(antes) == guia._id({**antes, "etapas": [{**etapa, "cinto": {"Charm 1": {"base": "Ruby Charm"}}}]})
+
+
 def test_arquivo_acha_o_terceiro_set_no_fim():
     """O arquivo não marca o set III: os pontos dele vêm depois da ascendência, sem repetir ninguém da lista principal."""
     e = _etapa("X", passives=[{"id": "a1"}, {"id": "forca1"}, {"id": "b1", "weapon_set": 1}, {"id": "c1", "weapon_set": 2},
@@ -258,6 +295,23 @@ def test_seguir_a_propria_build_nao_da_passivas(minha):
     assert not [p for p in r["passos"] if p["tipo"] == "no"]
     # a mesma peça no mesmo lugar não muda nada
     assert all(abs(p["dano"]) < 0.5 and abs(p["vida"]) < 0.5 for p in r["nao_copiar"])
+
+
+@com_motor
+def test_etapa_traz_frascos_e_patuas(minha):
+    lido = guia_leitura.ler_codigo(_codigo(minha.read_text(encoding="utf-8")))
+    lido["etapas"][-1]["cinto"] = {"Charm 2": {"unico": "Arakaali's Gift"}, "Flask 1": {"unico": "Peça que não existe"},
+                                   "Charm 1": {"base": "Thawing Charm", "implicitos": [], "mods": ["16% increased Duration"]}}
+    guia.seguir(minha, guia.trazer(minha, lido))
+    gelo, aranha = guia.etapa(minha, len(lido["etapas"]) - 1)["cinto"]
+    assert (gelo["slot"], len(gelo["efeito"]), gelo["mods"]) == ("Charm 1", 2, [gelo["procurar"][0]["texto"]])
+    assert aranha["item"]["unico"] and "Arakaali" in aranha["trade"] and not aranha["igual"]
+    # build guardada por uma versão que não lia essa parte
+    tudo = guia._tudo()
+    for e in tudo["builds"][guia._guia(minha)["id"]]["etapas"]:
+        del e["cinto"]
+    guia._salvar(tudo)
+    assert guia.etapa(minha, len(lido["etapas"]) - 1)["cinto"] is None
 
 
 @com_motor

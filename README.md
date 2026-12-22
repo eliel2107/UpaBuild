@@ -59,7 +59,8 @@ O que ele faz, como instalar e como importar o seu personagem no Path of Buildin
   receba o passo a passo até ela, numa tela só e em abas. Em **Passos**, as passivas e as skills em ordem, cada uma com
   o desenho, o ganho medido no seu personagem, o que pesa contra e o caminho na árvore. Em **Equipamento do guia**, o
   set da etapa montado no boneco: clique numa peça para ver por que ela está na build, quanto cada mod rende para você,
-  o que procurar no trade e o que usar no lugar. Em **Skills e suportes**, o que você já tem e o que falta. Se a build
+  o que procurar no trade e o que usar no lugar. Os frascos e os patuás da etapa ficam embaixo, também com a busca no
+  trade. Em **Skills e suportes**, o que você já tem e o que falta. Se a build
   vem por etapas, cada uma tem a sua lista.
 * **Atributos**: os pontos fracos da build em ordem de urgência (resistências, mana, golpe máximo, força, destreza e
   inteligência, espírito) e o que resolve cada um, medido no PoB2: runas, passivas, suportes, as peças do guia e a outra
@@ -107,7 +108,7 @@ español: abre **Ajustes** al final del menú de la izquierda y elige el idioma.
 
 ## O que vem por aí
 
-Na lista: comparar joias, frascos e patuás no Seguir build, e escudo, foco e aljava no roteiro do Criar build.
+Na lista: medir o ganho de joias, frascos e patuás no Seguir build, e escudo, foco e aljava no roteiro do Criar build.
 
 ## Requisitos
 
@@ -186,7 +187,8 @@ troque ou desligue em **Ajustes**.
 4. Em **Passos** ficam as passivas e as skills em ordem, cada uma com o ganho medido no **seu** personagem. Clique num
    passo para ver por que ele é bom, o que pesa contra e o caminho na árvore. Fez no jogo? Clique em **Já pus no jogo**.
 5. Em **Equipamento do guia** aparece o set da etapa montado no boneco. As peças marcadas com **copiar** melhoram a sua
-   build hoje; as apagadas, não. Clique numa peça para ver o que procurar e abrir a busca no trade.
+   build hoje; as apagadas, não. Clique numa peça, num frasco ou num patuá para ver o que procurar e abrir a busca no
+   trade.
 6. **Ver na árvore** mostra a árvore do guia com os sets de armas em cores. Para voltar, use **Voltar ao Seguir build**.
 
 | | |
