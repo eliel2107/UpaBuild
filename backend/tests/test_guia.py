@@ -63,8 +63,22 @@ def test_arquivo_separa_itens_e_sets():
         {"inventory_id": "Weapon2", "additional_text": "Shortsword"}, {"inventory_id": "Belt1", "unique_name": "Headhunter"}])
     lida = guia_leitura.ler_arquivo("x.build", json.dumps(e).encode())["etapas"][0]
     assert lida["nos"] == ["a1", "a2"] and lida["sets"] == {"a2": 2}
-    # a arma do segundo set fica de fora
+    # a arma do segundo set vai à parte, no lugar que ocupa com esse set na mão
     assert lida["itens"] == {"Ring 1": {"base": "Sapphire Ring", "implicitos": [], "mods": ["+40 to maximum Life"]}, "Belt": {"unico": "Headhunter"}}
+    assert lida["itens2"] == {"Weapon 1": {"base": "Shortsword", "implicitos": [], "mods": []}}
+
+
+
+
+def test_arquivo_acha_o_terceiro_set_no_fim():
+    """O arquivo não marca o set III: os pontos dele vêm depois da ascendência, sem repetir ninguém da lista principal."""
+    e = _etapa("X", passives=[{"id": "a1"}, {"id": "forca1"}, {"id": "b1", "weapon_set": 1}, {"id": "c1", "weapon_set": 2},
+                              {"id": "AscendancyDuelist1Notable"}, {"id": "forca1"}, {"id": "forca9"}, {"id": "b1"}])
+    lida = guia_leitura.ler_arquivo("x.build", json.dumps(e).encode())["etapas"][0]
+    assert lida["sets"] == {"b1": 1, "c1": 2}  # sem a passiva do terceiro set, o que sobra no fim não é set nenhum
+    e["passives"].insert(4, {"id": "AscendancyDuelist1ThreeWeaponSetsNode_"})
+    lida = guia_leitura.ler_arquivo("x.build", json.dumps(e).encode())["etapas"][0]
+    assert lida["sets"] == {"b1": 1, "c1": 2, "forca9": 3}
 
 
 @pytest.mark.parametrize("dados", [b"", b"nada", b'{"passives": 3}', b"[]", _zip(), b"PK\x05\x06" + b"\0" * 18])

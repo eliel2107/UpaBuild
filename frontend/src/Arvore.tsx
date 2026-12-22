@@ -17,9 +17,9 @@ interface Arte {
   classe: { img: string; x: number; y: number; w: number; h: number; centro: number; angulo: number } | null;
   ascensao?: { img: string; x: number; y: number; w: number; h: number } | null;
 }
-interface ArteCarregada { dados: Arte; imgs: Record<string, HTMLImageElement> }
+export interface ArteCarregada { dados: Arte; imgs: Record<string, HTMLImageElement> }
 
-async function carregarArte(build: string): Promise<ArteCarregada> {
+export async function carregarArte(build: string): Promise<ArteCarregada> {
   const r = await fetch(`/api/arvore/arte?build=${encodeURIComponent(build)}`);
   if (!r.ok) throw new Error(String(r.status));
   const dados: Arte = await r.json();
@@ -91,10 +91,12 @@ export interface ArvoreDoGuia {
   marcar: (nos: number[]) => void; largar: () => void; lateral: React.ReactNode;
   textos?: { igual: string; falta: string; sobra: string };
   escolher?: { rotulo: string; fazer: (id: number) => void };  // no lugar de marcar o que já está no jogo
+  voltar?: (() => void) | null;  // de volta à tela que mandou para cá; fica na barra de cima, que não recolhe
 }
 
-export function Arvore({ dados, aoMudar, guia, troca }: {
+export function Arvore({ dados, aoMudar, guia, troca, pedida }: {
   dados: ArvoreDados; aoMudar: (d: ArvoreDados) => void; guia?: ArvoreDoGuia | null; troca?: React.ReactNode;
+  pedida?: { id: number; caminho: number[] } | null;  // passiva que outra tela mandou mostrar
 }) {
   const tela = useRef<HTMLCanvasElement>(null);
   const caixa = useRef<HTMLDivElement>(null);
@@ -105,11 +107,18 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
   const [recolhido, setRecolhido] = useState(() => localStorage.getItem("arvore-painel") === "recolhido");
   const recolher = (sim: boolean) => { localStorage.setItem("arvore-painel", sim ? "recolhido" : "aberto"); setRecolhido(sim); };
   const [setArma, setSetArma] = useState(0);  // 0 = todos; 1 a 3 = só os pontos daquele set de armas
+  // O set de um ponto alocado é o que o personagem pôs, como no jogo. Seguindo um guia, o ponto que ainda falta
+  // ganha o set que o guia diz
+  const setsDoGuia = guia?.sets;
+  const [comparando, setComparando] = useState(false);
+  // a árvore do guia como ela é, no mesmo desenho da do jogador; com a comparação ligada, as diferenças por cima da dele
+  const soGuia = !!guia && !guia.escolher && !comparando;
+  const setDe = useCallback((n: NoArvore) => (soGuia ? setsDoGuia![n.id] ?? 0 : n.a || !setsDoGuia ? n.w ?? 0 : setsDoGuia[n.id] ?? 0), [setsDoGuia, soGuia]);
   const porSet = useMemo(() => {
     const c = [0, 0, 0, 0];
-    for (const n of dados.nos) if (n.w) c[n.w]++;
+    for (const n of dados.nos) { const w = setDe(n); if (w) c[w]++; }
     return c;
-  }, [dados]);
+  }, [dados, setDe]);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [arte, setArte] = useState<ArteCarregada | null>(null);
@@ -162,16 +171,17 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
     };
     // Sem fundo nenhum: nem peça no centro, nem disco atrás das passivas, nem caixa atrás dos nomes. Sobre a figura da
     // galeria ficam só as ligações, as passivas e os textos.
-    const ERRO = cor("--erro");
-    const falta = (n: NoArvore) => !!doGuia && !n.a && doGuia.has(n.id);
-    const sobra = (n: NoArvore) => !!doGuia && !!n.a && !n.asc && !doGuia.has(n.id) && n.t !== "ClassStart";
+    const SOBRA = cor("--erro");
+    const tem = (n: NoArvore) => (soGuia ? doGuia!.has(n.id) || n.t === "ClassStart" || n.t === "AscendClassStart" : !!n.a);
+    const falta = (n: NoArvore) => !soGuia && !!doGuia && !n.a && doGuia.has(n.id);
+    const sobra = (n: NoArvore) => !soGuia && !!doGuia && !!n.a && !n.asc && !doGuia.has(n.id) && n.t !== "ClassStart";
     // Ligações, em três grupos: livres, alocadas e o caminho sugerido
     const grupos: [number[][], number[][], number[][]] = [[], [], []];
     for (const e of dados.elos) {
       const a = indice.get(e[0]), b = indice.get(e[1]);
       if (!a || !b || (fora(a) && fora(b))) continue;
-      const noCaminho = (caminho.has(a.id) && (caminho.has(b.id) || b.a)) || (caminho.has(b.id) && a.a);
-      grupos[noCaminho ? 2 : a.a && b.a ? 1 : 0].push(e);
+      const noCaminho = (caminho.has(a.id) && (caminho.has(b.id) || tem(b))) || (caminho.has(b.id) && tem(a));
+      grupos[noCaminho ? 2 : tem(a) && tem(b) ? 1 : 0].push(e);
     }
     const tracar = (lista: number[][]) => {
       g.beginPath();
@@ -200,21 +210,30 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
       g.strokeStyle = LINHA; g.lineWidth = Math.max(1.2 / k, 5); tracar(grupos[0]);
       g.strokeStyle = TEXTO; g.lineWidth = Math.max(2.5 / k, 11); tracar(grupos[1]);
     }
-    // Pontos de set de armas: a ligação ganha a cor do set. Comparando com o guia, só com um set escolhido: o vermelho
-    // do set I se confunde com o que o guia não usa
-    const coresDeSet = !doGuia || setArma > 0;
+    // Pontos de set de armas: a ligação ganha a cor do set. Com o guia, valem os sets dele, nos pontos que ele usa,
+    // já alocados ou não
+    const coresDeSet = true;
+    // as ligações já alocadas ganham a cor cheia, como no jogo; as que faltam vêm tracejadas na cor do set, mais abaixo
+    const doSetDe = (e: number[], w: number) => { const a = setDe(indice.get(e[0])!), b = setDe(indice.get(e[1])!); return (a === w && (b === w || !b)) || (b === w && !a); };
+    const comSet = grupos[1];
     for (let w = 1; coresDeSet && w <= 3; w++) {
-      const doSet = grupos[1].filter((e) => { const a = indice.get(e[0])!, b = indice.get(e[1])!; return (a.w === w && (b.w === w || !b.w)) || (b.w === w && !a.w); });
+      const doSet = comSet.filter((e) => doSetDe(e, w));
       if (!doSet.length) continue;
       g.globalAlpha = setArma && setArma !== w ? 0.25 : 1;
       g.strokeStyle = COR_SET[w]; g.lineWidth = Math.max(2 / k, 12); tracar(doSet);
       g.globalAlpha = 1;
     }
     if (doGuia) {  // o que falta pôr e o que o guia não usa, por cima das ligações de sempre
-      const faltam = [...grupos[0], ...grupos[2]].filter((e) => { const a = indice.get(e[0])!, b = indice.get(e[1])!; return (falta(a) && (falta(b) || b.a)) || (falta(b) && a.a); });
+      const faltam = [...grupos[0], ...grupos[2]].filter((e) => { const a = indice.get(e[0])!, b = indice.get(e[1])!; return (falta(a) && (falta(b) || tem(b))) || (falta(b) && tem(a)); });
       const sobram = grupos[1].filter((e) => sobra(indice.get(e[0])!) || sobra(indice.get(e[1])!));
-      g.strokeStyle = BRASA; g.lineWidth = Math.max(2.2 / k, 13); g.setLineDash([9 / k, 6 / k]); tracar(faltam);
-      g.strokeStyle = ERRO; g.setLineDash([3 / k, 6 / k]); tracar(sobram); g.setLineDash([]);
+      g.lineWidth = Math.max(2.2 / k, 13); g.setLineDash([9 / k, 6 / k]);
+      g.strokeStyle = BRASA; tracar(faltam.filter((e) => ![1, 2, 3].some((w) => doSetDe(e, w))));
+      for (let w = 1; w <= 3; w++) {  // o que falta e é de um set de armas: tracejado, na cor do set
+        g.globalAlpha = setArma && setArma !== w ? 0.25 : 1;
+        g.strokeStyle = COR_SET[w]; tracar(faltam.filter((e) => doSetDe(e, w)));
+      }
+      g.globalAlpha = 1;
+      g.strokeStyle = SOBRA; g.setLineDash([3 / k, 6 / k]); tracar(sobram); g.setLineDash([]);
       g.strokeStyle = TEXTO; g.lineWidth = Math.max(4 / k, 18); tracar(grupos[2]);
     } else { g.strokeStyle = BRASA; g.lineWidth = Math.max(3 / k, 14); g.setLineDash([10 / k, 7 / k]); tracar(grupos[2]); g.setLineDash([]); }
 
@@ -228,7 +247,7 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
     const comparar = (n: NoArvore, r: number) => {
       if (falta(n)) anel(n, r, 2.5, BRASA);
       else if (sobra(n)) {
-        anel(n, r, 2.5, ERRO);
+        anel(n, r, 2.5, SOBRA);
         g.beginPath(); g.moveTo(n.x - r * 0.7, n.y + r * 0.7); g.lineTo(n.x + r * 0.7, n.y - r * 0.7); g.stroke();
       }
     };
@@ -237,24 +256,33 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
       for (const n of visiveis) {
         if (n.t === "ClassStart" || n.t === "AscendClassStart") continue;
         const t = n.ts ?? A.tam[n.t] ?? [37, 54];
-        if (t[1] * 2 * k < 5 && !n.a && !falta(n)) { miudos.push(n); continue; }  // longe demais para ver o ícone
-        const estado = n.a ? "alloc" : caminho.has(n.id) || (doGuia ? falta(n) : n.d === 1) ? "path" : "unalloc";
+        if (t[1] * 2 * k < 5 && !tem(n) && !falta(n)) { miudos.push(n); continue; }  // longe demais para ver o ícone
+        const estado = tem(n) ? "alloc" : caminho.has(n.id) || (doGuia ? falta(n) : n.d === 1) ? "path" : "unalloc";
         const moldura = (n.mo ?? A.molduras[n.t])?.[estado];
         if (n.t === "Socket") carimbar(moldura, n.x, n.y, t[0]);
         else {
-          if (!n.a) g.globalAlpha = caminho.has(n.id) || falta(n) ? 0.85 : 0.5;  // o jogo escurece o que não está alocado
+          if (!tem(n)) g.globalAlpha = caminho.has(n.id) || falta(n) ? 0.85 : 0.5;  // o jogo escurece o que não está alocado
           carimbar(n.i, n.x, n.y, t[0]);
           g.globalAlpha = 1;
           carimbar(moldura, n.x, n.y, t[1]);
         }
-        if (n.w && coresDeSet) {
-          g.globalAlpha = setArma && setArma !== n.w ? 0.25 : 1;
+        const doSetW = setDe(n);
+        const comSet = !!doSetW && coresDeSet && (!doGuia || doGuia.has(n.id) || !!tem(n));
+        if (comSet) {
+          // o mesmo anel do jogo, na cor do set; no guia, tracejado quando o ponto ainda falta
+          g.globalAlpha = setArma && setArma !== doSetW ? 0.25 : 1;
+          if (falta(n)) g.setLineDash([7 / k, 5 / k]);
           g.beginPath(); g.arc(n.x, n.y, t[1] + 2 / k, 0, Math.PI * 2);
-          g.strokeStyle = COR_SET[n.w]; g.lineWidth = Math.max(3 / k, 9); g.stroke();
+          g.strokeStyle = COR_SET[doSetW]; g.lineWidth = Math.max(3 / k, 9); g.stroke();
+          g.setLineDash([]);
           g.globalAlpha = 1;
         }
         if (caminho.has(n.id) || (marcados.has(n.id) && !doGuia)) anel(n, t[1] + (marcados.has(n.id) ? 5 : 3) / k, 2.5);
-        else comparar(n, t[1] + 2 / k);
+        else if (comSet && sobra(n)) {  // o guia não usa, mas é de um set seu: fica o anel do set, com o risco por cima
+          const r = t[1] + 2 / k;
+          g.strokeStyle = SOBRA; g.lineWidth = 2.5 / k;
+          g.beginPath(); g.moveTo(n.x - r * 0.7, n.y + r * 0.7); g.lineTo(n.x + r * 0.7, n.y - r * 0.7); g.stroke();
+        } else if (!(comSet && falta(n))) comparar(n, t[1] + 2 / k);  // o que falta e é de um set já tem o anel dele
       }
       if (miudos.length) {
         g.beginPath();
@@ -274,12 +302,12 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
         g.fillStyle = fundo; g.fill();
         g.strokeStyle = borda; g.lineWidth = Math.max(largura / k, largura * 3); g.stroke();
       };
-      const livre = (n: NoArvore) => !n.a && !caminho.has(n.id);
+      const livre = (n: NoArvore) => !tem(n) && !caminho.has(n.id);
       pintar(visiveis.filter((n) => livre(n) && n.t === "Normal"), SUP, LINHA, 1);
       pintar(visiveis.filter((n) => livre(n) && n.t !== "Normal"), SUP, TEXTO2, 1.4);
-      pintar(visiveis.filter((n) => n.a && !marcados.has(n.id)), TEXTO, TEXTO, 1);
-      pintar(visiveis.filter((n) => n.a && marcados.has(n.id)), TEXTO, BRASA, 2.5);
-      pintar(visiveis.filter((n) => caminho.has(n.id) && !n.a), cor("--fundo"), doGuia ? TEXTO : BRASA, 2.5);
+      pintar(visiveis.filter((n) => tem(n) && !marcados.has(n.id)), TEXTO, TEXTO, 1);
+      pintar(visiveis.filter((n) => tem(n) && marcados.has(n.id)), TEXTO, BRASA, 2.5);
+      pintar(visiveis.filter((n) => caminho.has(n.id) && !tem(n)), cor("--fundo"), doGuia ? TEXTO : BRASA, 2.5);
       for (const n of visiveis) if (!caminho.has(n.id)) comparar(n, (RAIO[n.t] ?? 50) * 0.55 + 3 / k);
     }
     if (sel) {
@@ -295,11 +323,11 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
         if ((n.t !== "Notable" && n.t !== "Keystone") || n.id === foco?.id) continue;
         const tx = w / 2 + (n.x - x) * k, ty = h / 2 + (n.y - y) * k + (RAIO[n.t] ?? 76) * k + 17;
         g.strokeStyle = "rgba(5, 7, 10, 0.85)"; g.lineWidth = 3; g.lineJoin = "round"; g.strokeText(n.n, tx, ty);  // contorno, em vez de caixa
-        g.fillStyle = n.a || caminho.has(n.id) ? TEXTO : TEXTO2;
+        g.fillStyle = tem(n) || caminho.has(n.id) ? TEXTO : TEXTO2;
         g.fillText(n.n, tx, ty);
       }
     }
-  }, [dados, indice, caminho, marcados, sel, foco, arte, setArma, doGuia]);
+  }, [dados, indice, caminho, marcados, sel, foco, arte, setArma, doGuia, setDe, soGuia]);
 
   const pedir = useCallback(() => {
     cancelAnimationFrame(pedido.current);
@@ -379,6 +407,9 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
       if (guia) guia.largar();
     } catch { setErro(tr("Não consegui medir este nó agora.")); }
   }, [build, doGuia, rotaDoGuia, guia?.largar]);
+  // Outra tela pediu uma passiva: escolhe e enquadra o caminho até ela
+  const idPedido = pedida?.id;
+  useEffect(() => { if (pedida) { escolher(pedida.id); enquadrar(pedida.caminho); } /* eslint-disable-next-line */ }, [idPedido, build]);
 
   // Passar o mouse: mostra o que o nó faz, e o ganho assim que o PoB2 responde
   const [dica, setDica] = useState<{ no: NoArvore; medida: Proximo | null } | null>(null);
@@ -523,6 +554,7 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
           {dados.ascensao && <button onClick={() => enquadrar(dados.nos.filter((n) => n.asc).map((n) => n.id))} className="com-texto">{tr("Ascendência")}</button>}
         </div>
         <div className="topo-arvore">
+          {guia?.voltar && <button className="botao solido voltar-ao-guia" onClick={guia.voltar}>{tr("← Voltar ao Seguir build")}</button>}
           {porSet[1] + porSet[2] + porSet[3] > 0 && (
             <div className="sets-arvore" role="group" aria-label={tr("Pontos por set de armas")}>
               <span className="rotulo">{tr("Set de armas")}</span>
@@ -536,9 +568,12 @@ export function Arvore({ dados, aoMudar, guia, troca }: {
           )}
           {guia ? (
             <ul className="legenda do-guia" aria-label={tr("Legenda")}>
-              <li><i className="l-alocado" />{guia.textos?.igual ?? tr("igual ao guia")}</li>
-              <li><i className="l-caminho" />{guia.textos?.falta ?? tr("falta pôr")}</li>
-              {!guia.escolher && <li><i className="l-sobra" />{tr("o guia não usa")}</li>}
+              {soGuia ? <li><i className="l-alocado" />{tr("a árvore do guia")}</li> : <>
+                <li><i className="l-alocado" />{guia.textos?.igual ?? tr("igual ao guia")}</li>
+                <li><i className="l-caminho" />{guia.textos?.falta ?? tr("falta pôr")}</li>
+                {!guia.escolher && <li><i className="l-sobra" />{tr("o guia não usa")}</li>}
+              </>}
+              {!guia.escolher && <li><button className="comparar-arvore" aria-pressed={comparando} onClick={() => setComparando(!comparando)}>{comparando ? tr("Ver só a do guia") : tr("Comparar com a minha")}</button></li>}
             </ul>
           ) : <ul className="legenda" aria-label={tr("Legenda")}>
             <li><i className="l-alocado" />{tr("alocado")}</li>

@@ -1,12 +1,13 @@
 import { TELAS_EXTRAS } from "./extras";
 import { tr } from "./idioma";
 
-export type Tela = "agora" | "seguir" | "avaliar" | "arvore" | "equipamento" | "personagem" | "sessao" | `extra-${string}`;
+export type Tela = "agora" | "seguir" | "avaliar" | "atributos" | "arvore" | "equipamento" | "personagem" | "sessao" | `extra-${string}`;
 
 export const TELAS: { id: Tela; nome: string }[] = [
   { id: "agora", nome: tr("Início") },
   { id: "seguir", nome: tr("Seguir build") },
   { id: "avaliar", nome: tr("Avaliar") },
+  { id: "atributos", nome: tr("Atributos") },
   { id: "arvore", nome: tr("Árvore") },
   { id: "equipamento", nome: tr("Equipamento") },
   { id: "personagem", nome: tr("Personagem") },

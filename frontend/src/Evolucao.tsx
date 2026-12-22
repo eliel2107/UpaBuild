@@ -39,13 +39,19 @@ const url = (o: Origem) => ("build" in o ? `build=${encodeURIComponent(o.build)}
 const razao = (p: { de: Numeros; para: Numeros }, k: string) => (p.de[k] > 0 && p.para[k] > 0 ? p.para[k] / p.de[k] : null);
 const mudou = (f: number | null): f is number => f !== null && Math.abs(f - 1) > 0.004;
 
-export function Evolucao({ origem, versao, livres, lado }: { origem: Origem; versao: string; livres?: number; lado?: React.ReactNode }) {
+/** Com `etapaDoGuia`, compara com essa etapa do guia e mostra o resultado em abas, para caber dentro de um painel. */
+export function Evolucao({ origem, versao, livres, lado, etapaDoGuia }: { origem: Origem; versao: string; livres?: number; lado?: React.ReactNode; etapaDoGuia?: number }) {
   const chave = url(origem);
   const [r, setR] = useState<Resumo | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [par, setPar] = useState<[string, string] | null>(null);
   const [c, setC] = useState<Comparacao | null>(null);
   const [k, setK] = useState("");
+  const abas = etapaDoGuia !== undefined;
+  const contraEtapa = (d: Resumo): [string, string] | null => {
+    const e = etapaDoGuia === undefined ? undefined : d.guia?.etapas[etapaDoGuia], n = d.fotos.length;
+    return e && n ? [d.fotos[n - 1].id, e.id] : null;
+  };
   useEffect(() => {
     let vivo = true;
     setErro(null); setC(null); setR(null); setPar(null);
@@ -54,10 +60,11 @@ export function Evolucao({ origem, versao, livres, lado }: { origem: Origem; ver
       const n = d.fotos.length;
       setR(d);
       setK((antes) => (antes === "vida" || d.skills.some((s) => s.id === antes) ? antes : d.skills[0]?.id ?? "vida"));
-      setPar(n > 1 ? [d.fotos[n - 2].id, d.fotos[n - 1].id] : null);
+      setPar(contraEtapa(d) ?? (n > 1 ? [d.fotos[n - 2].id, d.fotos[n - 1].id] : null));
     }).catch(() => vivo && setErro(tr("O PoB2 não conseguiu medir as fotos desta build.")));
     return () => { vivo = false; };
   }, [chave, versao]);
+  useEffect(() => { const p = r && contraEtapa(r); if (p) setPar(p); }, [etapaDoGuia]);
   useEffect(() => {
     if (!par) return;
     let vivo = true;
@@ -77,8 +84,9 @@ export function Evolucao({ origem, versao, livres, lado }: { origem: Origem; ver
   const contraGuia = !!par && par[1].startsWith("guia");
   const irAte = (id: string) => { const i = r.fotos.findIndex((f) => f.id === id); if (i > 0) setPar([r.fotos[i - 1].id, id]); };
 
-  return (
-    <div className="ev">
+  // em abas, os atos e a escolha da etapa vão para a aba "Por ato": o painel já diz contra qual etapa compara
+  const cabeca = (
+    <>
       <div className="ev-trilha" role="group" aria-label={tr("Atos")}>
         {r.atos.map((a) => {
           const i = r.fotos.findIndex((f) => f.ato === a.ato), foto = r.fotos[i], aqui = a.ato === r.atual;
@@ -100,13 +108,18 @@ export function Evolucao({ origem, versao, livres, lado }: { origem: Origem; ver
           </select></div>
         </div>
       )}
+    </>
+  );
+  return (
+    <div className={abas ? "ev ev-abas" : "ev"}>
+      {!(abas && par && c) && cabeca}
       {!par && <PrimeiraFoto r={r} foto={ultima} medidas={medidas} />}
       {par && !c && !erro && (
         <section className="bloco" aria-busy="true"><p className="rotulo">{tr("Do {0} para o {1}", nomeDe(par[0]), nomeDe(par[1]))}</p>
           <div className="esqueleto" style={{ height: 130, marginTop: 12 }} /><p className="regra" style={{ marginTop: 12 }}>{tr("Pondo uma mudança por vez no PoB2. Pode levar até meio minuto na primeira vez.")}</p></section>
       )}
       {erro && <p className="aviso" role="alert"><b>{tr("Sem comparação.")}</b> {erro}</p>}
-      {par && c && <Comparado key={par.join()} {...{ r, c, par, medidas, k, setK, setPar, irAte, nomeDe, contraGuia, livres, lado }} />}
+      {par && c && <Comparado key={par.join()} {...{ r, c, par, medidas, k, setK, setPar, irAte, nomeDe, contraGuia, livres, lado, abas }} cabeca={abas ? cabeca : null} />}
     </div>
   );
 }
@@ -126,10 +139,11 @@ function PrimeiraFoto({ r, foto, medidas }: { r: Resumo; foto?: Foto; medidas: M
   );
 }
 
-function Comparado({ r, c, par, medidas, k, setK, setPar, irAte, nomeDe, contraGuia, livres, lado }: {
+function Comparado({ r, c, par, medidas, k, setK, setPar, irAte, nomeDe, contraGuia, livres, lado, abas, cabeca }: {
   r: Resumo; c: Comparacao; par: [string, string]; medidas: Medida[]; k: string; setK: (k: string) => void; setPar: (p: [string, string]) => void;
-  irAte: (id: string) => void; nomeDe: (id: string) => string; contraGuia: boolean; livres?: number; lado?: React.ReactNode;
+  irAte: (id: string) => void; nomeDe: (id: string) => string; contraGuia: boolean; livres?: number; lado?: React.ReactNode; abas: boolean; cabeca: React.ReactNode;
 }) {
+  const [aba, setAba] = useState("forca");
   const A = c.de.numeros, B = c.ate.numeros, m = medidas.find((x) => x.id === k) ?? medidas[0];
   const total = razao({ de: A, para: B }, k);
   const nomeDo = (p: Passo) => (p.tipo === "peca" ? c.ate.itens[p.slot!] ? nomeDaPeca(c.ate.itens[p.slot!]) : tr("Sem {0}", SLOTS[p.slot!].toLowerCase())
@@ -152,8 +166,7 @@ function Comparado({ r, c, par, medidas, k, setK, setPar, irAte, nomeDe, contraG
   };
   const fotosAntes = r.fotos.filter((f) => contraGuia || f.ato < +par[1]);
 
-  return (
-    <>
+  const veredito = (
       <section className="bloco ev-veredito">
         <div>
           <p className="rotulo">{tr("Do {0} para o {1}", nomeDe(par[0]), nomeDe(par[1]))}</p>
@@ -184,7 +197,8 @@ function Comparado({ r, c, par, medidas, k, setK, setPar, irAte, nomeDe, contraG
           )}
         </div>
       </section>
-
+  );
+  const medidasEl = (
       <div className="ev-medidas">
         {medidas.map((x) => {
           const teto = Math.max(...r.fotos.map((f) => f.numeros[x.id] ?? 0), contraGuia ? B[x.id] : 0, 1), f = razao({ de: A, para: B }, x.id);
@@ -208,9 +222,10 @@ function Comparado({ r, c, par, medidas, k, setK, setPar, irAte, nomeDe, contraG
           );
         })}
       </div>
-
-      <div className="ev-duas">
+  );
+  const forcaEl = (
         <section className="bloco">
+          {abas && medidas.length > 1 && <div className="segmentos" role="group" aria-label={tr("Medida")}>{medidas.map((x) => <button key={x.id} aria-pressed={x.id === k} onClick={() => setK(x.id)}>{x.titulo}</button>)}</div>}
           <h2>{contraGuia ? (k === "vida" ? tr("De onde viria a {0}", m.frase) : tr("De onde viria o {0}", m.frase)) : k === "vida" ? tr("De onde veio a {0}", m.frase) : tr("De onde veio o {0}", m.frase)}</h2>
           {forca.length === 0 ? <p className="vazio">{tr("Nada do que mudou mexeu nesta medida.")}</p> : (
             <ul className="ev-forca">
@@ -222,7 +237,8 @@ function Comparado({ r, c, par, medidas, k, setK, setPar, irAte, nomeDe, contraG
           )}
           <p className="regra">{tr("Cada ganho vale em cima do anterior, na ordem em que o painel fez a conta: nível, peças, suportes e passivas. Eles se multiplicam, não se somam.")}</p>
         </section>
-        <div className="coluna">
+  );
+  const resEl = (
           <section className="bloco">
             <h2>{tr("Resistências")}</h2>
             <ul className="ev-res">
@@ -234,12 +250,9 @@ function Comparado({ r, c, par, medidas, k, setK, setPar, irAte, nomeDe, contraG
             </ul>
             <p className="regra">{tr("O fim da barra é o limite de 75%. O risco marca onde estava.")}{!contraGuia && tr(" O jogo tira 10% de fogo, gelo e raio a cada ato.")}</p>
           </section>
-          {lado}
-          {!contraGuia && !r.plano && <ParaTras r={r} c={c} ate={+par[1]} livres={livres} />}
-        </div>
-      </div>
-
-      {(pecas.length > 0 || iguais.length > 0) && (
+  );
+  const atras = !contraGuia && !r.plano && <ParaTras r={r} c={c} ate={+par[1]} livres={livres} />;
+  const pecasEl = (pecas.length > 0 || iguais.length > 0) && (
         <section className="bloco">
           <h2>{contraGuia ? tr("O que você usa e o que o guia usa") : tr("O que você usava e o que usa agora")}</h2>
           {pecas.length > 0 && <div className="ev-cabeca" aria-hidden="true"><span /><span>{contraGuia ? tr("Você") : tr("No {0}", nomeDe(par[0]))}</span><span>{contraGuia ? tr("O guia") : tr("No {0}", nomeDe(par[1]))}</span><span>{contraGuia ? tr("O que a troca daria") : tr("O que a troca deu")}</span></div>}
@@ -254,9 +267,8 @@ function Comparado({ r, c, par, medidas, k, setK, setPar, irAte, nomeDe, contraG
               })}</ul></>
           )}
         </section>
-      )}
-
-      <div className="ev-duas">
+  );
+  const passivasEl = (
         <section className="bloco">
           <h2>{contraGuia ? tr("Passivas que faltam") : tr("Passivas novas")}</h2>
           {passivas.length === 0 ? <p className="vazio">{tr("Nenhuma passiva mudou.")}</p> : (
@@ -265,6 +277,8 @@ function Comparado({ r, c, par, medidas, k, setK, setPar, irAte, nomeDe, contraG
             ))}</ul>
           )}
         </section>
+  );
+  const skillsEl = (
         <section className="bloco">
           <h2>{tr("Skills e suportes")}</h2>
           {suportes.length === 0 ? <p className="vazio">{tr("Os suportes são os mesmos.")}</p> : suportes.map((p) => (
@@ -275,7 +289,28 @@ function Comparado({ r, c, par, medidas, k, setK, setPar, irAte, nomeDe, contraG
             </div>
           ))}
         </section>
-      </div>
+  );
+  if (abas) {
+    const todas: [string, string, React.ReactNode][] = [
+      ["forca", contraGuia ? tr("De onde viria") : tr("De onde veio"), forcaEl], ["pecas", tr("Peças"), pecasEl || <p className="atr-vazio">{tr("Nenhuma peça mudou.")}</p>],
+      ["passivas", tr("Passivas"), passivasEl], ["skills", tr("Skills e suportes"), skillsEl], ["ato", tr("Por ato"), <>{cabeca}{medidasEl}{resEl}{lado}{atras}</>],
+    ];
+    const escolhida = todas.find((x) => x[0] === aba) ?? todas[0];
+    return (
+      <>
+        {veredito}
+        <div className="atr-abas" role="tablist">{todas.map(([id, nome]) => <button key={id} role="tab" aria-selected={id === escolhida[0]} onClick={() => setAba(id)}>{nome}</button>)}</div>
+        <div className="ev-rola" key={escolhida[0]}>{escolhida[2]}</div>
+      </>
+    );
+  }
+  return (
+    <>
+      {veredito}
+      {medidasEl}
+      <div className="ev-duas">{forcaEl}<div className="coluna">{resEl}{lado}{atras}</div></div>
+      {pecasEl}
+      <div className="ev-duas">{passivasEl}{skillsEl}</div>
     </>
   );
 }

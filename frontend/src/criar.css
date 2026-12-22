@@ -82,8 +82,16 @@
 @media (max-width: 1180px) {
   .ev-cabeca, .ev-troca { grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr); } .ev-troca .ev-deu { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 2px 18px; } .ev-cabeca span:last-child { display: none; }
 }
+/* a evolução dentro de um painel: o veredito em cima, o resto em abas, e só o miolo rola */
+.ev-abas { display: flex; flex-direction: column; gap: 10px; min-height: 0; height: 100%; overflow: auto; scrollbar-width: thin; } .ev-abas > * { flex: none; }
+.ev-abas > .ev-rola { flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin; display: grid; gap: 16px; align-content: start; padding-right: 4px; }
+.ev-abas .bloco { background: none; padding: 0; } .ev-abas .ev-trilha button { min-height: 44px; padding: 5px 10px; font-size: 13.5px; } .ev-abas .ev-guia { padding: 0; } .ev-abas .ev-guia .rotulo { display: none; }
+.ev-abas .ev-veredito .placa { font-size: 30px; padding: 6px 22px 8px 18px; } .ev-abas .ev-veredito .porque { font-size: 15px; margin-top: 8px; max-width: 80ch; } .ev-abas .ev-virada { display: none; }
+.ev-abas .ev-rola .segmentos { margin-bottom: 12px; } .ev-abas .ev-cabeca { display: none; } .ev-abas .ev-troca { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 20px; padding: 12px 0; }
+.ev-abas .ev-troca h3 { grid-column: 1 / -1; } .ev-abas .ev-troca .ev-deu { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 18px; } .ev-abas .ev-peca li { font-size: 14px; } .ev-abas .ev-duas { grid-template-columns: minmax(0, 1fr); } .ev-abas .ev-medidas { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 @media (max-width: 900px) {
   .ev-trilha { display: flex; overflow-x: auto; scrollbar-width: none; } .ev-trilha button { flex: 0 0 122px; }
+  .ev-abas { height: auto; overflow: visible; } .ev-abas > .ev-rola { flex: none; overflow: visible; }
   .ev-veredito { display: grid; } .ev-ao-lado { justify-items: start; } .ev-duas, .cr-ideia { grid-template-columns: minmax(0, 1fr); } .ev-cabeca { display: none; } .ev-troca { grid-template-columns: minmax(0, 1fr); gap: 10px; } .ev-troca .ev-deu { grid-column: auto; }
   .cr-fases button { flex: 1 1 40%; padding: 0 8px; } .cr-fases .cr-minhas { margin: 0; } .cr-papeis { grid-template-columns: minmax(0, 1fr); } .cr-passo { grid-template-columns: minmax(0, 1fr); } .cr-opcao { grid-template-columns: minmax(0, 1fr); } .cr-num { text-align: left; }
   .cr-skills li { grid-template-columns: 48px minmax(0, 1fr); } .cr-skills .botao { grid-column: 2; justify-self: start; } .cr-suportes li { grid-template-columns: 48px minmax(0, 1fr) auto; } .cr-suportes .botao { grid-column: 2 / -1; justify-self: start; } .cr-lista li { grid-template-columns: minmax(0, 1fr); }

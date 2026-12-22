@@ -1,12 +1,15 @@
 import { SuportesRecomendados } from "./Personagem";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Item, Painel } from "./tipos";
-import type { ArvoreDados, ArvoreDoGuia } from "./Arvore";
+import type { ArvoreDados, ArvoreDoGuia, NoArvore } from "./Arvore";
 import { pontosTexto } from "./Arvore";
 import { emExalted } from "./Avaliar";
 import { Arte, ArteDaPeca, Encaixe, LinkTrade, RESISTENCIAS, buscar, comArtigo, corDoGanho, enviar, nomeDoItem, pctComSinal } from "./base";
 import { classe } from "./formato";
 import { LOCAL, tr } from "./idioma";
+import { LUGARES } from "./lugares";
+import { IconeDoNo, MiniArvore, useArte } from "./MiniArvore";
+import type { ArteCarregada } from "./Arvore";
 
 interface Contagem { ascendencia: [number, number]; passivas: [number, number]; pct: number; skills: [number, number]; suportes: [number, number]; sobram: number }
 interface EtapaDoGuia { nome: string; nivel: number | null; nos: number[]; sets: Record<string, number>; tem: Contagem }
@@ -29,12 +32,14 @@ export interface PassoDeNo extends PassoBase { tipo: "no"; nome: string; nos: nu
 interface PassoDeItem extends PassoBase {
   tipo: "item"; slot: string; item: Rotulos; nivel: number; liga: boolean; resistencias: Record<string, number>; falta: { atributo: string; pede: number; tem: number }[];
   nos: number[] | null; alvo: number | null; arma_junto: Rotulos | null; mods: string[]; por_mod: { mod: string; dano: number; vida: number }[];
-  preco: number | null; trade: string | null; alternativas: Alternativa[];
+  preco: number | null; trade: string | null; alternativas: Alternativa[]; igual?: boolean;
 }
 interface PassoDeSkill extends PassoBase { tipo: "skill"; motivo: "principal" | "suportes" | "faltam"; gemas: GemaDoGuia[] }
 export type Passo = PassoDeNo | PassoDeItem | PassoDeSkill;
 interface Medida {
   nome: string; passou: boolean; passos: Passo[]; nao_copiar: PassoDeItem[]; skills: GemaDoGuia[]; sem_efeito: number; depois: number; livres: number; sem_dano: boolean;
+  /** Peças do guia sem conta (iguais às do jogador ou que não dá para comparar) e as armas do set II. */
+  outras?: PassoDeItem[]; set2?: PassoDeItem[];
 }
 
 const ROMANO = ["", "I", "II", "III"];
@@ -168,7 +173,8 @@ const PARECIDA = {
 const parecida = (slot: string, frase: keyof typeof PARECIDA, ...valores: string[]) =>
   PARECIDA[frase][genero(slot)].replace(/\{(\d+)\}/g, (_m, i: string) => valores[Number(i)] ?? "");
 
-function resumo(p: Passo): { curto: string; sub: string; titulo: string } {
+/** `lista` é o nome curto para a lista de passos, quando o de sempre não cabe. */
+function resumo(p: Passo): { curto: string; sub: string; titulo: string; lista?: string } {
   if (p.tipo === "no") {
     const onde = p.asc ? tr(" de ascendência") : p.set ? tr(" no set {0} de armas", ROMANO[p.set]) : "";
     return { curto: p.nome, sub: pontosTexto(p.pontos) + onde, titulo: tr("Ponha {0} em {1}", pontosTexto(p.pontos), p.nome) };
@@ -184,7 +190,7 @@ function resumo(p: Passo): { curto: string; sub: string; titulo: string } {
   if (p.nos) return { curto: tr("{0} com Sangue de Gigante", nomeDaPeca(p.item)), sub: tr("{0} e a peça{1}", pontosTexto(p.nos.length), pede), titulo: tr("Pegue Sangue de Gigante e o escudo") };
   if (p.arma_junto) return { curto: tr("{0} e {1}", nomeDaPeca(p.arma_junto), nomeDaPeca(p.item)), sub: tr("as duas peças juntas{0}", pede), titulo: tr("Troque a arma e a mão secundária juntas") };
   if (p.item.unico) return { curto: p.item.nome!, sub: tr("{0}, único{1}", peca, p.preco !== null ? `, ${emExalted(p.preco)}` : ""), titulo: tr("Compre {0}", p.item.nome) };
-  return { curto: parecida(p.slot, "curto", peca), sub: `${p.item.base_pt ?? p.item.base}${pede}`, titulo: parecida(p.slot, "procure", peca.toLowerCase().replace(/ \d$/, "")) };
+  return { curto: parecida(p.slot, "curto", peca), lista: peca, sub: `${p.item.base_pt ?? p.item.base}${pede}`, titulo: parecida(p.slot, "procure", peca.toLowerCase().replace(/ \d$/, "")) };
 }
 const ESPERA: Record<string, string> = { pontos: tr("faltam pontos"), nivel: tr("espera o nível"), atributos: tr("faltam atributos") };
 
@@ -351,40 +357,6 @@ function MinhasBuilds({ vez, abrir, voltar, adicionar }: { vez: GuiaDaVez; abrir
   );
 }
 
-// --- etapas, usadas aqui e na árvore -------------------------------------------------------
-export function Etapas({ vez }: { vez: GuiaDaVez }) {
-  const g = vez.g!;
-  if (g.etapas.length < 2) return null;
-  return (
-    <div className="etapas" role="group" aria-label={tr("Etapas da build")}>
-      {g.etapas.map((e, i) => (
-        <button key={i} aria-pressed={i === vez.etapa} onClick={() => vez.setEtapa(i)}>
-          {e.nome}<small>{i === g.proxima ? tr("sua próxima, ") : ""}{e.tem.pct}{tr("% das passivas")}</small>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function ListaDePassos({ vez, passos }: { vez: GuiaDaVez; passos: Passo[] }) {
-  return (
-    <ol className="passos">
-      {passos.map((p, i) => {
-        const r = resumo(p), ok = vez.feitos.has(p.id);
-        return (
-          <li key={p.id}>
-            <button className={ok ? "feito" : undefined} aria-current={vez.passo?.id === p.id ? "step" : undefined} onClick={() => vez.setPasso(p.id)}>
-              <span className="num">{ok ? "✓" : i + 1}</span>
-              <span className="quem"><b>{r.curto}</b><small>{r.sub}{p.espera && ESPERA[p.espera] && !ok ? `. ${primeira(ESPERA[p.espera])}` : ""}</small></span>
-              <GanhoCurto dano={p.dano} vida={p.vida} liga={p.tipo === "item" && p.liga} />
-            </button>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
 // --- um passo aberto -----------------------------------------------------------------------------
 const ImagemDoItem = ({ i }: { i: Rotulos }) => (
   <Arte key={i.base + i.nome_en} src={`/api/icone/item?${new URLSearchParams({ base: i.base, nome: i.unico ? i.nome_en : "", raridade: i.unico ? "UNIQUE" : "RARE" })}`} alternativa={<span />} />
@@ -419,123 +391,307 @@ function contras(p: PassoDeItem): string[] {
   return s;
 }
 
-function PorQue({ p, livres }: { p: Passo; livres: number }) {
-  let bom: React.ReactNode, contra: string[] = [], troca: React.ReactNode;
+/** O que é bom no passo, o que pesa contra e o que fazer enquanto ele não dá. */
+function motivos(p: Passo, livres: number): { bom: React.ReactNode; contra: string[]; troca: React.ReactNode } {
   if (p.tipo === "no") {
-    bom = p.efeitos.length ? <ul className="mods">{p.efeitos.map((e, i) => <li key={i}><span>{e}</span></li>)}</ul> : <p>{tr("Sem descrição desta passiva.")}</p>;
-    if (p.set) contra = [tr("O guia põe estes pontos no set {0}: eles só valem com essa arma na mão. Por isso o painel não mostra o ganho.", ROMANO[p.set])];
     const falta = p.pontos - livres;
-    troca = p.asc ? tr("Cada provação dá 2 pontos de ascendência. Se você ainda não tem o ponto, faça a próxima provação.")
-      : falta > 0 && !p.set ? tr("Você tem {0}. Suba de nível ou devolva {1} {2} que o guia não usa, em vermelho na árvore.", livres === 1 ? tr("1 ponto livre") : tr("{0} pontos livres", Math.max(0, livres)), falta, falta === 1 ? tr("passiva") : tr("passivas"))
-      : tr("Passiva não tem substituta igual. Em A minha, na tela Árvore, o painel mostra o que mais rende por ponto.");
-  } else if (p.tipo === "skill") {
-    bom = <ul className="mods">{p.gemas.map((g) => <li key={g.nome}><span><b>{g.pt}.</b> {p.motivo === "faltam" ? g.descricao ?? tr("Sem descrição.") : tr("Suportes do guia: {0}.", lista.format(g.suportes.map((s) => s.pt)) || "nenhum")}</span></li>)}</ul>;
-    contra = [{
+    return {
+      bom: p.efeitos.length ? <ul className="mods">{p.efeitos.map((e, i) => <li key={i}><span>{e}</span></li>)}</ul> : <p>{tr("Sem descrição desta passiva.")}</p>,
+      contra: p.set ? [tr("O guia põe estes pontos no set {0}: eles só valem com essa arma na mão. Por isso o painel não mostra o ganho.", ROMANO[p.set])] : [],
+      troca: <p>{p.asc ? tr("Cada provação dá 2 pontos de ascendência. Se você ainda não tem o ponto, faça a próxima provação.")
+        : falta > 0 && !p.set ? tr("Você tem {0}. Suba de nível ou devolva {1} {2} que o guia não usa, riscadas em vermelho na árvore.", livres === 1 ? tr("1 ponto livre") : tr("{0} pontos livres", Math.max(0, livres)), falta, falta === 1 ? tr("passiva") : tr("passivas"))
+        : tr("Passiva não tem substituta igual. Em A minha, na tela Árvore, o painel mostra o que mais rende por ponto.")}</p>,
+    };
+  }
+  if (p.tipo === "skill") return {
+    bom: <ul className="mods">{p.gemas.map((g) => <li key={g.nome}><span><b>{g.pt}.</b> {p.motivo === "faltam" ? g.descricao ?? tr("Sem descrição.") : tr("Suportes do guia: {0}.", lista.format(g.suportes.map((s) => s.pt)) || "nenhum")}</span></li>)}</ul>,
+    contra: [{
       principal: tr("Com a gema em nível baixo o dano pode cair. Suba ela antes de largar a skill que você usa hoje."),
       suportes: tr("A conta troca todos os seus suportes pelos do guia. Se você só tem alguns, o ganho é menor."),
       faltam: tr("O cálculo não conta bônus que dependem de usar a skill na hora certa. Por isso elas aparecem sem número."),
-    }[p.motivo]];
-    troca = p.motivo === "suportes" ? tr("Na tela Personagem, abra a skill para ver quais suportes mais rendem com o que você tem.") : tr("Siga com as skills que você já tem enquanto junta as gemas.");
-  } else {
-    bom = <>
+    }[p.motivo]],
+    troca: <p>{p.motivo === "suportes" ? tr("Na tela Personagem, abra a skill para ver quais suportes mais rendem com o que você tem.") : tr("Siga com as skills que você já tem enquanto junta as gemas.")}</p>,
+  };
+  const chaves = p.item.unico ? [] : p.por_mod.slice(0, 2).map((m) => m.mod);
+  return {
+    bom: <>
       {p.nos && <p>{tr("Sangue de Gigante deixa a sua arma de duas mãos caber numa mão só, e o escudo entra na outra.")}</p>}
       {p.arma_junto && <p>{tr("A sua arma ocupa as duas mãos. A conta usa")} {nomeDaPeca(p.arma_junto)}{tr(", a arma do guia, junto com esta peça.")}</p>}
       {p.por_mod.length ? <ul className="mods">{p.por_mod.map((m, i) => <li key={i}><span>{m.mod}</span><GanhoCurto dano={m.dano} vida={m.vida} /></li>)}</ul> : <p>{tr("O ganho vem da peça inteira, não de um mod só.")}</p>}
-    </>;
-    contra = contras(p);
-    const chaves = p.item.unico ? [] : p.por_mod.slice(0, 2).map((m) => m.mod);
-    troca = <>
+    </>,
+    contra: contras(p),
+    troca: <>
       {chaves.length > 0 && <p>{parecida(p.slot, "comprar")} <b>{lista.format(chaves)}</b>.</p>}
       {p.nos && p.falta.length > 0 && <p>{tr("Enquanto faltarem atributos, siga com a arma de duas mãos sem escudo. Força e Destreza podem vir de anel, amuleto e das passivas de atributo.")}</p>}
       {p.alternativas.length > 0 ? <><h4>{tr("Dá para usar no lugar, hoje")}</h4><Substitutos lista={p.alternativas} /></>
         : !p.nos && !p.arma_junto && <p>{tr("Nenhum único do mesmo tipo, no seu nível e até 1 Divine, deixa a sua build melhor.")}</p>}
-    </>;
-  }
+    </>,
+  };
+}
+
+type Abas = { id: string; nome: string; selo?: [string, "ok" | "atencao" | ""]; corpo: React.ReactNode }[];
+interface Aberto { rotulo: React.ReactNode; figura?: React.ReactNode; titulo: React.ReactNode; nums: [string, string, string?][]; acoes?: React.ReactNode; regra?: string; abas: Abas }
+
+const emTexto = (v: number | null): [string, string] => [v === null ? tr("sem medida") : v ? pctComSinal(v) : tr("não muda"), v === null ? "sit-neutra" : corDoGanho(v)];
+
+/** O que é preciso para desenhar passivas: a árvore do personagem e a arte do jogo. */
+interface Desenho { arvore: ArvoreDados | null; arte: ArteCarregada | null; no: (id: number) => NoArvore | undefined }
+
+/** Um passo de passiva ou de skill. As peças não entram aqui: ficam no equipamento do guia. */
+function doPasso(p: PassoDeNo | PassoDeSkill, i: number, quantos: number, vez: GuiaDaVez, verArvore: () => void, des: Desenho): Aberto {
+  const r = resumo(p), feito = vez.feitos.has(p.id), m = motivos(p, vez.d?.livres ?? 0);
+  const [dano, corDano] = emTexto(p.dano), [vida, corVida] = emTexto(p.vida);
+  const nums: Aberto["nums"] = [[dano, vez.g?.principal_pt ? tr("dano de {0}", vez.g.principal_pt) : tr("dano"), corDano], [vida, tr("vida efetiva"), corVida]];
+  if (p.tipo === "no") nums.push([String(p.pontos), p.pontos === 1 ? tr("ponto") : tr("pontos, com o caminho")]);
+  return {
+    rotulo: <>{tr("Passo {0} de {1}", i + 1, quantos)} · {p.tipo === "no" ? (p.asc ? tr("Passiva de ascendência") : tr("Passiva da árvore")) : "Skills"}</>,
+    figura: p.tipo === "skill" ? <span className="figura-gemas">{p.gemas.slice(0, 3).map((g) => <Encaixe key={g.nome} nome={g.pt} icone={g.icone} />)}</span> : <IconeDoNo arte={des.arte} no={des.no(p.alvo)} tamanho={56} />,
+    titulo: feito ? tr("Feito: {0}", r.curto) : r.titulo, nums,
+    acoes: <>
+      {feito ? <button className="botao" disabled={vez.ocupado} onClick={() => vez.concluir(p, false)}>{tr("Ainda não fiz")}</button>
+        : <button className="botao solido" disabled={vez.ocupado} onClick={() => vez.concluir(p, true)}>{p.tipo === "no" ? tr("Já pus no jogo") : tr("Já fiz")}</button>}
+      {p.tipo === "no" && <button className="botao" onClick={verArvore}>{tr("Ver na árvore")}</button>}
+    </>,
+    abas: [
+      { id: "porque", nome: tr("Por quê"), selo: m.contra.length ? [m.contra.length === 1 ? tr("1 contra") : tr("{0} contras", m.contra.length), "atencao"] : [tr("sem contras"), "ok"], corpo: (
+        <div className={"sg-duas" + (p.tipo === "no" && des.arvore?.disponivel ? " com-mapa" : "")}>
+          <div>
+            <h3 className="secao-titulo">{tr("Por que é bom")}</h3>{m.bom}
+            <h3 className="secao-titulo">{tr("O que pesa contra")}</h3>
+            {m.contra.length ? <ul className="mods">{m.contra.map((c) => <li key={c}><span>{c}</span></li>)}</ul> : <p>{tr("Nada relevante")}.</p>}
+          </div>
+          {p.tipo === "no" && des.arvore?.disponivel ? (
+            <div className="sg-mapa">
+              <h3 className="secao-titulo">{tr("O caminho na árvore")}</h3>
+              <button className="sg-mapa-botao" onClick={verArvore} title={tr("Ver na árvore")}><MiniArvore dados={des.arvore} arte={des.arte} caminho={p.nos} alvo={p.alvo} rotulo={tr("O caminho até {0}", p.nome)} /></button>
+              <p className="atr-regra">{tr("Em laranja, os pontos que faltam. Clique para abrir na árvore.")}</p>
+            </div>
+          ) : p.tipo === "skill" ? (
+            <div><h3 className="secao-titulo">{tr("As gemas")}</h3><ul className="sg-gemas">{p.gemas.map((g) => <li key={g.nome}><Encaixe nome={g.pt} icone={g.icone} grande /><span><b>{g.pt}</b><span className="encaixes">{g.suportes.map((x) => <span key={x.nome} className={x.tem ? undefined : "falta-encaixe"}><Encaixe nome={x.pt} icone={x.icone} suporte /></span>)}</span></span></li>)}</ul></div>
+          ) : null}
+        </div>
+      ) },
+      { id: "troca", nome: tr("Se ainda não dá"), corpo: <div className="sg-texto">{m.troca}</div> },
+    ],
+  };
+}
+
+// --- o equipamento do guia, montado no boneco ------------------------------------------------------
+/** `vale`: verdadeiro se melhora a build hoje, falso se não, nulo quando não há conta (peça igual à sua, ou do set II). */
+interface DoSet { p: PassoDeItem; vale: boolean | null }
+
+function FichaDoGuia({ x, set, vez, painel, versao, verArvore }: { x: DoSet; set: number; vez: GuiaDaVez; painel: Painel; versao: string; verArvore: (p: Passo) => void }) {
+  const [aba, setAba] = useState("porque");
+  const { p, vale } = x, feito = vez.feitos.has(p.id), c = contras(p);
+  const minha: Item | null = set === 1 ? painel.slots.find((s) => s.slot === p.slot)?.item ?? null : null;
+  const meus = new Set(minha ? [...minha.implicitos, ...minha.mods].map(semAcentoNumero) : []);
+  const chaves = p.item.unico ? [] : p.por_mod.slice(0, 2).map((m) => m.mod);
+  const ganhoDe = (mod: string) => p.por_mod.find((m) => m.mod === mod);
+  const abas: [string, string][] = [["porque", tr("Por que está na build")], ["procurar", tr("O que procurar")],
+    ...(set === 1 ? [["comparar", tr("A sua e a do guia")] as [string, string]] : []),
+    ...(vale !== null ? [["lugar", p.alternativas.length ? tr("No lugar ({0})", p.alternativas.length) : tr("No lugar")] as [string, string]] : [])];
+  const escolhida = abas.some(([id]) => id === aba) ? aba : "porque";
   return (
-    <div className="bloco porques">
-      <div><h3 className="secao-titulo">{tr("Por que é bom")}</h3>{bom}</div>
-      <div>
-        <h3 className="secao-titulo">{tr("O que pesa contra")}</h3>
-        {contra.length ? <ul className="mods">{contra.map((c) => <li key={c}><span>{c}</span></li>)}</ul> : <p>{tr("Nada relevante")}{p.tipo === "item" ? tr(": nenhuma resistência cai 5% ou mais") : ""}.</p>}
+    <div className={"sg-ficha " + (p.item.unico ? "unico" : "raro")}>
+      <h2><span className="nome-do-item">{nomeDaPeca(p.item)}</span></h2>
+      <p className="rotulo">{tr("{0} do guia", PECA[p.slot])} · {p.item.unico ? tr("único") : tr("rara, base {0}", p.item.base_pt)}{p.nivel ? ` · ${tr("pede nível {0}", p.nivel)}` : ""}</p>
+      {vale !== null && (
+        <div className="atr-nums">
+          {([[p.dano, vez.g?.principal_pt ? tr("dano de {0}", vez.g.principal_pt) : tr("dano")], [p.vida, tr("vida efetiva")]] as const).map(([v, r]) => <div key={r}><strong className={emTexto(v)[1]}>{emTexto(v)[0]}</strong><span>{r}</span></div>)}
+          {p.preco !== null && <div><strong>{emExalted(p.preco)}</strong><span>{tr("referência do poe.ninja")}</span></div>}
+        </div>
+      )}
+      <p className="sg-estado">
+        {feito ? <span className="sit-ok">{tr("✓ Você marcou que já tem.")}</span>
+          : vale ? <><span className="sit-ok">{tr("✓ Vale copiar hoje.")}</span>{p.espera && ESPERA[p.espera] ? <> <span className="sit-atencao">▲ {primeira(ESPERA[p.espera])}.</span></> : null}</>
+          : vale === false ? <><span className="sit-neutra">{tr("● Hoje não vale copiar:")}</span> {c.length ? c.join(" ") : tr("Dá quase o mesmo que {0} que você usa.", comArtigo(p.slot))}</>
+          : p.igual ? <span className="sit-ok">{tr("✓ Você já usa esta peça.")}</span>
+          : set === 2 ? tr("Peça do set II de armas. O painel mede com o set I na mão, então aqui não há ganho calculado.")
+          : tr("Sem conta: não deu para comparar esta peça com o que você usa hoje.")}
+      </p>
+      <div className="acoes">
+        {p.trade && <LinkTrade className="botao solido" href={p.trade}>{p.item.unico ? tr("Ver no trade ↗") : parecida(p.slot, "trade")}</LinkTrade>}
+        {vale && (feito ? <button className="botao" disabled={vez.ocupado} onClick={() => vez.concluir(p, false)}>{tr("Ainda não tenho")}</button>
+          : <button className="botao" disabled={vez.ocupado} onClick={() => vez.concluir(p, true)}>{tr("Já tenho")}</button>)}
+        {p.nos && <button className="botao" onClick={() => verArvore(p)}>{tr("Ver na árvore")}</button>}
       </div>
-      <div className="larga"><h3 className="secao-titulo">{tr("Se ainda não dá para você")}</h3>{typeof troca === "string" ? <p>{troca}</p> : troca}</div>
+      <div className="atr-abas" role="tablist">
+        {abas.map(([id, nome]) => <button key={id} role="tab" aria-selected={id === escolhida} onClick={() => setAba(id)}>{nome}</button>)}
+      </div>
+      {escolhida === "porque" && <>
+        {p.nos && <p>{tr("Sangue de Gigante deixa a sua arma de duas mãos caber numa mão só, e o escudo entra na outra.")}</p>}
+        {p.arma_junto && <p>{tr("A sua arma ocupa as duas mãos. A conta usa")} {nomeDaPeca(p.arma_junto)}{tr(", a arma do guia, junto com esta peça.")}</p>}
+        {p.por_mod.length > 0 ? <p>{tr("No guia ela entra por")} <b>{lista.format(p.por_mod.map((m) => m.mod))}</b>.</p>
+          : vale !== null && <p>{tr("O ganho vem da peça inteira, não de um mod só.")}</p>}
+        <h3 className="secao-titulo">{tr("O que cada mod faz por você")}</h3>
+        <ul className="mods">{p.mods.map((m, i) => { const g = ganhoDe(m); return <li key={i}><span>{m}</span>{g ? <GanhoCurto dano={g.dano} vida={g.vida} /> : null}</li>; })}</ul>
+        {vale !== null && <p className="atr-regra">{tr("O número ao lado é quanto aquele mod sozinho melhora a sua build de hoje. Mod sem número não muda o dano nem a vida efetiva na conta do PoB2; pode servir para outra coisa, como velocidade ou atributo.")}</p>}
+      </>}
+      {escolhida === "procurar" && <>
+        {p.item.unico ? <p>{tr("É um item único: procure pelo nome.")}</p>
+          : chaves.length > 0 ? <p>{parecida(p.slot, "comprar")} <b>{lista.format(chaves)}</b>.</p> : <p>{tr("Procure a mesma base com os mods abaixo.")}</p>}
+        <ul className="mods">{p.mods.map((m, i) => <li key={i}><span>{m}</span>{meus.has(semAcentoNumero(m)) && <span className="sit-ok">{tr("a sua tem")}</span>}</li>)}</ul>
+        {c.length > 0 && <><h3 className="secao-titulo">{tr("O que pesa contra")}</h3><ul className="mods">{c.map((y) => <li key={y}><span>{y}</span></li>)}</ul></>}
+        {p.nos && p.falta.length > 0 && <p>{tr("Enquanto faltarem atributos, siga com a arma de duas mãos sem escudo. Força e Destreza podem vir de anel, amuleto e das passivas de atributo.")}</p>}
+      </>}
+      {escolhida === "comparar" && <>
+        <div className="sg-duas">
+          <div>
+            <h3 className="secao-titulo">{tr("A sua")}</h3>
+            {minha ? <><div className="peca-curta"><ArteDaPeca build={painel.build!.arquivo} versao={versao} slot={p.slot} /><p>{nomeDoItem(minha)}<small className="rotulo"> {minha.base_pt ?? minha.base}</small></p></div>
+              <ul className="mods">{[...minha.implicitos, ...minha.mods].map((m, k) => <li key={k}><span>{m}</span></li>)}</ul></> : <p className="vazio">{tr("Você não usa nada neste lugar.")}</p>}
+          </div>
+          <div>
+            <h3 className="secao-titulo">{tr("A do guia")}</h3>
+            <div className="peca-curta"><ImagemDoItem i={p.item} /><p>{nomeDaPeca(p.item)}{p.item.unico && <small className="rotulo"> {p.item.base_pt}</small>}</p></div>
+            <ul className="mods">{p.mods.map((m, k) => <li key={k}><span>{m}</span>{meus.has(semAcentoNumero(m)) && <span className="sit-ok">{tr("a sua tem")}</span>}</li>)}</ul>
+          </div>
+        </div>
+        <p className="atr-regra">{tr("As contas usam a sua build salva: depois de equipar, atualize o personagem para os números acompanharem.")}</p>
+      </>}
+      {escolhida === "lugar" && (p.alternativas.length > 0 ? <><h3 className="secao-titulo">{tr("Dá para usar no lugar, hoje")}</h3><Substitutos lista={p.alternativas} /></>
+        : <p className="atr-vazio">{p.nos || p.arma_junto ? tr("Esta peça entra junto com outra mudança, então o painel não procura substituto para ela.") : tr("Nenhum único do mesmo tipo, no seu nível e até 1 Divine, deixa a sua build melhor.")}</p>)}
     </div>
   );
 }
 
-function Detalhe({ p, vez, painel, versao, verArvore }: { p: Passo; vez: GuiaDaVez; painel: Painel; versao: string; verArvore: () => void }) {
-  const r = resumo(p), feito = vez.feitos.has(p.id);
-  const minha: Item | null = p.tipo === "item" ? painel.slots.find((s) => s.slot === p.slot)?.item ?? null : null;
-  const meus = new Set(minha ? [...minha.implicitos, ...minha.mods].map(semAcentoNumero) : []);
+function EquipamentoDoGuia({ vez, d, etapa, painel, versao, verArvore }: { vez: GuiaDaVez; d: Medida; etapa: string; painel: Painel; versao: string; verArvore: (p: Passo) => void }) {
+  const [clicada, setClicada] = useState<string | null>(null);
+  const [set, setSet] = useState(1);
+  const ficha = useRef<HTMLDivElement>(null);
+  const doSet1: Record<string, DoSet> = {}, doSet2: Record<string, DoSet> = {};
+  for (const p of vez.passos) if (p.tipo === "item") doSet1[p.slot] = { p, vale: true };
+  for (const p of d.nao_copiar) doSet1[p.slot] ??= { p, vale: false };
+  for (const p of d.outras ?? []) doSet1[p.slot] ??= { p, vale: null };
+  for (const p of d.set2 ?? []) doSet2[p.slot] = { p, vale: null };
+  const temSet2 = Object.keys(doSet2).length > 0, qualSet = temSet2 ? set : 1;
+  const noLugar = (slot: string): DoSet | null => (qualSet === 2 && slot.startsWith("Weapon") ? doSet2[slot] : doSet1[slot]) ?? null;
+  const cheios = LUGARES.map((l) => l.slot).filter((s) => noLugar(s));
+  const aberta = clicada && noLugar(clicada) ? clicada : cheios.find((s) => noLugar(s)!.vale && !vez.feitos.has(noLugar(s)!.p.id)) ?? cheios[0] ?? null;
+  const x = aberta ? noLugar(aberta) : null;
+  const todas = Object.values(doSet1), valem = todas.filter((y) => y.vale).length, medidas = todas.filter((y) => y.vale !== null).length;
+  const abrir = (slot: string) => {
+    setClicada(slot);
+    // em tela estreita a ficha fica embaixo do boneco: leva até ela
+    requestAnimationFrame(() => { const r = ficha.current?.getBoundingClientRect(); if (r && r.top > innerHeight * 0.7) ficha.current!.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+  };
   return (
-    <>
-      <section className="bloco passo-aberto" id="passo-aberto">
-        <div className="figura">
-          {p.tipo === "no" ? <b>{p.pontos}<small>{p.pontos === 1 ? "ponto" : "pontos"}</small></b>
-            : p.tipo === "skill" ? <span className="figura-gemas">{p.gemas.slice(0, 4).map((g) => <Encaixe key={g.nome} nome={g.pt} icone={g.icone} grande />)}</span> : <ImagemDoItem i={p.item} />}
+    <section className="atr-detalhe sg-solta" aria-live="polite">
+      <div className="atr-solucoes sg-rola">
+        <div className="atr-veredito">
+          <span className="rotulo">{tr("Equipamento do guia")} · {etapa}</span>
+          <h2>{todas.length === 0 ? tr("O guia não traz peças nesta etapa.")
+            : d.passou ? tr("O set do guia nesta etapa. Você já passou dela, então o painel não mede peça por peça.")
+            : valem ? <>{tr("O set do guia nesta etapa:")} <em className="sit-ok">{valem === 1 ? tr("1 peça vale copiar") : tr("{0} peças valem copiar", valem)}</em> {tr("hoje, de {0} medidas.", medidas)}</>
+            : tr("O set do guia nesta etapa: nenhuma das {0} peças vale copiar hoje.", medidas)}</h2>
+          <p className="atr-regra">{tr("Clique numa peça para ver por que ela está na build e o que procurar. As apagadas são as que hoje não melhoram a sua build.")}</p>
         </div>
-        <div>
-          <h2 className={"placa media" + (p.espera || feito ? " neutra" : "")}>{feito ? tr("Feito: {0}", r.curto) : r.titulo}</h2>
-          <dl className="numeros">
-            <div><dt>{tr("Dano")}{vez.g?.principal_pt ? ` de ${vez.g.principal_pt}` : ""}</dt><dd className={p.dano === null ? "sit-neutra" : corDoGanho(p.dano)}>{p.dano === null ? tr("sem medida") : p.dano ? pctComSinal(p.dano) : tr("não muda")}</dd></div>
-            <div><dt>{tr("Vida efetiva")}</dt><dd className={p.vida === null ? "sit-neutra" : corDoGanho(p.vida)}>{p.vida === null ? tr("sem medida") : p.vida ? pctComSinal(p.vida) : tr("não muda")}</dd></div>
-            {p.tipo === "item" && p.preco !== null && <div><dt>{tr("Preço")}</dt><dd>{emExalted(p.preco)}<small>{tr("referência do poe.ninja")}</small></dd></div>}
-          </dl>
-          <div className="acoes">
-            {feito ? <button className="botao" disabled={vez.ocupado} onClick={() => vez.concluir(p, false)}>{tr("Ainda não fiz")}</button>
-              : <button className="botao solido" disabled={vez.ocupado} onClick={() => vez.concluir(p, true)}>{p.tipo === "no" ? tr("Já pus no jogo") : tr("Já fiz")}</button>}
-            {p.tipo !== "skill" && p.nos && <button className="botao" onClick={verArvore}>{tr("Ver na árvore")}</button>}
-            {p.tipo === "item" && p.trade && <LinkTrade className="botao" href={p.trade}>{p.item.unico ? tr("Ver no trade ↗") : parecida(p.slot, "trade")}</LinkTrade>}
-          </div>
-          {p.tipo === "item" && <p className="regra">{tr("As contas usam a sua build salva: depois de equipar, atualize o personagem para os números acompanharem.")}</p>}
-        </div>
-      </section>
-      <PorQue p={p} livres={vez.d?.livres ?? 0} />
-      {p.tipo === "item" && (
-        <details className="bloco comparar">
-          <summary>{tr("Comparar a sua peça com a do guia")}</summary>
-          <div className="par">
-            <div>
-              <h3>{tr("A sua")}</h3>
-              {minha ? <><div className="peca-curta"><ArteDaPeca build={painel.build!.arquivo} versao={versao} slot={p.slot} /><p>{nomeDoItem(minha)}<small className="rotulo"> {minha.base_pt ?? minha.base}</small></p></div>
-                <ul className="mods">{[...minha.implicitos, ...minha.mods].map((m, i) => <li key={i}><span>{m}</span></li>)}</ul></> : <p className="vazio">{tr("Você não usa nada neste lugar.")}</p>}
+        {todas.length > 0 && (
+          <div className="sg-equip">
+            <div className="sg-boneco">
+              {temSet2 && (
+                <div className="sg-sets">
+                  <span className="rotulo">{tr("Set de armas")}</span>
+                  <div className="segmentos" role="group" aria-label={tr("Set de armas")}>
+                    {[1, 2].map((n) => <button key={n} aria-pressed={qualSet === n} aria-label={tr("Set {0}", ROMANO[n])} onClick={() => { setSet(n); setClicada(n === 2 ? Object.keys(doSet2)[0] : null); }}>{ROMANO[n]}</button>)}
+                  </div>
+                </div>
+              )}
+              <div className="boneco">
+                {LUGARES.map((l) => {
+                  const y = noLugar(l.slot), marcada = y && vez.feitos.has(y.p.id);
+                  return (
+                    <button key={l.slot} className={"vaga " + (y ? (y.p.item.unico ? "unico" : "raro") : "") + (y && y.vale === false ? " quieta" : "")} style={{ gridArea: l.area }} disabled={!y}
+                      aria-pressed={!!y && l.slot === aberta} aria-label={`${PECA[l.slot]}: ${y ? nomeDaPeca(y.p.item) : tr("vazio")}`} onClick={() => abrir(l.slot)}>
+                      {y ? <ImagemDoItem i={y.p.item} /> : l.curto}
+                      {y && (marcada ? <em className="feita">{tr("tenho")}</em> : y.vale ? <em>{tr("copiar")}</em> : null)}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="atr-regra">{tr("Cada ganho é medido sozinho no seu personagem de hoje, então eles não se somam. O guia não traz explicações: os motivos e os substitutos saem dessa conta. Joias, frascos e patuás não são comparados.")}</p>
             </div>
-            <div>
-              <h3>{tr("A do guia")}</h3>
-              <div className="peca-curta"><ImagemDoItem i={p.item} /><p>{nomeDaPeca(p.item)}{p.item.unico && <small className="rotulo"> {p.item.base_pt}</small>}</p></div>
-              <ul className="mods">{p.mods.map((m, i) => <li key={i}><span>{m}</span>{meus.has(semAcentoNumero(m)) && <span className="sit-ok">{tr("a sua tem")}</span>}</li>)}</ul>
-            </div>
+            <div ref={ficha}>{x && <FichaDoGuia key={x.p.id} x={x} set={qualSet} vez={vez} painel={painel} versao={versao} verArvore={verArvore} />}</div>
           </div>
-        </details>
-      )}
-    </>
+        )}
+      </div>
+    </section>
   );
 }
 
+function dasSkills(vez: GuiaDaVez, d: Medida, t: Contagem, etapa: string): Aberto {
+  const falta = d.skills.filter((s) => !s.tem), tem = d.skills.filter((s) => s.tem);
+  return {
+    rotulo: <>{tr("Skills e suportes")} · {etapa}</>,
+    titulo: <>{tr("Você tem")} <em className={t.skills[0] >= t.skills[1] ? "sit-ok" : "sit-atencao"}>{tr("{0} das {1} skills", t.skills[0], t.skills[1])}</em> {tr("e {0} dos {1} suportes desta etapa.", t.suportes[0], t.suportes[1])}</>,
+    nums: [[tr("{0} de {1}", t.skills[0], t.skills[1]), "skills"], [tr("{0} de {1}", t.suportes[0], t.suportes[1]), tr("suportes")]],
+    abas: [
+      { id: "faltam", nome: tr("Faltam"), selo: [String(falta.length), falta.length ? "atencao" : "ok"], corpo: falta.length ? (
+        <><p className="atr-conclusao">{tr("Skills do guia que você ainda não tem. Toque numa para ler o que ela faz e os suportes.")}</p><SkillsDoGuia vez={vez} skills={falta} /></>
+      ) : <p className="atr-vazio">{tr("Você tem todas as skills desta etapa.")}</p> },
+      { id: "tem", nome: tr("Você tem"), selo: [String(tem.length), tem.length ? "ok" : ""], corpo: tem.length ? (
+        <><p className="atr-conclusao">{tr("Os encaixes apagados são suportes do guia que você ainda não pôs. Toque numa skill para ver os suportes e quais deixam ela mais forte.")}</p><SkillsDoGuia vez={vez} skills={tem} /></>
+      ) : <p className="atr-vazio">{tr("Nenhuma skill desta etapa está na sua build.")}</p> },
+    ],
+  };
+}
+
 // --- a tela ---------------------------------------------------------------------------------------
-export function TelaSeguir({ vez, abrir, painel, versao, verArvore }: { vez: GuiaDaVez; abrir: (arquivo: string) => void; painel: Painel; versao: string; verArvore: (comPasso: boolean) => void }) {
+type Visao = "passos" | "pecas" | "skills" | "evo" | "notas";
+
+export function TelaSeguir({ vez, abrir, painel, versao, verArvore, evolucao, arvore }: {
+  vez: GuiaDaVez; abrir: (arquivo: string) => void; painel: Painel; versao: string; verArvore: (comPasso: boolean) => void; arvore: ArvoreDados | null;
+  /** A evolução por ato: solta embaixo das outras telas, ou em abas dentro do detalhe, contra a etapa aberta. */
+  evolucao: ((etapa: number | null) => React.ReactNode) | null;
+}) {
   const [renomeia, setRenomeia] = useState(false);
   const [naLista, setNaLista] = useState(false);  // abriu Minhas builds com uma build já seguida
   const [adiciona, setAdiciona] = useState(false);  // abriu "Adicionar outra build"
-  const { g, d, passos } = vez;
+  const [visao, setVisao] = useState<Visao>("passos");
+  const [aba, setAba] = useState<string | null>(null);
+  const mais = useRef<HTMLDetailsElement>(null);
+  const { g, d } = vez;
+  const arte = useArte(arvore?.disponivel ? vez.build : undefined);
+  const nos = useMemo(() => new Map((arvore?.disponivel ? arvore.nos : []).map((n) => [n.id, n])), [arvore]);
+  const des: Desenho = { arvore, arte, no: (id) => nos.get(id) };
   useEffect(() => { if (vez.nova) setAdiciona(false); }, [vez.nova]);  // chegou: mostra onde ela ficou
   const adicionar = () => { vez.esquecerNova(); setAdiciona(true); document.querySelector(".conteudo")?.scrollTo(0, 0); };
   if (g === undefined) return <div className="esqueleto" style={{ height: 320 }} aria-busy="true" aria-label={tr("Procurando a build que você segue")} />;
   // Build nova ligada ao personagem aberto: os passos dela já aparecem. Nos outros casos a lista diz o que aconteceu.
   const chegou = vez.nova && vez.nova.id !== g?.id;
   if (adiciona && !vez.nova) return (
-    <div className="coluna">
-      <div className="acoes" style={{ margin: 0 }}><button className="botao" onClick={() => setAdiciona(false)}>{tr("Voltar sem adicionar")}</button></div>
-      <Trazer vez={vez} primeira={false} />
-    </div>
-  );
-  if (g === null || naLista || chegou) return <MinhasBuilds vez={vez} abrir={abrir} adicionar={adicionar} voltar={g && (() => { setNaLista(false); vez.esquecerNova(); })} />;
-  const e = g.etapas[vez.etapa], t = e.tem, pela = passos.filter((p) => !vez.feitos.has(p.id)).length;
-  const barras = ([[tr("Passivas"), t.passivas], [tr("Ascendência"), t.ascendencia], [tr("Skills"), t.skills], [tr("Suportes"), t.suportes]] as const).filter(([, [, b]]) => b > 0);
-  const abrirPasso = () => requestAnimationFrame(() => document.getElementById("passo-aberto")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" }));
-  return (
     <>
-      <section className="cabeca-do-guia">
+      <div className="coluna">
+        <div className="acoes" style={{ margin: 0 }}><button className="botao" onClick={() => setAdiciona(false)}>{tr("Voltar sem adicionar")}</button></div>
+        <Trazer vez={vez} primeira={false} />
+      </div>
+      {evolucao?.(null)}
+    </>
+  );
+  if (g === null || naLista || chegou) return <><MinhasBuilds vez={vez} abrir={abrir} adicionar={adicionar} voltar={g && (() => { setNaLista(false); vez.esquecerNova(); })} />{evolucao?.(null)}</>;
+
+  const e = g.etapas[vez.etapa], t = e.tem;
+  // os passos são de passiva e de skill; as peças ficam no equipamento do guia
+  const passos = vez.passos.filter((p): p is PassoDeNo | PassoDeSkill => p.tipo !== "item"), pecas = vez.passos.filter((p) => p.tipo === "item").length;
+  const pela = passos.filter((p) => !vez.feitos.has(p.id)).length;
+  const daVez = passos.find((p) => p.id === vez.passo?.id) ?? passos.find((p) => !vez.feitos.has(p.id)) ?? passos[0] ?? null;
+  const fechar = () => mais.current?.removeAttribute("open");
+  const visoes: [Visao, string, string][] = [
+    ["passos", tr("Passos"), !d ? tr("medindo…") : d.passou ? tr("etapa já passada") : pela === 0 ? tr("tudo feito") : pela === 1 ? tr("1 pela frente") : tr("{0} pela frente", pela)],
+    ["pecas", tr("Equipamento do guia"), !d ? tr("medindo…") : d.passou ? tr("o set montado") : tr("o set montado, {0} valem copiar", pecas)],
+    ["skills", tr("Skills e suportes"), tr("{0} de {1} skills, {2} de {3} suportes", t.skills[0], t.skills[1], t.suportes[0], t.suportes[1])],
+    ...(evolucao ? [["evo", tr("Evolução"), tr("quanto falta para o guia")] as [Visao, string, string]] : []),
+    ...(g.notas ? [["notas", tr("Notas de quem fez a build"), g.autor ? tr("De {0}", g.autor) : ""] as [Visao, string, string]] : []),
+  ];
+  const qual: Visao = visoes.some(([id]) => id === visao) ? visao : "passos";
+  const i = daVez ? passos.indexOf(daVez) : -1;
+  const aberto: Aberto | null = !d ? null : qual === "skills" ? dasSkills(vez, d, t, e.nome)
+    : qual === "passos" && daVez ? doPasso(daVez, i, passos.length, vez, () => { vez.setPasso(daVez.id); verArvore(true); }, des) : null;
+  const escolhida = aberto ? aberto.abas.find((a) => a.id === aba) ?? aberto.abas[0] : null;
+
+  return (
+    <section className={"atributos seguir" + (qual === "pecas" ? " livre" : "")}>
+      <header className="sg-topo">
         <div>
           {renomeia ? <Renomear b={g} vez={vez} fechar={() => setRenomeia(false)} /> : <h1 className="titulo">{g.titulo}</h1>}
           <p className="sub">
@@ -553,76 +709,102 @@ export function TelaSeguir({ vez, abrir, painel, versao, verArvore }: { vez: Gui
             </label>
           )}
           <button className="botao solido" onClick={() => verArvore(false)}>{tr("Ver na árvore")}</button>
-          {!renomeia && <button className="botao" onClick={() => setRenomeia(true)}>{tr("Renomear")}</button>}
-          <button className="botao" onClick={adicionar}>{tr("Adicionar outra build")}</button>
           <button className="botao" onClick={() => { vez.esquecerNova(); setNaLista(true); }}>{tr("Minhas builds")}{vez.guardadas && vez.guardadas.builds.length > 1 ? ` (${vez.guardadas.builds.length})` : ""}</button>
+          <details className="sg-mais" ref={mais}>
+            <summary className="botao" aria-label={tr("Mais ações")}>⋯</summary>
+            <div>
+              <button onClick={() => { fechar(); setRenomeia(true); }}>{tr("Renomear")}</button>
+              <button onClick={() => { fechar(); adicionar(); }}>{tr("Adicionar outra build")}</button>
+            </div>
+          </details>
         </div>
-      </section>
-      {g.outra_classe && <p className="aviso"><b>{tr("Outra classe.")}</b> {tr("Esta build é de")} {classe(g.classe)}{tr(". As passivas e muitas peças não servem para o seu personagem.")}</p>}
-      {g.outra_ascendencia && <div className="aviso"><b>{tr("Ascendência do guia:")} {g.outra_ascendencia.nome}.</b> {g.outra_ascendencia.minha ? tr("O seu personagem é {0}, então os pontos dela não entram na conta.", g.outra_ascendencia.minha) : tr("Escolha essa ao terminar a primeira provação.")}
-        {g.outra_ascendencia.etapas[vez.etapa].length > 0 && <ul>{g.outra_ascendencia.etapas[vez.etapa].map((n) => <li key={n.nome}><b>{n.nome}:</b> {n.efeitos.join(". ")}</li>)}</ul>}</div>}
-      {g.fora > 0 && <p className="aviso"><b>{tr("Ficou coisa de fora.")}</b> {g.fora === 1 ? tr("Um item ou passiva do guia não foi reconhecido") : tr("{0} itens ou passivas do guia não foram reconhecidos", g.fora)} {tr("nesta versão do jogo.")}</p>}
-      {vez.erro && <p className="aviso" role="alert"><b>{tr("Não deu:")}</b> {vez.erro}</p>}
-      <Etapas vez={vez} />
-      {g.etapas.length === 1 && <p className="bloco aviso-do-codigo">{tr("Esta build veio sem etapas: só a versão final. O painel põe os passos na ordem do que mais rende para você hoje.")}</p>}
+      </header>
 
-      <section className="grade">
-        <div className="bloco" aria-busy={vez.medindo}>
-          {vez.erroDaMedida ? <p role="alert">{vez.erroDaMedida}</p>
-            : !d ? <><h2>{tr("Medindo no seu personagem…")}</h2><p className="sub">{tr("Na primeira vez leva alguns segundos por etapa.")}</p><div className="esqueleto" style={{ height: 260, marginTop: 16 }} /></>
-            : d.passou ? <><h2>{tr("Você já passou desta etapa")}</h2><p className="sub">{tr("Você tem")} {t.passivas[0]} {tr("das")} {t.passivas[1]} {tr("passivas dela, e os itens são de nível baixo.")}</p>
-              {vez.etapa !== g.proxima && <div className="acoes"><button className="botao solido" onClick={() => vez.setEtapa(g.proxima)}>{tr("Ir para")} {g.etapas[g.proxima].nome}</button></div>}</>
-            : <>
-              <header><h2>{pela === 0 ? tr("Tudo feito nesta etapa") : pela === 1 ? tr("1 passo pela frente") : tr("{0} passos pela frente", pela)}</h2>{vez.medindo && <span className="rotulo" role="status">{tr("refazendo as contas…")}</span>}</header>
-              <div onClick={abrirPasso}><ListaDePassos vez={vez} passos={passos} /></div>
-              <p className="regra">
-                {tr("Primeiro as passivas que cabem nos seus pontos, depois as peças que mais rendem e, no fim, o que ainda pede ponto, nível ou atributo.")}
-                {d.sem_efeito > 0 && tr(" Outras {0} passivas do guia não mudam nada na conta de hoje.", d.sem_efeito)}{d.depois > 0 && tr(" Mais {0} ficam para depois.", d.depois)}
-              </p>
-            </>}
+      <div className="sg-faixa">
+        {g.outra_classe && <p className="aviso"><b>{tr("Outra classe.")}</b> {tr("Esta build é de")} {classe(g.classe)}{tr(". As passivas e muitas peças não servem para o seu personagem.")}</p>}
+        {g.outra_ascendencia && <div className="aviso"><b>{tr("Ascendência do guia:")} {g.outra_ascendencia.nome}.</b> {g.outra_ascendencia.minha ? tr("O seu personagem é {0}, então os pontos dela não entram na conta.", g.outra_ascendencia.minha) : tr("Escolha essa ao terminar a primeira provação.")}
+          {g.outra_ascendencia.etapas[vez.etapa].length > 0 && <details className="sg-asc"><summary>{tr("Ver os pontos dela nesta etapa")}</summary><ul>{g.outra_ascendencia.etapas[vez.etapa].map((n) => <li key={n.nome}><b>{n.nome}:</b> {n.efeitos.join(". ")}</li>)}</ul></details>}</div>}
+        {g.fora > 0 && <p className="aviso"><b>{tr("Ficou coisa de fora.")}</b> {g.fora === 1 ? tr("Um item ou passiva do guia não foi reconhecido") : tr("{0} itens ou passivas do guia não foram reconhecidos", g.fora)} {tr("nesta versão do jogo.")}</p>}
+        {vez.erro && <p className="aviso" role="alert"><b>{tr("Não deu:")}</b> {vez.erro}</p>}
+        {d?.sem_dano && !d.passou && <p className="aviso"><b>{tr("Sem dano para comparar.")}</b> {g.principal_pt} {tr("não funciona com a arma que você usa hoje. Troque a arma primeiro ou escolha outra skill em “Medir o dano de”.")}</p>}
+        {g.etapas.length > 1 ? (
+          <div className="sg-etapas" role="group" aria-label={tr("Etapas da build")}>
+            {g.etapas.map((x, k) => (
+              <button key={k} aria-pressed={k === vez.etapa} onClick={() => { vez.setEtapa(k); setAba(null); }}>
+                <b>{k < g.proxima && <span className="sit-ok" aria-hidden="true">✓ </span>}{x.nome}</b><small>{k === g.proxima ? tr("sua próxima, ") : ""}{x.tem.pct}{tr("% das passivas")}</small>
+                <i aria-hidden="true"><u style={{ width: `${x.tem.pct}%` }} /></i>
+              </button>
+            ))}
+          </div>
+        ) : <p className="regra">{tr("Esta build veio sem etapas: só a versão final. O painel põe os passos na ordem do que mais rende para você hoje.")}</p>}
+        <div className="sg-visoes" role="tablist" aria-label={tr("O que ver desta etapa")}>
+          {visoes.map(([id, nome, sub]) => <button key={id} role="tab" aria-selected={id === qual} onClick={() => { setVisao(id); setAba(null); }}><b>{nome}</b><small>{sub}</small></button>)}
         </div>
-        <div className="bloco">
-          <h2>{tr("Quanto já está igual")}</h2>
-          <dl className="iguais">
-            {barras.map(([nome, [a, b]]) => <div key={nome}><dt>{nome}</dt><dd>{a} {tr("de")} {b}</dd><span className="trilho" aria-hidden="true"><i style={{ width: `${(100 * a) / b}%` }} /></span></div>)}
-          </dl>
-          <div className="acoes"><button className="botao" onClick={() => verArvore(false)}>{tr("Ver na árvore")}</button></div>
-          <p className="regra">{tr("Faltam")} {t.passivas[1] - t.passivas[0]} {tr("passivas, e")} {t.sobram} {tr("das suas não são do guia.")}</p>
-        </div>
-      </section>
+      </div>
 
-      {d?.sem_dano && !d.passou && <p className="aviso"><b>{tr("Sem dano para comparar.")}</b> {g.principal_pt} {tr("não funciona com a arma que você usa hoje. Troque a arma primeiro ou escolha outra skill em “Medir o dano de”.")}</p>}
-      {d && vez.passo && <Detalhe key={vez.passo.id} p={vez.passo} vez={vez} painel={painel} versao={versao} verArvore={() => { vez.setPasso(vez.passo!.id); verArvore(true); }} />}
+      <div className={"atr-corpo sg-corpo" + (qual === "passos" ? "" : " larga")}>
+        {qual === "passos" && (
+          <div className="sg-lado">
+            <div className="sg-lista" aria-busy={vez.medindo}>
+              {vez.erroDaMedida ? <p className="atr-vazio" role="alert">{vez.erroDaMedida}</p>
+                : !d ? <><h3><span>{tr("Medindo no seu personagem…")}</span></h3><p className="regra">{tr("Na primeira vez leva alguns segundos por etapa.")}</p><div className="esqueleto" style={{ height: 200 }} /></>
+                : d.passou ? <><h3><span>{tr("Você já passou desta etapa")}</span></h3><p className="regra">{tr("Você tem")} {t.passivas[0]} {tr("das")} {t.passivas[1]} {tr("passivas dela, e os itens são de nível baixo.")}</p>
+                  {vez.etapa !== g.proxima && <button className="botao solido" onClick={() => vez.setEtapa(g.proxima)}>{tr("Ir para")} {g.etapas[g.proxima].nome}</button>}</>
+                : <>
+                  <h3><span>{tr("Passivas e skills")}</span><span role="status">{vez.medindo ? tr("refazendo as contas…") : ""}</span></h3>
+                  {passos.length === 0 && <p className="regra">{tr("Nenhuma passiva ou skill desta etapa muda a sua build agora. Veja o equipamento do guia.")}</p>}
+                  {passos.map((p, k) => {
+                    const r = resumo(p), ok = vez.feitos.has(p.id);
+                    return (
+                      <button key={p.id} className={"sg-item com-figura" + (ok ? " feito" : "")} aria-pressed={daVez?.id === p.id} title={r.curto} onClick={() => { vez.setPasso(p.id); setAba(null); }}>
+                        <span className="fig">{p.tipo === "no" ? <IconeDoNo arte={arte} no={nos.get(p.alvo)} tamanho={38} /> : <Encaixe nome={p.gemas[0].pt} icone={p.gemas[0].icone} />}<i>{ok ? "✓" : k + 1}</i></span>
+                        <b>{r.curto}</b>
+                        <small>{p.tipo === "no" ? (p.asc ? tr("Passiva de ascendência") : tr("Passiva da árvore")) + " · " : ""}{r.sub}</small>
+                        <GanhoCurto dano={p.dano} vida={p.vida} />
+                      </button>
+                    );
+                  })}
+                </>}
+            </div>
+            <p className="regra sg-conta">
+              {tr("Passivas: {0} de {1} iguais.", t.passivas[0], t.passivas[1])}{t.ascendencia[1] > 0 && " " + tr("Ascendência: {0} de {1}.", t.ascendencia[0], t.ascendencia[1])} {tr("{0} das suas não são do guia.", t.sobram)}
+              {d && d.sem_efeito > 0 && tr(" Outras {0} passivas do guia não mudam nada na conta de hoje.", d.sem_efeito)}{d && d.depois > 0 && tr(" Mais {0} ficam para depois.", d.depois)}
+            </p>
+          </div>
+        )}
 
-      {d && d.nao_copiar.length > 0 && (
-        <section className="bloco">
-          <h2>{tr("O que não copiar do guia")}</h2>
-          <p className="sub">{tr("Hoje a sua peça é melhor que estas, ou quase igual.")}</p>
-          {d.nao_copiar.map((p) => {
-            const c = contras(p);
-            return (
-              <details className="nao-copiar" key={p.id}>
-                <summary><span><b>{PECA[p.slot]}</b><small>{nomeDaPeca(p.item)}</small></span><GanhoCurto dano={p.dano} vida={p.vida} /></summary>
-                <div>
-                  <p>{c.length ? c.join(" ") : tr("Dá quase o mesmo que {0} que você usa.", comArtigo(p.slot))}</p>
-                  {p.alternativas.length > 0 ? <><h4>{tr("Melhor que as duas, no seu nível")}</h4><Substitutos lista={p.alternativas} /></> : <p className="regra">{tr("Nenhum único do mesmo tipo, no seu nível e até 1 Divine, fica melhor que a sua.")}</p>}
+        {qual === "evo" && evolucao ? <section className="atr-detalhe sg-solta" key="evo">{evolucao(vez.etapa)}</section>
+          : qual === "notas" ? (
+            <section className="atr-detalhe sg-solta" key="notas">
+              <div className="atr-solucoes"><span className="rotulo">{tr("Notas de quem fez a build")}</span><p className="notas-do-guia">{g.notas}</p></div>
+            </section>
+          ) : qual === "pecas" && d ? <EquipamentoDoGuia key={vez.etapa} vez={vez} d={d} etapa={e.nome} painel={painel} versao={versao} verArvore={(p) => { vez.setPasso(p.id); verArvore(true); }} />
+          : !d ? <section className="atr-detalhe sg-solta" aria-busy="true"><div className="esqueleto" /></section>
+          : !aberto || !escolhida ? (
+            <section className="atr-detalhe sg-solta">
+              <div className="atr-solucoes"><p className="atr-vazio">{d.passou ? tr("Você já passou desta etapa.") : tr("Nenhuma passiva ou skill desta etapa muda a sua build agora. Veja o equipamento do guia.")}</p></div>
+            </section>
+          ) : (
+            <section className="atr-detalhe" aria-live="polite">
+              <div className="atr-veredito">
+                <span className="rotulo">{aberto.rotulo}</span>
+                <div className="sg-titulo">{aberto.figura}<h2>{aberto.titulo}</h2></div>
+                <div className="sg-linha">
+                  <div className="atr-nums">{aberto.nums.map(([v, r, c]) => <div key={r}><strong className={c}>{v}</strong><span>{r}</span></div>)}</div>
+                  {aberto.acoes && <div className="acoes">{aberto.acoes}</div>}
                 </div>
-              </details>
-            );
-          })}
-        </section>
-      )}
-
-      {d && (
-        <section className="bloco">
-          <h2>Skills {g.etapas.length > 1 ? tr("desta etapa") : tr("da build")}</h2>
-          <p className="sub">{tr("Os encaixes apagados são suportes do guia que você ainda não pôs. Toque numa skill para ver os suportes e quais deixam ela mais forte.")}</p>
-          <SkillsDoGuia vez={vez} skills={d.skills} />
-        </section>
-      )}
-      {g.notas && <details className="bloco comparar"><summary>{tr("Notas de quem fez a build")}</summary><p className="notas-do-guia">{g.notas}</p></details>}
-      <p className="rodape">{tr("Cada ganho é medido sozinho no seu personagem de hoje, então eles não se somam. O guia não traz explicações: os motivos e os substitutos saem dessa conta. Joias, frascos e patuás não são comparados.")}</p>
-    </>
+                {aberto.regra && <p className="atr-regra">{aberto.regra}</p>}
+              </div>
+              <div className="atr-abas" role="tablist">
+                {aberto.abas.map((a) => (
+                  <button key={a.id} role="tab" aria-selected={a.id === escolhida.id} onClick={() => setAba(a.id)}>{a.nome}{a.selo && a.selo[0] && <span className={"sg-selo " + (a.selo[1] && "sit-" + a.selo[1])}>{a.selo[0]}</span>}</button>
+                ))}
+              </div>
+              <div className="atr-solucoes" key={qual + (daVez?.id ?? "") + escolhida.id}>{escolhida.corpo}</div>
+            </section>
+          )}
+      </div>
+    </section>
   );
 }
 
@@ -689,7 +871,7 @@ function SkillsDoGuia({ vez, skills }: { vez: GuiaDaVez; skills: GemaDoGuia[] })
 
 // --- na árvore ------------------------------------------------------------------------------------
 /** O que a tela Árvore precisa para mostrar o guia por cima do desenho de sempre. */
-export function useArvoreDoGuia(vez: GuiaDaVez, desfazer: (() => void) | null): ArvoreDoGuia | null {
+export function useArvoreDoGuia(vez: GuiaDaVez, desfazer: (() => void) | null, voltar: (() => void) | null = null): ArvoreDoGuia | null {
   const { g, d, escolhido } = vez;
   if (!g) return null;
   const e = g.etapas[vez.etapa], t = e.tem;
@@ -697,7 +879,7 @@ export function useArvoreDoGuia(vez: GuiaDaVez, desfazer: (() => void) | null): 
   const foco = escolhido && escolhido.tipo !== "skill" && escolhido.nos && escolhido.alvo !== null ? escolhido : null;
   return {
     nos: e.nos, sets: e.sets, etapa: vez.etapa, ocupado: vez.ocupado, marcar: vez.marcar,
-    foco: foco ? { id: foco.alvo!, nos: foco.nos! } : null,
+    foco: foco ? { id: foco.alvo!, nos: foco.nos! } : null, voltar,
     largar: () => vez.setPasso(null),
     lateral: <>
       <div>

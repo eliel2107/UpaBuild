@@ -1,0 +1,11 @@
+{
+  "recursos": [
+    {"chave": "gloria", "padrao": "glory"},
+    {"chave": "frenesi", "padrao": "frenzy charge"},
+    {"chave": "poder", "padrao": "power charge"},
+    {"chave": "resistencia", "padrao": "endurance charge"},
+    {"chave": "furia", "padrao": "%f[%a]rage%f[%A]"},
+    {"chave": "combo", "padrao": "%f[%a]combo%f[%A]"},
+    {"chave": "valor", "padrao": "valour"}
+  ]
+}

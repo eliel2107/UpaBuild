@@ -46,9 +46,9 @@ export function Sobre() {
   );
 }
 
-export function Lado({ painel, builds, escolha, abrirBuild, log, tela, irPara, livres, aVender }: {
+export function Lado({ painel, builds, escolha, abrirBuild, log, tela, irPara, livres, aVender, fracos }: {
   painel: Painel | null; builds: BuildListada[]; escolha: string; abrirBuild: AbrirBuild; log: Log | null;
-  tela: Tela; irPara: (t: Tela) => void; livres: number; aVender: number;
+  tela: Tela; irPara: (t: Tela) => void; livres: number; aVender: number; fracos: number;
 }) {
   const recente = log?.escrito_em ? Date.now() - new Date(log.escrito_em).getTime() < 180_000 : false;
   const jogando = recente && !log?.sessao.encerrada;
@@ -72,6 +72,7 @@ export function Lado({ painel, builds, escolha, abrirBuild, log, tela, irPara, l
           <button key={t.id} className={tela === t.id ? "ativa" : undefined} aria-current={tela === t.id ? "page" : undefined} onClick={() => irPara(t.id)}>
             <span>{t.nome}</span>
             {t.id === "arvore" && livres > 0 && <span className="conta" aria-label={tr("{0} para distribuir", pontosTexto(livres))}>{livres}</span>}
+            {t.id === "atributos" && fracos > 0 && <span className="conta" aria-label={tr("{0} pontos fracos urgentes", fracos)}>{fracos}</span>}
             {t.id === "avaliar" && aVender > 0 && <span className="conta" aria-label={tr("{0} para vender", aVender)}>{aVender}</span>}
           </button>
         ))}
