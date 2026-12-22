@@ -69,5 +69,6 @@ if (-not (Test-Path "$saida\UpaBuild-Setup.exe")) { throw "Falhou: gerar o Setup
 Set-Content "$saida\programa\portatil.txt" "Versão portátil: os dados do painel ficam na pasta meus-dados, ao lado deste arquivo." -Encoding UTF8
 Rename-Item "$saida\programa" "UpaBuild"
 & $py -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', sys.argv[2], 'UpaBuild')" "$saida\UpaBuild-Portable" $saida; Confirmar "gerar o zip"
+& $py "$PSScriptRoot\conferir.py" $saida; Confirmar "conferir que não há dados deste computador"
 
 Get-ChildItem "$saida\*-Setup.exe", "$saida\*-Portable.zip" | ForEach-Object { "Pronto: $($_.Name) ($([math]::Round($_.Length / 1MB)) MB)  SHA-256 $((Get-FileHash $_.FullName).Hash)" }

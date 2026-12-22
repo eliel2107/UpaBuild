@@ -3,12 +3,35 @@ import sys
 from pathlib import Path
 
 from cx_Freeze import Executable, setup
+from cx_Freeze.module import ConstantsModule
 
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parent
 POB = RAIZ / "motor" / "pob2"
 VERSAO = (RAIZ / "VERSAO").read_text(encoding="utf-8").strip()
 sys.path.insert(0, str(RAIZ / "backend"))
+
+
+class Programa(Executable):
+    """O .msi usa este texto como nome interno do programa; o do cx_Freeze traz a pasta do computador que gerou."""
+    def __repr__(self) -> str:
+        return "<UpaBuild>"
+
+
+_criar = ConstantsModule.create
+
+
+def _sem_dados_do_computador(self, pasta, modulos):
+    """O cx_Freeze grava no programa o nome do computador e a pasta de uma biblioteca."""
+    arquivo = _criar(self, pasta, modulos)
+    linhas = arquivo.read_text(encoding="utf-8").splitlines()
+    arquivo.write_text("\n".join(
+        "BUILD_HOST = ''" if x.startswith("BUILD_HOST = ") else "__LIBS__ = ''" if x.startswith("__LIBS__ = ") else x for x in linhas),
+        encoding="utf-8", newline="")
+    return arquivo
+
+
+ConstantsModule.create = _sem_dados_do_computador
 
 
 def arquivos() -> list[tuple[str, str]]:
@@ -54,7 +77,7 @@ setup(
             "summary_data": {"author": "Eliel", "comments": "Painel de apoio para Path of Exile 2. Sem afiliação com a GGG."},
         },
     },
-    executables=[Executable(
+    executables=[Programa(
         str(RAIZ / "backend" / "painel.py"), base="gui", target_name="UpaBuild.exe", icon=str(AQUI / "icone.ico"),
         shortcut_name="UpaBuild", shortcut_dir="ProgramMenuFolder",
     )],

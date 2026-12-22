@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 1.8.1 (22/12/2026)
+
+- Instalador e portátil: o programa não leva mais o nome nem as pastas do computador em que foi gerado, e a geração
+  para se encontrar algum.
+
 ## 1.8.0 (22/12/2026)
 
 - Tela nova, Atributos: mostra os pontos fracos da build em ordem de urgência (resistências, mana, golpe máximo,
