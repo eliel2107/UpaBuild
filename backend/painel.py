@@ -1,13 +1,14 @@
 """Ponto de entrada do programa instalado: sobe o servidor local e abre a janela do painel.
 
 A janela é do próprio programa (`app/janela.py`). Num Windows sem o WebView2, é o Edge (ou Chrome) em modo
-aplicativo, com um perfil só do painel. Fechar a janela desliga o servidor. Se o painel já estiver aberto, só traz a
-janela dele para a frente. Se o jogador pediu para instalar uma versão nova, ela é instalada depois disso, com o
-programa já fechado.
+aplicativo, com um perfil só do painel. Fechar a janela desliga o servidor. Se esta cópia do programa já estiver aberta,
+só traz a janela dela para a frente; outra cópia (a portátil junto da instalada) abre à parte, com os dados dela. Se o
+jogador pediu para instalar uma versão nova, ela é instalada depois disso, com o programa já fechado.
 """
 from __future__ import annotations
 
 import ctypes
+import json
 import os
 import socket
 import subprocess
@@ -39,11 +40,39 @@ def navegador() -> Path | None:
 
 
 def e_o_painel(porta: int) -> bool:
+    """Se quem responde nessa porta é esta mesma cópia do programa."""
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{porta}/api/saude", timeout=2) as r:
-            return b"upabuild" in r.read(200)
-    except OSError:
+            d = json.loads(r.read(400))
+    except (OSError, ValueError):
         return False
+    return isinstance(d, dict) and d.get("app") == "upabuild" and d.get("copia") == config.copia()
+
+
+def e_a_primeira() -> bool:
+    """Se esta cópia do programa ainda não estava aberta. A trava é do Windows e some com o processo."""
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateMutexW.restype, k.CloseHandle.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
+    trava = k.CreateMutexW(None, False, f"UpaBuild-{config.copia()}")
+    if ctypes.get_last_error() != 183:  # ERROR_ALREADY_EXISTS
+        return True
+    k.CloseHandle(trava)
+    return False
+
+
+def pode_abrir() -> bool:
+    """Falso se esta cópia já está aberta: aí traz a janela dela para a frente, dando tempo a quem ainda está abrindo.
+    Se a outra se fechar enquanto isso, ou não responder, o programa abre normalmente."""
+    limite = time.monotonic() + 15
+    while not e_a_primeira() and time.monotonic() < limite:
+        if janela.mostrar_a_aberta():
+            return False
+        if not janela.disponivel() and e_o_painel(PORTA):
+            time.sleep(2)  # o navegador da primeira precisa abrir antes: é ela que põe o nome e o ícone nas duas
+            abrir_janela(PORTA)
+            return False
+        time.sleep(0.2)
+    return True
 
 
 def porta_livre() -> int:
@@ -88,10 +117,13 @@ def esperar_fechar(aberto: subprocess.Popen | None) -> None:
 def main() -> None:
     config.ESTADO.mkdir(parents=True, exist_ok=True)
     so_servidor = "--sem-janela" in sys.argv
-    if e_o_painel(PORTA) and not so_servidor:
-        if not janela.mostrar_a_aberta():
-            abrir_janela(PORTA)
-        return
+    if not so_servidor:
+        if not pode_abrir():
+            return
+        if e_o_painel(PORTA):  # só o servidor desta cópia estava no ar, sem janela
+            if not janela.abrir(f"http://127.0.0.1:{PORTA}"):
+                abrir_janela(PORTA)
+            return
 
     # Sem console, stdout e stderr não existem: tudo vai para o registro
     registro = open(config.ESTADO / "painel.log", "w", encoding="utf-8", buffering=1)

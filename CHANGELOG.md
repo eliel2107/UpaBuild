@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.8.5 (22/12/2026)
+
+- Janela: com outra cópia do UpaBuild aberta (a portátil junto da instalada), o programa abria no Edge, com o ícone dele
+  e com os dados da outra cópia. Agora cada cópia abre na janela própria, com os dados dela.
+- Abrir o programa duas vezes seguidas não abre mais duas janelas: a segunda vez só mostra a primeira.
+
 ## 1.8.4 (22/12/2026)
 
 - Seguir build: o Equipamento do guia mostra os frascos e os patuás da etapa, com o que cada patuá faz e a busca no

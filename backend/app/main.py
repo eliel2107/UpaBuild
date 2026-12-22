@@ -138,7 +138,7 @@ def _escolher_build(arquivos: list[Path], personagem: dict | None) -> tuple[Path
 
 @app.get("/api/saude")
 def saude() -> dict:
-    return {"app": "upabuild", "versao": config.VERSAO}
+    return {"app": "upabuild", "versao": config.VERSAO, "copia": config.copia()}
 
 
 @app.get("/api/versao")
