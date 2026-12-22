@@ -8,6 +8,7 @@ import time
 import xml.etree.ElementTree as ET
 import zipfile
 import zlib
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 
@@ -350,3 +351,19 @@ def test_item_com_modrange_antes_do_texto():
     # o Mobalytics e o PoB2 novo põem <ModRange> antes do texto do item
     g = guia_leitura.ler_codigo(_codigo(XML.replace('<Item id="1">Rarity: RARE', '<Item id="1"><ModRange id="1" range="0.5" />\n\t\t\tRarity: RARE')))
     assert g["etapas"][1]["itens"]["Ring 1"]["mods"] == ["+40 to maximum Life"]
+
+
+def test_peca_rara_do_guia_procura_por_mods_obrigatorios():
+    item = {"base": "Sapphire Ring", "implicitos": [], "mods": [
+        "+40 to maximum Life", "Adds 10 to 20 Cold damage to Attacks", "35% reduced Attribute Requirements", "+30% to Fire Resistance"]}
+    lista = guia._procurar(item, {"+30% to Fire Resistance": (0.0, 9.0)})
+    # o que mais rende vem primeiro; "reduced", que o site guarda ao contrário, fica fora
+    assert [m["minimo"] for m in lista] == [25, 34, 12]
+    link = guia.link_da_peca("Ring 1", item["base"], {m["id"]: m["minimo"] for m in lista[:2]}, 40, 5, "divine")
+    q = json.loads(parse_qs(urlparse(link).query)["q"][0])["query"]
+    assert [(g["type"], [f["value"] for f in g["filters"]]) for g in q["stats"]] == [("and", [{"min": 25}, {"min": 34}])]
+    f = q["filters"]
+    assert f["type_filters"]["filters"]["category"] == {"option": "accessory.ring"}
+    assert (f["req_filters"]["filters"]["lvl"], f["trade_filters"]["filters"]["price"]) == ({"max": 40}, {"max": 5, "option": "divine"})
+    assert guia.link_da_peca("Ring 1", "Base que não existe", {}, None, None, "qualquer") is None
+    assert guia._procurar({"unico": "Mageblood"}) == []

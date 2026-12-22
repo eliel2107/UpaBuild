@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 1.8.2 (22/12/2026)
+
+- Seguir build: a busca de uma peça rara do guia abre o trade só com os mods marcados, todos obrigatórios, como na tela
+  Equipamento. Antes o link pedia dois terços dos mods da peça, e o site filtrava por contagem ("Count").
+- A aba "O que procurar" virou uma lista para marcar os mods, com o ganho de cada um, o valor mínimo, o teto de preço e
+  a opção de ver só o que o seu nível equipa. A busca já vem com os dois mods que mais rendem, e o painel lembra a sua
+  escolha.
+- Mods de "reduzido" que o trade guarda ao contrário ficam fora da busca, com aviso na tela.
+
 ## 1.8.1 (22/12/2026)
 
 - Instalador e portátil: o programa não leva mais o nome nem as pastas do computador em que foi gerado, e a geração
