@@ -142,7 +142,10 @@ roda.
 
 Ao publicar uma versão:
 
-- a tag é `v1.2.3` e os arquivos se chamam `UpaBuild-Setup.exe` e `UpaBuild-Portable.zip`. Sem eles não há aviso;
+- a tag é `v1.2.3` e os arquivos se chamam `UpaBuild.msi`, `UpaBuild-Setup.exe` e `UpaBuild-Portable.zip`. Sem eles não há
+  aviso. O `Setup.exe` é o `.msi` embalado: as versões até a 1.8.2 só sabem se atualizar por ele;
+- `gerar.ps1` examina os três com o Defender e para se algum for acusado. Não mude o `Setup.exe` depois de pronto: a troca
+  do ícone fez o Defender apagar o da 1.8.2;
 - o aviso mostra a lista que vem depois de `## O que mudou`, em português. Para inglês e espanhol, inclua também
   `## What changed` e `## Qué cambió`; sem elas, vai a lista em português.
 

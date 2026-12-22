@@ -1,5 +1,6 @@
-﻿# Gera do zero os dois arquivos de download, em empacotar\saida:
-#   UpaBuild-Setup.exe     instalador
+﻿# Gera do zero os arquivos de download, em empacotar\saida:
+#   UpaBuild.msi           instalador
+#   UpaBuild-Setup.exe     o mesmo .msi embalado: é o que o programa até a 1.8.2 baixa para se atualizar
 #   UpaBuild-Portable.zip  versão portátil: descompacte e abra
 # Precisa de: Python 3.12 (comando `py`), Node.js e Git. Na primeira vez baixa o PoB2 (~800 MB).
 $ErrorActionPreference = "Stop"
@@ -30,7 +31,8 @@ try {
 } finally { Pop-Location }
 
 $saida = "$PSScriptRoot\saida"
-# Setup.exe: o .msi dentro de um executável do IExpress, que já vem no Windows
+# Setup.exe: o .msi dentro de um executável do IExpress, que já vem no Windows. Fica com o ícone genérico dele:
+# trocar o ícone depois de pronto fez o Defender acusar o arquivo da 1.8.2 (Wacatac.B!ml).
 $sed = @"
 [Version]
 Class=IEXPRESS
@@ -63,7 +65,6 @@ Set-Content "$saida\setup.sed" $sed -Encoding Default
 # o IExpress não aceita caminho entre aspas: roda dentro da pasta e recebe só o nome do arquivo
 Start-Process "$env:SystemRoot\System32\iexpress.exe" -ArgumentList "/N", "/Q", "setup.sed" -WorkingDirectory $saida -Wait
 if (-not (Test-Path "$saida\UpaBuild-Setup.exe")) { throw "Falhou: gerar o Setup.exe" }
-& $py "$PSScriptRoot\icone_do_setup.py" "$saida\UpaBuild-Setup.exe" "$PSScriptRoot\icone.ico"; Confirmar "pôr o ícone no Setup.exe"
 
 # Portable.zip: o mesmo programa, com a marca que faz os dados ficarem na própria pasta
 Set-Content "$saida\programa\portatil.txt" "Versão portátil: os dados do painel ficam na pasta meus-dados, ao lado deste arquivo." -Encoding UTF8
@@ -71,4 +72,14 @@ Rename-Item "$saida\programa" "UpaBuild"
 & $py -c "import shutil,sys; shutil.make_archive(sys.argv[1], 'zip', sys.argv[2], 'UpaBuild')" "$saida\UpaBuild-Portable" $saida; Confirmar "gerar o zip"
 & $py "$PSScriptRoot\conferir.py" $saida; Confirmar "conferir que não há dados deste computador"
 
-Get-ChildItem "$saida\*-Setup.exe", "$saida\*-Portable.zip" | ForEach-Object { "Pronto: $($_.Name) ($([math]::Round($_.Length / 1MB)) MB)  SHA-256 $((Get-FileHash $_.FullName).Hash)" }
+# O Defender examina os downloads: o que ele acusar aqui seria apagado no computador de quem baixar
+$defender = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+if (Test-Path $defender) {
+    foreach ($nome in "UpaBuild.msi", "UpaBuild-Setup.exe", "UpaBuild-Portable.zip") {
+        $exame = & $defender -Scan -ScanType 3 -File "$saida\$nome" -DisableRemediation
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$saida\$nome")) { throw "Falhou: exame do Defender em $nome`n$($exame -join "`n")" }
+        "Defender: $nome sem ameaças"
+    }
+} else { Write-Warning "Sem o Defender neste computador: examine os downloads antes de publicar." }
+
+Get-ChildItem "$saida\UpaBuild.msi", "$saida\*-Setup.exe", "$saida\*-Portable.zip" | ForEach-Object { "Pronto: $($_.Name) ($([math]::Round($_.Length / 1MB)) MB)  SHA-256 $((Get-FileHash $_.FullName).Hash)" }

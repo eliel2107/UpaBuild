@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 1.8.3 (22/12/2026)
+
+- Instalador: o Defender acusava e apagava o `UpaBuild-Setup.exe` da 1.8.2, por causa da troca do ícone do arquivo. O
+  download principal agora é o `UpaBuild.msi`, e o `Setup.exe` fica com o ícone genérico do Windows.
+- O programa passa a se atualizar pelo `.msi`.
+- A geração examina os downloads com o Defender e para se algum for acusado.
+
 ## 1.8.2 (22/12/2026)
 
 - Seguir build: a busca de uma peça rara do guia abre o trade só com os mods marcados, todos obrigatórios, como na tela

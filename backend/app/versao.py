@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import subprocess
 import threading
 from datetime import datetime, timedelta
@@ -27,7 +28,8 @@ ULTIMA = "https://api.github.com/repos/eliel2107/UpaBuild/releases/latest"
 PAGINA = "https://github.com/eliel2107/UpaBuild/releases/latest"
 DOWNLOADS = "https://github.com/eliel2107/UpaBuild/releases/download/"
 AGENTE = f"UpaBuild/{config.VERSAO}"
-INSTALADOR, ZIP = "UpaBuild-Setup.exe", "UpaBuild-Portable.zip"
+# O .msi é o instalador. O Setup.exe, uma embalagem dele, serve às versões até a 1.8.2 e a quem publicar sem o .msi.
+INSTALADORES, ZIP = ("UpaBuild.msi", "UpaBuild-Setup.exe"), "UpaBuild-Portable.zip"
 MODO: Literal["instalado", "portatil", "codigo"] = (
     "codigo" if not config.INSTALADO else "portatil" if (config.RAIZ / "portatil.txt").is_file() else "instalado")
 MAIOR_ARQUIVO = 500_000_000
@@ -140,10 +142,11 @@ def _ler_versao(d: dict) -> dict | None:
     versao = str(d.get("tag_name") or "").removeprefix("v")
     if d.get("draft") or d.get("prerelease") or not _numeros(versao):
         return None
-    nome = ZIP if MODO == "portatil" else INSTALADOR
-    arquivo = next((a for a in d.get("assets") or [] if a.get("name") == nome), None)
-    if not arquivo:
+    por_nome = {a.get("name"): a for a in d.get("assets") or []}
+    nome = next((n for n in ((ZIP,) if MODO == "portatil" else INSTALADORES) if n in por_nome), None)
+    if not nome:
         return None
+    arquivo = por_nome[nome]
     sha, tamanho = re.fullmatch(r"sha256:([0-9a-f]{64})", str(arquivo.get("digest") or "")), arquivo.get("size")
     link = f"{DOWNLOADS}v{versao}/{nome}"
     if not sha or not isinstance(tamanho, int) or not 0 < tamanho <= MAIOR_ARQUIVO or arquivo.get("browser_download_url") != link:
@@ -213,7 +216,7 @@ def verificar() -> bool:
 
 
 def _arquivo(nova: dict) -> Path:
-    return PASTA / f"UpaBuild-Setup-{nova['versao']}.exe"
+    return PASTA / f"UpaBuild-{nova['versao']}{Path(nova['link']).suffix}"
 
 
 def _conferido(nova: dict) -> bool:
@@ -327,8 +330,10 @@ def instalar_ao_sair() -> bool:
                          "quando": datetime.now().isoformat(timespec="seconds")})
     msi = PASTA / "UpaBuild.msi"
     msi.unlink(missing_ok=True)
-    # o Setup.exe é um pacote do IExpress com o .msi dentro: /C só extrai
-    subprocess.run([str(_arquivo(nova)), "/Q", "/C", f"/T:{PASTA}"], cwd=PASTA, timeout=120, check=True)
+    if _arquivo(nova).suffix == ".msi":
+        shutil.copyfile(_arquivo(nova), msi)
+    else:  # o Setup.exe é um pacote do IExpress com o .msi dentro: /C só extrai
+        subprocess.run([str(_arquivo(nova)), "/Q", "/C", f"/T:{PASTA}"], cwd=PASTA, timeout=120, check=True)
     if not msi.is_file():
         raise OSError("o instalador não trouxe o .msi")
     (PASTA / "instalar.cmd").write_text(_ROTEIRO, encoding="ascii", newline="\r\n")

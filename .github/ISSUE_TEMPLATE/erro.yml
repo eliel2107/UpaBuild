@@ -19,7 +19,7 @@ body:
     attributes:
       label: Como você usa
       options:
-        - Instalado (UpaBuild-Setup.exe)
+        - Instalado (UpaBuild.msi ou UpaBuild-Setup.exe)
         - Portátil (UpaBuild-Portable.zip)
         - Pelo código-fonte
     validations:
