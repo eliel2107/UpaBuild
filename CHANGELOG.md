@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.9.2 (23/12/2026)
+
+- Modo campanha: arraste a janelinha para qualquer lugar da tela, e ela lembra onde ficou. Para voltar ao lugar de antes,
+  escolha o lado em Ajustes.
+- Modo campanha: transparência da janelinha, de nenhuma a 60%, em Ajustes. Começa em 15%.
+
 ## 1.9.1 (23/12/2026)
 
 - Atributos e dano: quando a skill marcada na build era um arauto ou outro buff, o painel media por ele, com 0 de dano e

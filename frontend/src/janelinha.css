@@ -1,6 +1,6 @@
 /* Janelinha do modo campanha, por cima do jogo: 340 px de largura, com a altura que o texto pedir; em uma linha, 440 px. */
 .so-janelinha, .so-janelinha body { overflow: hidden; background: var(--fundo); }
-.janelinha { width: 100%; max-width: 440px; background: var(--fundo); font-size: 14px; line-height: 1.35; user-select: none; }
+.janelinha { width: 100%; max-width: 440px; background: var(--fundo); font-size: 14px; line-height: 1.35; user-select: none; cursor: move; touch-action: none; }
 .janelinha h1 { font: italic 900 21px/1.1 var(--f-corpo); font-stretch: 110%; text-wrap: balance; }
 .janelinha header { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 2px 8px; align-items: center; padding: 10px 8px 9px 16px; }
 .janelinha header p { grid-column: 1; font-size: 13.5px; color: var(--texto-2); } .janelinha header button { grid-area: 1 / 2 / 3; }

@@ -99,8 +99,9 @@ O que ele faz, como instalar e como importar o seu personagem no Path of Buildin
 * **Bônus permanentes da campanha**: o que você já pegou entra nas contas; do que falta, o painel avisa a área e o que
   fazer. Vale para personagens trazidos pela atualização automática.
 * **Modo campanha** (Atos 1 a 6): uma janelinha por cima do jogo com o próximo passo, o que ele dá e se dá para pular. Clique
-  na seta para ver a área inteira, as gemas e o próximo ponto da build que você segue. Vem desligada: ligue em Ajustes. O
-  jogo precisa estar em janela, com ou sem borda.
+  na seta para ver a área inteira, as gemas e o próximo ponto da build que você segue. Arraste
+  para onde quiser na tela e escolha a transparência em Ajustes. Vem desligada: ligue em Ajustes. O jogo precisa estar em
+  janela, com ou sem borda.
 * **Sessão**: áreas, mortes e níveis lidos do log do jogo, e a cotação das moedas.
 * **Do seu jeito**: idioma (português, inglês ou espanhol), quatro perfis de cores, a atualização automática e a tecla
   do atalho ficam em Ajustes.
