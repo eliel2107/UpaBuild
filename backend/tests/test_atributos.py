@@ -3,7 +3,7 @@ import os
 
 import pytest
 
-from app import atributos, config
+from app import atributos, config, pob
 from app.motor import motor
 
 BUILD = config.PASTA_BUILDS / os.environ.get("POE2CC_BUILD_TESTE", "teste.xml")
@@ -106,3 +106,17 @@ def test_a_pagina_inteira_com_o_motor():
                 assert len(p["pacote"]["linhas"]) >= 2
     assert motor.atributos(BUILD)["dano"] == antes["dano"]
     assert set(atributos.resumo(BUILD)) == {"urgentes", "atencao"}
+
+
+def test_mana_sem_gasto_nao_diz_que_esta_tudo_certo():
+    m = {"mana": 16.7, "mana_livre": 348}
+    assert atributos.situacao_da_mana({**m, "gasta": 0}) == "neutra"
+    assert atributos.situacao_da_mana({**m, "gasta": 5}) == "ok"
+
+
+def test_skill_marcada_que_nao_mede():
+    def build(nome, dano):
+        grupo = pob.GrupoSkill(principal=True, gemas=[pob.Gema(nome=nome, nivel=1, suporte=False)])
+        return pob.Build("x.xml", "", None, 1, {"CombinedDPS": dano}, {}, [grupo])
+    assert build("Herald of Ash", 0.002).marcada_nao_mede() and build("Herald of Ice", 300).marcada_nao_mede()
+    assert build("Eternal Rage", 0).marcada_nao_mede() and not build("Eviscerate", 2381).marcada_nao_mede()

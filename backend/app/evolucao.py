@@ -18,8 +18,9 @@ import xml.etree.ElementTree as ET
 from collections import deque
 from pathlib import Path
 
-from . import arvore, colar, config, criar, guia, icones, idioma, pob, traducao
+from . import arvore, colar, config, criar, guia, icones, idioma, pob, principal, traducao
 from .idioma import t
+from .motor import MotorIndisponivel, motor
 
 PASTA = config.ESTADO / "evolucao"
 SLOTS = ("Weapon 1", "Weapon 2", "Helmet", "Body Armour", "Gloves", "Boots", "Belt", "Amulet", "Ring 1", "Ring 2")
@@ -166,6 +167,11 @@ def _fonte(build: Path | None, id_: str | None) -> dict:
 
 def _principal(caminho: Path) -> str | None:
     b = pob.ler_build(caminho)
+    try:
+        if skill := principal.escolhida(caminho) or (b.marcada_nao_mede() and motor.skill_trocada(caminho)):
+            return skill[1]
+    except MotorIndisponivel:
+        pass  # sem o motor vale a marcada
     grupos = [s for s in b.skills if s.principal] or b.skills
     return next((x.nome for s in grupos for x in s.gemas if not x.suporte), None)
 
