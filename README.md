@@ -76,6 +76,9 @@ O que ele faz, como instalar e como importar o seu personagem no Path of Buildin
   com o que muda no dano, na vida e nas resistências. Único, moeda, runa, essência,
   gema e tabuleta vêm com preço de referência; raro e azul abrem a busca de parecidos, com aviso quando o azul pode valer.
   O que você separar entra na lista "Pra vender", com a soma.
+* **Criar em cima**, na tela Avaliar: diz se o item é boa base para craft, até onde os mods chegam, o custo de cada passo
+  e se a venda paga. Para peça rara, leva o item e o craft escolhido (profanação, essência, presságios e outros) prontos
+  para o simulador do [Craft of Exile](https://beta.craftofexile.com/?game=poe2).
 * **Árvore**: a árvore de passivas com a arte do jogo e os textos em português. Sugere os melhores pontos a até
   5 de distância, mostra os pontos de cada set de armas em cores e os da ascendência. Seguindo uma build, você alterna entre a árvore
   do guia, desenhada como a sua e com os sets de armas dele nas mesmas cores, e a sua. **Comparar com a minha** mostra o
@@ -169,6 +172,8 @@ painel está aberto.
    parecidos no trade.
 4. Vai vender? Clique em **Pôr em Pra vender**: a soma aparece no rodapé, para saber quanto dá para gastar no próximo
    upgrade.
+5. Quer criar em cima? Abra a aba **Criar em cima**: ela diz se a base compensa, quanto custa cada passo e leva o item
+   pronto para o simulador. Copie com **Ctrl+Alt+C** para o painel saber o que é prefixo e o que é sufixo.
 
 Item do site de trade também vale: copie o texto e cole no campo da tela. A tecla só funciona com o jogo na frente;
 troque ou desligue em **Ajustes**.

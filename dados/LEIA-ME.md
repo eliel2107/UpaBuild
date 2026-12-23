@@ -7,6 +7,7 @@ backend\.venv\Scripts\python ferramentas\extrair_dados_pob2.py motor\pob2\src da
 ```
 
 - `areas.json`, `bases.json`, `gems.json`, `mods_item.json`, `trade_stats.json`: do PoB2.
+- `essencias.json`: o mod que cada essência garante em cada tipo de item, do PoB2.
 - `arvore_pt.json`: nomes e textos da árvore em português (`ferramentas/baixar_arvore_pt.py`).
 - `traducao_pt.json`: mods e gemas em português (`ferramentas/baixar_traducoes_pt.py`).
 - `galeria.json`: onde fica a figura de cada classe e ascendência, para o fundo das telas (`ferramentas/gerar_galeria.py`).

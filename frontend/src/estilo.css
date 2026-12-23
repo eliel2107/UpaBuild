@@ -528,3 +528,32 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; flex: n
 }
 .voltar-ao-guia { flex: none; min-height: 40px; }
 .comparar-arvore { padding: 4px 10px; border-radius: 6px; background: var(--superficie-2); font-weight: 650; } .comparar-arvore:hover { background: var(--linha); } .comparar-arvore[aria-pressed="true"] { background: var(--brasa); color: var(--brasa-texto); }
+
+/* Avaliar: criar em cima */
+.ce-abas { margin-bottom: 20px; } .ce-abas button { min-height: 44px; } .ce-titulo { margin-top: 26px; } .ce-tier { font: 700 14px/1.4 var(--f-mono); color: var(--texto-2); }
+.ce-alcance { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0 28px; margin-top: 8px; }
+.ce-alcance li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 2px 8px; align-content: start; padding: 10px 0; border-top: 1px solid var(--linha); } .ce-alcance small { grid-column: 2; color: var(--texto-2); }
+.ce-cabeca { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 14px 24px; } .ce-cabeca > div:first-child { flex: 1 1 340px; }
+.ce-escolhas { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: end; min-width: 0; } .ce-escolhas .campo { width: 280px; max-width: 100%; } .ce-escolhas .segmentos { flex-wrap: wrap; } .ce-escolhas .segmentos button { min-height: 44px; }
+.ce-figura { position: relative; display: grid; place-items: center; width: 72px; height: 72px; background: var(--superficie-2); border-radius: var(--canto); } .ce-figura img { width: 56px; height: 56px; object-fit: contain; }
+.ce-figura b { position: absolute; right: -6px; bottom: -6px; padding: 2px 7px; border-radius: 6px; background: var(--linha); font: 700 13px/1.3 var(--f-mono); }
+.ce-custo { font: 700 14.5px/1.3 var(--f-mono); }
+.ce-caminho { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 28px 0; margin-top: 22px; } .ce-caminho li { position: relative; display: flex; flex-direction: column; gap: 8px; padding-right: 20px; }
+.ce-caminho h3 { font: 750 16px/1.25 var(--f-corpo); } .ce-caminho p { font-size: 15px; } .ce-pare { margin-top: auto; padding-top: 8px; font-size: 14px; color: var(--texto-2); }
+.ce-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 14px; align-items: end; } .ce-campos .entrada { font: 700 17px/1 var(--f-mono); }
+.ce-fonte { padding-inline: 26px; } .ce-empate { margin-top: 22px; font: 750 20px/1.35 var(--f-corpo); max-width: 36ch; }
+.ce-crafts { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; margin-top: 20px; }
+.ce-crafts button { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; padding: 12px 10px; text-align: left; border-radius: var(--canto); background: color-mix(in srgb, var(--superficie-2) 55%, transparent); box-shadow: inset 0 0 0 1px var(--linha); }
+.ce-crafts button:hover { background: var(--superficie-2); } .ce-crafts button[aria-pressed="true"] { background: var(--superficie-2); box-shadow: inset 0 0 0 2px var(--brasa); }
+.ce-crafts .ce-figura { width: 60px; height: 60px; background: none; } .ce-crafts .ce-custo { font-size: 12.5px; white-space: nowrap; } .ce-crafts b { font-weight: 750; line-height: 1.2; } .ce-crafts small { margin-top: auto; font-size: 13.5px; line-height: 1.3; }
+.ce-detalhe { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr); gap: 24px 34px; margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--linha); } .ce-detalhe h3 { font: 800 20px/1.2 var(--f-corpo); } .ce-detalhe p { margin-top: 6px; max-width: 60ch; }
+.ce-opcoes { margin: 18px 0 0; padding: 0; border: 0; min-width: 0; } .ce-opcoes legend { padding: 0 0 6px; font: 700 15px/1.3 var(--f-corpo); }
+.ce-opcoes label { display: grid; grid-template-columns: 20px 38px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--linha); cursor: pointer; } .ce-opcoes input { width: 18px; height: 18px; accent-color: var(--brasa); } .ce-opcoes img { width: 38px; height: 38px; object-fit: contain; } .ce-opcoes small { display: block; color: var(--texto-2); }
+.ce-leva { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; } .ce-leva span { display: flex; align-items: center; gap: 8px; } .ce-leva img { width: 52px; height: 52px; object-fit: contain; } .ce-leva i { font-style: normal; font-weight: 800; color: var(--texto-2); }
+.ce-detalhe .ce-total { margin: 14px 0 16px; font: 800 27px/1.2 var(--f-corpo); } .ce-total small { font: 500 14px/1 var(--f-corpo); color: var(--texto-2); }
+@media (max-width: 820px) { .ce-fonte { padding-inline: 18px; } }
+@media (max-width: 1080px) { .ce-detalhe { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 560px) {
+  .ce-crafts { grid-template-columns: 1fr 1fr; } .ce-detalhe aside .botao { width: 100%; justify-content: center; } .ce-escolhas, .ce-escolhas .campo { width: 100%; }
+  .ce-caminho { grid-template-columns: minmax(0, 1fr); gap: 0; } .ce-caminho li { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 4px 16px; padding: 16px 0; border-top: 1px solid var(--linha); } .ce-caminho .ce-figura { grid-row: 1 / 5; } .ce-caminho li > :not(.ce-figura) { grid-column: 2; }
+}

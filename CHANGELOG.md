@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 1.8.6 (23/12/2026)
+
+- Avaliar: a aba **Criar em cima** diz se o item é uma boa base para craft e até onde os mods chegam no nível dele.
+- Base branca ou azul: o caminho até o raro com o custo de cada passo, a conta de quantas tentativas a venda paga e as
+  suas tentativas anotadas, com o lucro até agora.
+- Peça rara: profanação, Exaltado, Caos, essências, Anulação, Talhador e Vaal, com custo, risco e presságios. O botão
+  abre o simulador do Craft of Exile com o item e a escolha já marcados.
+
 ## 1.8.5 (22/12/2026)
 
 - Janela: com outra cópia do UpaBuild aberta (a portátil junto da instalada), o programa abria no Edge, com o ícone dele

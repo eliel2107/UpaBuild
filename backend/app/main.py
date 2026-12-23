@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import (
-    arvore, atributos, avaliar, busca, campanha, colar, config, conta, criar, criar_rotas, diagnostico, economia, evolucao, guia, guia_leitura, icones,
+    arvore, atributos, avaliar, busca, campanha, colar, config, conta, crafting, criar, criar_rotas, diagnostico, economia, evolucao, guia, guia_leitura, icones,
     melhorar, pob, principal, registro, trade, traducao, venda, versao,
 )
 from .atalho import atalho
@@ -481,6 +481,18 @@ def api_avaliar(pedido: Avaliacao) -> dict:
         return avaliar.avaliar(caminho, texto, _no_jogo(caminho), pedido.vende_de)
 
 
+class CriarEmCima(BaseModel):
+    texto: str
+
+
+@app.post("/api/avaliar/criar")
+def api_criar_em_cima(pedido: CriarEmCima) -> dict:
+    """Se o item é boa base para criar, o caminho, os crafts que cabem e o link do simulador (só montado)."""
+    texto = _texto_do_item(pedido.texto)
+    with _erros_do_item():
+        return crafting.analisar(texto)
+
+
 class AVender(BaseModel):
     nome: str = Field(min_length=1, max_length=120)
     base: str = Field(max_length=120)
@@ -696,11 +708,11 @@ class PedidoDeAbrir(BaseModel):
 
 @app.post("/api/abrir")
 def api_abrir(pedido: PedidoDeAbrir) -> dict:
-    """Abre no navegador padrão do computador um link do trade oficial, a página do PoB2 ou uma página de builds. Nada além disso."""
+    """Abre no navegador padrão do computador um link do trade oficial, do simulador de craft, a página do PoB2 ou uma de builds. Nada além disso."""
     trade = pedido.url.startswith("https://www.pathofexile.com/trade2/") and len(pedido.url) <= 12000
     conhecida = pedido.url in (PAGINA_DO_POB, PAGINA_DO_PROJETO, versao.PAGINA, versao.estado().get("link"), *PAGINAS_DE_BUILDS) or _GUIA_NO_SITE.fullmatch(pedido.url) or guia_leitura.pagina_de_codigo(pedido.url)
-    if not trade and not conhecida:
-        raise HTTPException(422, t("Só abro links de busca do trade oficial, a página do PoB2 e as de builds"))
+    if not trade and not conhecida and not crafting.link_do_simulador(pedido.url):
+        raise HTTPException(422, t("Só abro links de busca do trade oficial, do simulador de craft, a página do PoB2 e as de builds"))
     import webbrowser
     return {"aberto": bool(webbrowser.open(pedido.url, new=2))}
 

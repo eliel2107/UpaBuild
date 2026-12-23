@@ -56,3 +56,17 @@ save('bases.json', conv(bases))
 
 # gems
 save('gems.json', conv(run_file('Data/Gems.lua')))
+
+# essências: o mod que cada uma garante em cada tipo de item
+mods_todos = {**conv(run_file('Data/ModItem.lua')), **conv(run_file('Data/ModItemExclusive.lua'))}
+essencias = {}
+for e in conv(run_file('Data/Essence.lua')).values():
+    garante = {}
+    for tipo, id_ in e['mods'].items() if isinstance(e['mods'], dict) else ():
+        m = mods_todos.get(id_)
+        if m and '1' in m:
+            hashes = m.get('tradeHashes') or {}
+            garante[tipo] = {'texto': m['1'], 'lado': m.get('type'), 'trade': next(iter(hashes), None)}
+    if garante:
+        essencias[e['name']] = dict(sorted(garante.items()))
+save('essencias.json', dict(sorted(essencias.items())))
