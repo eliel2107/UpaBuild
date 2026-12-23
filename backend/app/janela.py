@@ -17,6 +17,7 @@ from ctypes import wintypes as w
 from pathlib import Path
 
 from . import config
+from .sobreposta import sobreposta
 
 TITULO = "UpaBuild"
 PASTA = config.ESTADO / "webview"
@@ -131,5 +132,8 @@ def abrir(url: str, fechar: threading.Event | None = None) -> bool:
             janela.destroy()
     if fechar:
         threading.Thread(target=esperar_pedido, daemon=True).start()
+    # a janelinha do modo campanha vive e morre com esta
+    janela.events.shown += lambda *_: sobreposta.iniciar(url)
+    janela.events.closed += lambda *_: threading.Thread(target=sobreposta.fechar, daemon=True).start()
     webview.start(gui="edgechromium", private_mode=False, storage_path=str(PASTA))
     return True

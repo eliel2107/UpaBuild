@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 1.9.0 (23/12/2026)
+
+- Modo campanha, do Ato 1 ao 6: uma janelinha por cima do jogo com o próximo passo, o que ele dá e se dá para pular.
+  Troca sozinha quando você muda de área. Vem desligada: ligue em Ajustes, com o jogo em janela, com ou sem borda.
+- Começa em uma linha e abre completa num clique, com os outros passos da área, para onde ir depois, as gemas e o próximo
+  ponto da build que você segue, o tempo e as mortes. Os passos é você que marca.
+- Onde a ordem é livre (desertos do Ato 2, ilhas do Ato 4 e sonhos do Ato 6), ela indica a primeira área que falta.
+- Avisa quando o seu nível está baixo para a área e marca o que dá bônus permanente, pontos de passiva e espírito.
+- Ela só mostra informação: não aperta nada no jogo.
+
 ## 1.8.6 (23/12/2026)
 
 - Avaliar: a aba **Criar em cima** diz se o item é uma boa base para craft e até onde os mods chegam no nível dele.

@@ -58,6 +58,9 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `versao.py` | Versão nova do programa: aviso, download conferido e instalação depois de fechar |
 | `venda.py` | Lista "Pra vender" |
 | `atalho.py` | Tecla que avalia o item copiado, só com o jogo na frente |
+| `partes.py` | A rota da campanha: as áreas dos seis atos, com os passos de cada uma e o que eles dão |
+| `rota.py` | Modo campanha: o progresso pelo log, para onde ir depois e o que a build pede agora |
+| `sobreposta.py` | A janelinha do modo campanha, por cima do jogo e sem tirar o foco dele |
 | `guia_leitura.py` | Lê a build a seguir: arquivo do Mobalytics, código do PoB2 (colado ou pelo link de pobb.in, Maxroll, pob.codes e poe2db) e busca nos downloads |
 | `guia.py` | Compara a build seguida com a do jogador e monta os passos |
 | `atributos.py` | Os pontos fracos da build (resistências, mana, golpe máximo, atributos, espírito) e o que resolve cada um |
@@ -80,6 +83,7 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `Melhorar.tsx` | "Melhorar o que uso", a segunda parte da tela Equipamento |
 | `busca.tsx` | Item recomendado, orçamento e montagem da busca |
 | `Menu.tsx` | Menu da esquerda e avisos legais |
+| `Janelinha.tsx` | O que a janelinha do modo campanha mostra (a mesma página, com `?janelinha`) |
 | `Ajustes.tsx`, `Conta.tsx` | Perfis de cores, tecla do atalho e a atualização automática, numa janela só |
 | `Criar.tsx`, `Evolucao.tsx`, `criar.css` | Criar build e Evolução por ato (esta também numa aba do Seguir build) |
 | `extras.tsx` | Telas que entram no menu depois de outra (Criar build, depois de Seguir build) |
@@ -124,6 +128,14 @@ elemental abaixo do limite, ou falta nível ou atributo, o painel manda arrumar 
 do preço que o jogador definiu (5 Exalted de fábrica). Raro não tem preço de referência: o painel abre a busca de
 parecidos. Azul e branco só pedem isso com um mod entre os dois melhores da base, ou base do topo com nível de item 75
 ou mais. Preço com pouca negociação (menos de 5 Divine, ou de 5 anúncios) nunca vira "Vende": manda conferir.
+
+O modo campanha (`rota.py`) aplica no progresso guardado em `estado/rota.json` os eventos do `Client.txt` que ainda não
+viu. A mesma área pode ser duas partes (Grelwood na ida e na volta): vale a última já liberada pelas áreas visitadas. O
+log não conta missão feita, então os passos quem marca é o jogador. As marcações guardam a posição da parte em
+`partes.py`: parte nova entra no fim, ou as marcações trocam de lugar. Parte `livre` não tem ordem certa (ilhas do Ato
+4, desvios): passar por ela não dá por feito o que vem antes, e a saída vira a primeira que falta. `sobreposta.py` cria
+a janela com o jogo fora da frente, porque nascer pode tirar o foco, e a esconde levando-a para fora da tela, porque o
+WebView2 não desenha janela oculta. Ela vem desligada, só existe com a janela própria do programa e fecha junto com ela.
 
 `atalho.py` registra a tecla no Windows só enquanto a janela do jogo está na frente e a devolve quando ela sai. A cada
 toque lê a área de transferência uma vez e avisa a tela por `/api/log/fluxo`. Com a tela

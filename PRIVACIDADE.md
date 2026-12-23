@@ -18,7 +18,8 @@ Proteção de Dados (LGPD, Lei 13.709/2018).
 | O quê | Para quê |
 |---|---|
 | Builds salvas do Path of Building 2 (`.xml`) | Calcular e mostrar a sua build |
-| `Client.txt` do jogo | Mostrar nível, áreas visitadas e mortes da sessão |
+| `Client.txt` do jogo | Mostrar nível, áreas visitadas e mortes da sessão, e saber em que parte da campanha você está |
+| O título, o tamanho e a posição da janela que está na frente, com o modo campanha ligado | Mostrar a janelinha só por cima do jogo |
 | Área de transferência (o que você copiou), só com o jogo na frente, quando você aperta o atalho ou copia com a tela Avaliar aberta | Avaliar o item copiado |
 | Arquivos `.zip` e `.build` dos últimos dois dias na sua pasta de downloads, só com a tela Seguir build aberta, na hora de adicionar uma build | Achar sozinho a build que você baixou |
 | O arquivo ou o código de build que você escolher na tela Seguir build | Comparar com a sua build e montar os passos |
@@ -49,7 +50,7 @@ automática desligada, o arquivo `Settings.xml` do Path of Building 2, que guard
 
 ## O que o programa guarda
 
-Na pasta `%LOCALAPPDATA%\UpaBuild` (ou `meus-dados`, na versão portátil): as passivas e os bônus de campanha que você marcou, o orçamento
+Na pasta `%LOCALAPPDATA%\UpaBuild` (ou `meus-dados`, na versão portátil): as passivas e os bônus de campanha que você marcou, o progresso na campanha (nome do personagem, nível, áreas, tempo, mortes e passos marcados), as opções da janelinha do modo campanha, o orçamento
 digitado, imagens e textos já baixados, a lista "Pra vender", as melhorias que você marcou como feitas, a skill escolhida para medir o dano, as builds que você guardou para seguir, quem segue cada uma e os passos que marcou, as builds que você cria (com as suas anotações) e uma cópia de cada build sua por ato, para a evolução, a tecla do atalho, o tema, se você quer o aviso de versão nova, o registro das atualizações (versões e datas) e o instalador da versão nova até ser usado, e um registro de erros (`painel.log`). As tentativas de craft que você anota ficam guardadas na janela do programa, também no seu computador. Com a
 atualização automática ligada, também o nome do personagem acompanhado e as builds importadas. Nada disso sai do seu computador.
 Para apagar tudo, remova essa pasta.
@@ -61,7 +62,7 @@ Para funcionar, o programa faz pedidos pela internet a serviços de terceiros, a
 | Serviço | O que é enviado | Para quê |
 |---|---|---|
 | github.com (raw.githubusercontent.com) | Nome da liga | Baixar o arquivo de preços, que o repositório do UpaBuild monta de hora em hora com os dados do poe.ninja: cotação das moedas e preços de únicos e de itens que se trocam (runas, essências, gemas, tabuletas e outros). A lista vem inteira e a comparação é feita no seu computador: ninguém fica sabendo qual item você avaliou |
-| poe2db.tw | Nomes de itens e de gemas da sua build, da build que você segue e dos itens que você avaliar, e das runas e emoções líquidas sugeridas | Imagens e textos no idioma escolhido (português ou espanhol; em inglês, só a descrição das gemas) |
+| poe2db.tw | Nomes de itens e de gemas da sua build, da build que você segue e dos itens que você avaliar, e das runas e emoções líquidas sugeridas | Imagens e textos no idioma escolhido (português ou espanhol; em inglês, só a descrição das gemas), e as figuras dos passos do modo campanha |
 | pathofexile.com | A busca montada (filtros de item), só quando você clica num botão de busca | Abrir o trade oficial no seu navegador |
 | beta.craftofexile.com | O item que você está avaliando (nome, base, nível e mods), o craft e os presságios escolhidos, só quando você clica em Simular | Abrir o simulador de craft no seu navegador com o item pronto |
 | api.pathofexile.com e pathofexile.com | O login feito no PoB2 e o nome do personagem, **só com a atualização automática ligada** | Ler os seus personagens e renovar o acesso |

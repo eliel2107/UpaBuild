@@ -19,9 +19,10 @@ from pydantic import BaseModel, Field
 
 from . import (
     arvore, atributos, avaliar, busca, campanha, colar, config, conta, crafting, criar, criar_rotas, diagnostico, economia, evolucao, guia, guia_leitura, icones,
-    melhorar, pob, principal, registro, trade, traducao, venda, versao,
+    melhorar, pob, principal, registro, rota, trade, traducao, venda, versao,
 )
 from .atalho import atalho
+from .sobreposta import sobreposta
 from .motor import ItemInvalido, MotorIndisponivel, motor
 from . import idioma
 from .idioma import t
@@ -691,6 +692,44 @@ def api_campanha(pedido: BonusPegos) -> dict:
     except MotorIndisponivel as e:
         raise HTTPException(503, t("Motor do PoB2 indisponível: {0}", e)) from e
     return {"ok": True}
+
+
+class PassoDaRota(BaseModel):
+    parte: int
+    passo: int
+    feito: bool
+
+
+class ConfigDaJanelinha(BaseModel):
+    ligada: bool | None = None
+    lado: Literal["esquerda", "direita"] | None = None
+    completa: bool | None = None
+
+
+@app.get("/api/rota")
+def api_rota() -> dict:
+    """Modo campanha: a parte da campanha em que o jogador está, os passos dela e o que a build pede."""
+    return rota.montar()
+
+
+@app.post("/api/rota")
+def api_marcar_passo(pedido: PassoDaRota) -> dict:
+    try:
+        rota.marcar(pedido.parte, pedido.passo, pedido.feito)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    return rota.montar()
+
+
+@app.get("/api/janelinha")
+def api_janelinha() -> dict:
+    return sobreposta.estado()
+
+
+@app.post("/api/janelinha")
+def api_configurar_janelinha(pedido: ConfigDaJanelinha) -> dict:
+    sobreposta.configurar(**pedido.model_dump(exclude_none=True))
+    return sobreposta.estado()
 
 
 PAGINA_DO_POB = "https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/latest"

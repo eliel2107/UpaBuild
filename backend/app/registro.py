@@ -197,6 +197,36 @@ def resumir(caminho: Path | None = None) -> Resumo:
         return resumo
 
 
+def eventos(caminho: Path | None = None) -> list[tuple[datetime, str, object]]:
+    """O que o modo campanha acompanha, em ordem: ("abriu", None), ("area", (id, nível)), ("nivel", (nome, nível)) e ("morte", nome)."""
+    global _acompanhado
+    caminho = caminho or config.CLIENT_TXT
+    with _trava:
+        if assinatura(caminho) is None:
+            return []
+        if _acompanhado is None or _acompanhado.caminho != caminho:
+            _acompanhado = _Acompanhado(caminho)
+        linhas = _acompanhado.ler()
+    saida: list[tuple[datetime, str, object]] = []
+    for linha in linhas:
+        linha = linha.rstrip("\r\n")
+        abertura = _ABERTURA.match(linha)
+        if abertura:
+            saida.append((_hora(abertura.group(1)), "abriu", None))
+            continue
+        m = _PREFIXO.match(linha)
+        if not m:
+            continue
+        quando, msg = _hora(m.group(1)), m.group(2)
+        if a := _AREA.match(msg):
+            saida.append((quando, "area", (a.group(2), int(a.group(1)))))
+        elif n := _NIVEL.match(msg):
+            saida.append((quando, "nivel", (n.group(1), int(n.group(3)))))
+        elif d := _MORTE.match(msg):
+            saida.append((quando, "morte", d.group(1)))
+    return saida
+
+
 def assinatura(caminho: Path | None = None) -> tuple[int, float] | None:
     caminho = caminho or config.CLIENT_TXT
     try:
