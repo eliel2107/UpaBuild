@@ -199,10 +199,11 @@ def painel(build: str | None = None) -> dict:
 
     b = pob.ler_build(escolhido)
     skill = principal.escolhida(escolhido)
-    if skill:  # os números salvos na build são da skill dela, não da que o jogador escolheu aqui
+    if skill or b.marcada_nao_mede():  # os números salvos na build são da skill dela, não da que mede no painel
         try:
             arvore.aplicar_marcas(escolhido)
             b.stats.update(motor.base(escolhido))
+            skill = skill or motor.skill_trocada(escolhido)
         except MotorIndisponivel:
             skill = None
     slots = diagnostico.avaliar_slots(b)

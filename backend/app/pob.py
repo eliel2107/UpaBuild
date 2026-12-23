@@ -57,6 +57,11 @@ class Build:
     def stat(self, nome: str, padrao: float = 0.0) -> float:
         return self.stats.get(nome, padrao)
 
+    def marcada_nao_mede(self) -> bool:
+        """A skill marcada na build é um arauto ou não dá dano: quem mede é outra, que o motor escolhe."""
+        gema = next((g.nome for s in self.skills if s.principal for g in s.gemas if not g.suporte), "")
+        return self.stat("CombinedDPS") < 1 or gema.startswith("Herald of ")
+
 
 # Builds trazidas pela atualização automática: ficam fora da pasta do PoB2, para não mexer nas do jogador
 IMPORTADAS = config.ESTADO / "importadas"

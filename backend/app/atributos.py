@@ -87,6 +87,8 @@ def alertas(antes: dict, depois: dict, de: str) -> list[dict]:
 
 
 def situacao_da_mana(m: dict) -> str:
+    if m.get("gasta") == 0:  # a skill medida não gasta mana: não dá para dizer que está tudo certo
+        return "neutra"
     s = segundos_de_mana(m)
     return "ok" if s is None else "erro" if s < MANA_CURTA else "atencao" if s < MANA_FOLGADA else "neutra"
 

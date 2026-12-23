@@ -1711,5 +1711,9 @@
   "Esperando você entrar na campanha": "Esperando a que entres en la campaña",
   "Atos 1 a 6": "Actos 1 a 6",
   "Ato {0}, parte {1} de {2} · você {3} · área {4}": "Acto {0}, parte {1} de {2} · tú {3} · zona {4}",
-  "Uma linha com o próximo passo da campanha. Só aparece com o jogo na frente e você na campanha. O UpaBuild lê no log do jogo a área, o nível e as mortes; os passos é você que marca. Ele não aperta nada por você. O jogo precisa estar em janela, com ou sem borda.": "Una línea con el próximo paso de la campaña. Solo aparece con el juego al frente y tú en la campaña. UpaBuild lee en el log del juego la zona, el nivel y las muertes; los pasos los marcas tú. No pulsa nada por ti. El juego debe estar en ventana, con o sin bordes."
+  "Uma linha com o próximo passo da campanha. Só aparece com o jogo na frente e você na campanha. O UpaBuild lê no log do jogo a área, o nível e as mortes; os passos é você que marca. Ele não aperta nada por você. O jogo precisa estar em janela, com ou sem borda.": "Una línea con el próximo paso de la campaña. Solo aparece con el juego al frente y tú en la campaña. UpaBuild lee en el log del juego la zona, el nivel y las muertes; los pasos los marcas tú. No pulsa nada por ti. El juego debe estar en ventana, con o sin bordes.",
+  "{0} não gasta mana.": "{0} no gasta maná.",
+  "A skill medida": "La habilidad medida",
+  "a skill medida não gasta": "la habilidad medida no gasta",
+  "Medir por outra skill": "Medir con otra habilidad"
 }

@@ -17,7 +17,7 @@ import zlib
 from concurrent.futures import Future
 from pathlib import Path
 
-from . import config, fora_do_jogo, principal
+from . import config, fora_do_jogo, pob, principal
 from .idioma import t
 
 PASTA_POB = config.RAIZ / "motor" / "pob2"
@@ -518,6 +518,31 @@ function cc_principal(gi, nome)
   end
   if gi then build.mainSocketGroup = gi end
   return escolher(cc_recalcular())
+end
+
+-- A skill marcada na build pode ser um arauto ou outro buff, que não gasta mana nem mede dano: reimportar o personagem
+-- muda a ordem das skills e a marca cai em qualquer uma. Nesse caso vale a de maior dano. Lacaios contam como skill de dano.
+local function cc_nao_mede()
+  local env = build.calcsTab.mainEnv
+  local skill = env and env.player and env.player.mainSkill
+  if not skill then return true end
+  if skill.minion then return false end
+  return (skill.skillTypes and skill.skillTypes[SkillType.HasReservation]) or (build.calcsTab.mainOutput.CombinedDPS or 0) <= 0
+end
+
+function cc_principal_que_mede()
+  if not cc_nao_mede() then return nil end
+  local antes, melhor, maior = build.mainSocketGroup, nil, 0
+  for gi = 1, #build.skillsTab.socketGroupList do
+    if gi ~= antes and cc_nome_da_skill(gi) then
+      build.mainSocketGroup = gi
+      local dano = cc_recalcular().CombinedDPS or 0
+      if dano > maior and not cc_nao_mede() then melhor, maior = gi, dano end
+    end
+  end
+  build.mainSocketGroup = melhor or antes
+  local base = escolher(cc_recalcular())
+  if melhor then return base, melhor, cc_nome_da_skill(melhor) end
 end
 
 -- Aloca na build carregada os nós que o jogador marcou no painel (com o caminho até eles).
@@ -1290,6 +1315,7 @@ class Motor:
         self._ate = 0.0  # até quando fica carregado mesmo parado
         self._base: dict[str, float] = {}
         self._extras: dict[str, tuple[tuple[int, int], ...]] = {}  # (nó, set de armas) marcados no painel, por build
+        self.trocadas: dict[tuple, tuple[int, str]] = {}  # skill que mede no lugar da marcada, por build
         self._trava = threading.Lock()
         self.erro: str | None = None
 
@@ -1365,6 +1391,10 @@ class Motor:
                 self._base = dict(g.cc_alocar(ids, sets).items())
             if escolhida:
                 self._base = dict(g.cc_principal(*escolhida).items())
+            # nas cópias do guia e do plano a skill já foi escolhida
+            elif caminho.parent in (config.PASTA_BUILDS, pob.IMPORTADAS) and (r := g.cc_principal_que_mede()):
+                self._base = dict(r[0].items())
+                self.trocadas[chave] = (int(r[1]), str(r[2]))
             self._carregada = chave
 
     def valor_dos_itens(self, caminho: Path, slots: list[str]) -> dict:
@@ -1412,6 +1442,13 @@ class Motor:
         def tarefa():
             self._garantir_build(caminho)
             return dict(self._base)
+        return self._executar(tarefa)
+
+    def skill_trocada(self, caminho: Path) -> tuple[int, str] | None:
+        """(posição, nome) da skill que mede no lugar da marcada na build, quando a marcada não mede dano."""
+        def tarefa():
+            self._garantir_build(caminho)
+            return self.trocadas.get(self.chave(caminho))
         return self._executar(tarefa)
 
     def nome_da_skill(self, caminho: Path, grupo: int) -> str | None:

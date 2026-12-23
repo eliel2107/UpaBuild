@@ -45,7 +45,7 @@ const tempo = (s: number | null) => (s == null ? tr("não acaba") : tr("{0} s", 
 function resumo(p: Problema): string {
   const n = p.numeros;
   if (p.id === "res") return p.situacao === "ok" ? tr("no limite") : Object.keys(ELEMENTO).filter((e) => n[e] < n.teto[e]).map((e) => `${ELEMENTO[e]} ${num(n[e])}%`).join(", ");
-  if (p.id === "mana") return n.segundos == null ? tr("não acaba") : tr("acaba em {0} s de luta", num(n.segundos));
+  if (p.id === "mana") return !n.por_uso && !n.gasta ? tr("a skill medida não gasta") : n.segundos == null ? tr("não acaba") : tr("acaba em {0} s de luta", num(n.segundos));
   if (p.id === "golpe") return tr("aguenta {0} {1}", num(n.golpe), GOLPE[n.fraco] ?? "");
   if (p.id === "atr") {
     const falta = Object.keys(ATRIBUTO).filter((a) => n[a].tem < n[a].pede);
@@ -66,7 +66,7 @@ function Veredito({ p, skill }: { p: Problema; skill: string | null }) {
     nums = <>{Object.keys(ELEMENTO).map((e) => <Num key={e} v={num(n[e]) + "%"} r={ELEMENTO[e]} c={n[e] < n.teto[e] ? (n[e] < 20 ? "sit-erro" : "sit-atencao") : "sit-ok"} />)}<Num v={num(n.caos) + "%"} r={tr("caos (opcional)")} /></>;
     regra = tr("Cada ponto que falta é dano a mais que você toma daquele elemento.");
   } else if (p.id === "mana") {
-    titulo = n.segundos == null ? tr("A mana não acaba usando a skill sem parar.") : <>{tr("Usando {0} sem parar, a mana", skill ?? tr("a skill"))} <em className={cor}>{tr("acaba em {0} segundos", num(n.segundos))}</em>.</>;
+    titulo = !n.por_uso && !n.gasta ? tr("{0} não gasta mana.", skill ?? tr("A skill medida")) : n.segundos == null ? tr("A mana não acaba usando a skill sem parar.") : <>{tr("Usando {0} sem parar, a mana", skill ?? tr("a skill"))} <em className={cor}>{tr("acaba em {0} segundos", num(n.segundos))}</em>.</>;
     nums = <><Num v={num(n.livre)} r={tr("mana livre")} /><Num v={num(n.por_uso)} r={tr("por uso")} /><Num v={dec(n.gasta) + "/s"} r={tr("gasta")} c="sit-erro" /><Num v={dec(n.volta) + "/s"} r={tr("recupera")} c="sit-ok" /></>;
     regra = tr("Conta: mana livre ÷ (gasto − recuperação), com a skill principal usada sem parar. Frascos não entram.");
   } else if (p.id === "golpe") {
@@ -93,7 +93,7 @@ function Veredito({ p, skill }: { p: Problema; skill: string | null }) {
   }
   return (
     <div className="atr-veredito">
-      <span className="rotulo">{NOME[p.id]}{(p.id === "mana" || p.id === "dano") && skill ? " · " + skill : ""}</span>
+      <span className="rotulo">{NOME[p.id]}{(p.id === "mana" || p.id === "dano") && skill ? " · " + skill : ""}{(p.id === "mana" || p.id === "dano") && <> <button className="atr-ver" onClick={() => { location.hash = "personagem"; }}>{tr("Medir por outra skill")}</button></>}</span>
       <h2>{titulo}</h2>
       {nums && <div className="atr-nums">{nums}</div>}
       <p className="atr-regra">{regra}</p>

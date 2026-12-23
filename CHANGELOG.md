@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.9.1 (23/12/2026)
+
+- Atributos e dano: quando a skill marcada na build era um arauto ou outro buff, o painel media por ele, com 0 de dano e
+  "a mana não acaba". Agora mede pela skill de maior dano, e a escolha feita em Personagem continua valendo.
+- Atributos: se a skill medida não gasta mana, a tela diz isso, e dá para trocar de skill dali.
+
 ## 1.9.0 (23/12/2026)
 
 - Modo campanha, do Ato 1 ao 6: uma janelinha por cima do jogo com o próximo passo, o que ele dá e se dá para pular.
