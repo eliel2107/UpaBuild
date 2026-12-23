@@ -705,6 +705,7 @@ class ConfigDaJanelinha(BaseModel):
     ligada: bool | None = None
     lado: Literal["esquerda", "direita"] | None = None
     completa: bool | None = None
+    transparencia: Literal[0, 15, 30, 45, 60] | None = None
 
 
 @app.get("/api/rota")

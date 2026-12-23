@@ -135,7 +135,9 @@ log não conta missão feita, então os passos quem marca é o jogador. As marca
 `partes.py`: parte nova entra no fim, ou as marcações trocam de lugar. Parte `livre` não tem ordem certa (ilhas do Ato
 4, desvios): passar por ela não dá por feito o que vem antes, e a saída vira a primeira que falta. `sobreposta.py` cria
 a janela com o jogo fora da frente, porque nascer pode tirar o foco, e a esconde levando-a para fora da tela, porque o
-WebView2 não desenha janela oculta. Ela vem desligada, só existe com a janela própria do programa e fecha junto com ela.
+WebView2 não desenha janela oculta. O arrasto começa na página
+(`pegar`, `soltar`) e quem segue o mouse é `_arrastar`; o lugar fica guardado pela distância às bordas mais próximas do
+jogo. Ela vem desligada, só existe com a janela própria do programa e fecha junto com ela.
 
 `atalho.py` registra a tecla no Windows só enquanto a janela do jogo está na frente e a devolve quando ela sai. A cada
 toque lê a área de transferência uma vez e avisa a tela por `/api/log/fluxo`. Com a tela

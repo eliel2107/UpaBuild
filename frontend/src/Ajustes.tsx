@@ -114,11 +114,18 @@ export function Ajustes({ escolha, abrirBuild }: { escolha: string; abrirBuild: 
                 <input type="checkbox" checked={janelinha.ligada} onChange={(e) => porJanelinha({ ligada: e.target.checked })} />
                 <span>{tr("Mostrar a janelinha por cima do jogo")}</span>
               </label>
-              <select className="entrada" value={janelinha.lado} disabled={!janelinha.ligada} aria-label={tr("Lado da tela")} onChange={(e) => porJanelinha({ lado: e.target.value as ConfigDaJanelinha["lado"] })}>
+              <select className="entrada" value={janelinha.posicao ? "" : janelinha.lado} disabled={!janelinha.ligada} aria-label={tr("Lugar da janelinha")} onChange={(e) => porJanelinha({ lado: e.target.value as ConfigDaJanelinha["lado"] })}>
+                {janelinha.posicao && <option value="" disabled>{tr("Onde você soltou")}</option>}
                 <option value="esquerda">{tr("À esquerda")}</option>
                 <option value="direita">{tr("À direita")}</option>
               </select>
+              <select className="entrada" value={janelinha.transparencia} disabled={!janelinha.ligada} aria-label={tr("Transparência da janelinha")} onChange={(e) => porJanelinha({ transparencia: Number(e.target.value) })}>
+                {[0, 15, 30, 45, 60].map((v) => <option key={v} value={v}>{v ? tr("{0}% transparente", v) : tr("Sem transparência")}</option>)}
+              </select>
             </div>
+            <p className="regra" style={{ marginTop: 8 }}>
+              {tr("Arraste a janelinha para onde quiser na tela: ela lembra o lugar. Ao trocar a transparência, ela aparece por uns segundos para você ver como fica.")}
+            </p>
             <p className="regra" style={{ marginTop: 8 }}>
               {tr("Uma linha com o próximo passo da campanha. Só aparece com o jogo na frente e você na campanha. O UpaBuild lê no log do jogo a área, o nível e as mortes; os passos é você que marca. Ele não aperta nada por você. O jogo precisa estar em janela, com ou sem borda.")}
             </p>

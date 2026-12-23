@@ -235,9 +235,36 @@ def test_lugar_da_janelinha():
 def test_janelinha_vem_desligada(tmp_path, monkeypatch):
     monkeypatch.setattr(sobreposta, "ESTADO", tmp_path / "janelinha.json")
     s = sobreposta.Sobreposta()
-    assert s.estado() == {"ligada": False, "lado": "esquerda", "completa": False, "disponivel": False}
+    assert s.estado() == {"ligada": False, "lado": "esquerda", "completa": False, "posicao": None, "transparencia": 15, "disponivel": False}
     s.configurar(completa=True)
     s.configurar(ligada=True, lado="direita")  # não desfaz o que a janelinha escolheu
-    assert sobreposta.Sobreposta().estado() == {"ligada": True, "lado": "direita", "completa": True, "disponivel": False}
+    assert sobreposta.Sobreposta().estado() == {"ligada": True, "lado": "direita", "completa": True, "posicao": None, "transparencia": 15, "disponivel": False}
     with pytest.raises(ValueError):
         s.configurar(lado="meio")
+    with pytest.raises(ValueError):
+        s.configurar(transparencia=99)
+
+
+def test_janelinha_fica_onde_foi_solta(tmp_path, monkeypatch):
+    monkeypatch.setattr(sobreposta, "ESTADO", tmp_path / "janelinha.json")
+    jogo = (0, 0, 2560, 1440)
+    s = sobreposta.Sobreposta()
+    s.configurar(posicao=sobreposta.posicao_de(jogo, (2000, 1300, 2440, 1352)), transparencia=30)
+    lido = sobreposta.Sobreposta().estado()
+    assert lido["transparencia"] == 30
+    assert sobreposta.lugar(jogo, (440, 52), "esquerda", lido["posicao"]) == (2000, 1300)
+    # perto da base e da direita, abrir completa cresce para cima e para a esquerda, e outra resolução mantém o canto
+    assert sobreposta.lugar(jogo, (340, 500), "esquerda", lido["posicao"]) == (2100, 852)
+    assert sobreposta.lugar((0, 0, 1280, 720), (440, 52), "esquerda", lido["posicao"]) == (780, 624)
+    s.configurar(lado="direita")
+    assert s.estado()["posicao"] is None
+
+
+def test_janelinha_nunca_fica_fora_da_tela(tmp_path, monkeypatch):
+    tela = (-1920, 0, 0, 1080)
+    assert sobreposta.dentro(tela, (-2100, 1050), (440, 52)) == (-1920, 1028)
+    assert sobreposta.dentro(tela, (-200, -30), (440, 52)) == (-440, 0)
+    monkeypatch.setattr(sobreposta, "ESTADO", tmp_path / "janelinha.json")
+    sobreposta.ESTADO.write_text(json.dumps({"posicao": {"x": "a", "y": 1e9}, "transparencia": 77}), encoding="utf-8")
+    lido = sobreposta.Sobreposta().estado()
+    assert lido["posicao"] is None and lido["transparencia"] == 15

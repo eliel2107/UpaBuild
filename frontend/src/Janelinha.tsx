@@ -11,8 +11,8 @@ type Rota = { passagem: false } | {
   minutos: number | null; mortes: number; outro: { nome: string; minutos: number | null } | null;
   build: { gemas: Gema[]; dica: { icone: string | null; texto: string } | null; ponto: { nome: string; rumo: string | null } | null } | null;
 };
-export interface ConfigDaJanelinha { ligada: boolean; lado: "esquerda" | "direita"; completa: boolean; disponivel: boolean }
-type Programa = { pywebview?: { api?: { altura?: (v: number) => void } } };
+export interface ConfigDaJanelinha { ligada: boolean; lado: "esquerda" | "direita"; completa: boolean; posicao: object | null; transparencia: number; disponivel: boolean }
+type Programa = { pywebview?: { api?: { altura?: (v: number) => void; pegar?: () => void; soltar?: () => void } } };
 
 const TIPO: Record<Passo["tipo"], string> = { obrigatorio: tr("obrigatório"), vale: tr("vale a pena"), pula: tr("pode pular") };
 const minutos = (v: number) => tr("{0} min", v.toLocaleString(LOCAL, { maximumFractionDigits: 1 }));
@@ -49,6 +49,34 @@ export function Janelinha() {
     window.addEventListener("pywebviewready", dizer);
     return () => { olho.disconnect(); window.removeEventListener("pywebviewready", dizer); };
   }, [rota === null || config === null]);
+
+  useEffect(() => {  // arrastar por qualquer parte que não seja botão; quem move a janela é o programa
+    const raiz = document.documentElement;
+    let inicio: PointerEvent | null = null, pega = false;
+    const api = () => (window as Programa).pywebview?.api;
+    const soltar = () => { if (pega) api()?.soltar?.(); inicio = null; pega = false; };
+    const apertar = (e: PointerEvent) => {
+      if (e.button !== 0 || (e.target as Element).closest("button")) return;
+      inicio = e;
+      raiz.setPointerCapture(e.pointerId);  // o mouse pode sair da janela no caminho
+    };
+    const mover = (e: PointerEvent) => {
+      if (!inicio) return;
+      if (!(e.buttons & 1)) return soltar();
+      if (!pega && Math.hypot(e.screenX - inicio.screenX, e.screenY - inicio.screenY) > 4) { pega = true; api()?.pegar?.(); }
+    };
+    const naoLevar = (e: Event) => e.preventDefault();  // a figura do passo não se arrasta sozinha
+    raiz.addEventListener("pointerdown", apertar);
+    raiz.addEventListener("pointermove", mover);
+    raiz.addEventListener("lostpointercapture", soltar);
+    raiz.addEventListener("dragstart", naoLevar);
+    return () => {
+      raiz.removeEventListener("pointerdown", apertar);
+      raiz.removeEventListener("pointermove", mover);
+      raiz.removeEventListener("lostpointercapture", soltar);
+      raiz.removeEventListener("dragstart", naoLevar);
+    };
+  }, []);
 
   if (!rota || !config) return null;
   if (!rota.passagem) return <section ref={caixa} className="janelinha curta"><div><small>{tr("Esperando você entrar na campanha")}</small></div></section>;
