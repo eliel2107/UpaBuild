@@ -1,6 +1,6 @@
 # Privacidade
 
-Última atualização: 20/12/2026.
+Última atualização: 23/12/2026.
 
 Este texto explica, de forma direta, o que o UpaBuild faz com dados. Ele foi escrito pensando na Lei Geral de
 Proteção de Dados (LGPD, Lei 13.709/2018).
@@ -50,7 +50,7 @@ automática desligada, o arquivo `Settings.xml` do Path of Building 2, que guard
 ## O que o programa guarda
 
 Na pasta `%LOCALAPPDATA%\UpaBuild` (ou `meus-dados`, na versão portátil): as passivas e os bônus de campanha que você marcou, o orçamento
-digitado, imagens e textos já baixados, a lista "Pra vender", as melhorias que você marcou como feitas, a skill escolhida para medir o dano, as builds que você guardou para seguir, quem segue cada uma e os passos que marcou, as builds que você cria (com as suas anotações) e uma cópia de cada build sua por ato, para a evolução, a tecla do atalho, o tema, se você quer o aviso de versão nova, o registro das atualizações (versões e datas) e o instalador da versão nova até ser usado, e um registro de erros (`painel.log`). Com a
+digitado, imagens e textos já baixados, a lista "Pra vender", as melhorias que você marcou como feitas, a skill escolhida para medir o dano, as builds que você guardou para seguir, quem segue cada uma e os passos que marcou, as builds que você cria (com as suas anotações) e uma cópia de cada build sua por ato, para a evolução, a tecla do atalho, o tema, se você quer o aviso de versão nova, o registro das atualizações (versões e datas) e o instalador da versão nova até ser usado, e um registro de erros (`painel.log`). As tentativas de craft que você anota ficam guardadas na janela do programa, também no seu computador. Com a
 atualização automática ligada, também o nome do personagem acompanhado e as builds importadas. Nada disso sai do seu computador.
 Para apagar tudo, remova essa pasta.
 
@@ -63,6 +63,7 @@ Para funcionar, o programa faz pedidos pela internet a serviços de terceiros, a
 | github.com (raw.githubusercontent.com) | Nome da liga | Baixar o arquivo de preços, que o repositório do UpaBuild monta de hora em hora com os dados do poe.ninja: cotação das moedas e preços de únicos e de itens que se trocam (runas, essências, gemas, tabuletas e outros). A lista vem inteira e a comparação é feita no seu computador: ninguém fica sabendo qual item você avaliou |
 | poe2db.tw | Nomes de itens e de gemas da sua build, da build que você segue e dos itens que você avaliar, e das runas e emoções líquidas sugeridas | Imagens e textos no idioma escolhido (português ou espanhol; em inglês, só a descrição das gemas) |
 | pathofexile.com | A busca montada (filtros de item), só quando você clica num botão de busca | Abrir o trade oficial no seu navegador |
+| beta.craftofexile.com | O item que você está avaliando (nome, base, nível e mods), o craft e os presságios escolhidos, só quando você clica em Simular | Abrir o simulador de craft no seu navegador com o item pronto |
 | api.pathofexile.com e pathofexile.com | O login feito no PoB2 e o nome do personagem, **só com a atualização automática ligada** | Ler os seus personagens e renovar o acesso |
 | mobalytics.gg e poe.ninja (páginas de builds) | Nada além do acesso à página, quando você clica no botão | Abrir no seu navegador para você escolher uma build. O programa não lê essas páginas |
 | pobb.in, maxroll.gg, pob.codes e poe2db.tw (builds por link) | O código da build que está no link, só quando você cola um link em Seguir build | Baixar a build para montar o passo a passo |

@@ -48,6 +48,7 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `traducao.py` | Textos do jogo no idioma do painel: mods, gemas e itens em português ou espanhol; em inglês, o original |
 | `colar.py` | Item copiado do jogo (português, espanhol ou inglês) no texto que o PoB2 lê |
 | `avaliar.py` | Simula o item na build e decide entre usar, vender e deixar |
+| `crafting.py` | Criar em cima: se a base serve, até onde os mods chegam, os crafts que cabem e o link do simulador |
 | `avulsos.py` | Reconhece o item que não se equipa (moeda, runa, gema, pedra-guia, tabuleta) |
 | `melhorar.py` | Runas, passiva do amuleto e joias: o que rende mais sem trocar nenhuma peça |
 | `criar.py` | Criar build: a build do jogador ato por ato, cada passo (passiva, suporte, arma, peça, skill) medido no motor |
@@ -75,6 +76,7 @@ Jogo ────────────escreve──▶ Client.txt ───�
 | `Campanha.tsx`, `Faixa.tsx` | Bônus da campanha, na tela Personagem, e a faixa de medidas da tela Início |
 | `MiniArvore.tsx` | O desenho de uma passiva e o recorte da árvore com o caminho de um passo, usados no Seguir build |
 | `Simulacao.tsx` | Campo de colar e tabelas de antes e depois, usados em Avaliar e Equipamento |
+| `CriarEmCima.tsx` | A aba "Criar em cima" da tela Avaliar |
 | `Melhorar.tsx` | "Melhorar o que uso", a segunda parte da tela Equipamento |
 | `busca.tsx` | Item recomendado, orçamento e montagem da busca |
 | `Menu.tsx` | Menu da esquerda e avisos legais |
@@ -106,6 +108,14 @@ lado, ou está sem preço, aparece só como opção. "Tudo junto" equipa todas n
   veio sem elas. Refaça a cada liga.
 - "Já pus no jogo" fica em `estado/melhorias.json` e some quando a build é salva de novo.
 - Os avisos de "O que pesa contra" saem do texto do mod em inglês (`contra`).
+
+## Criar em cima
+
+`crafting.py` acha o prefixo ou sufixo de cada linha do item em `dados/mods_item.json`; no Ctrl+Alt+C o próprio jogo diz o
+lado. "Forte" é o mod entre os três melhores tiers que saem na base. O painel não calcula chances: monta o link do Craft
+of Exile com o item em inglês, no formato detalhado do jogo, e os códigos do craft (`method`) e dos presságios (`omens`).
+Os códigos são do site: se ele mudar, o item ainda abre, mas sem o craft marcado. Os mods garantidos pelas essências ficam
+em `dados/essencias.json` (`ferramentas/extrair_dados_pob2.py`).
 
 ## Avaliar item
 

@@ -6,6 +6,7 @@ import { useAtalho } from "./Ajustes";
 import { telaDoEndereco } from "./telas";
 import { AvisosDaLeitura, Colar, QuantoCadaModRende, TabelaDaTroca, porqueDaTroca, type Resultado } from "./Simulacao";
 
+import { Criar, NotaDaBase, useCriar } from "./CriarEmCima";
 import { tr } from "./idioma";
 export interface Avaliacao {
   item: { nome: string; nome_pt?: string; base: string; base_pt?: string; raridade: string; corrompido: boolean; mods: string[]; quantidade?: number; avulso?: boolean };
@@ -89,6 +90,10 @@ function porque(a: Avaliacao): string {
 
 export function TelaAvaliar({ vez, venda, setVenda }: { vez: AvaliacaoDaVez; venda: Venda | null; setVenda: (v: Venda) => void }) {
   const { r, erro, ocupado, avaliar, build } = vez;
+  const [aba, setAba] = useState<"build" | "criar">("build");
+  const daParaCriar = !!r?.simulacao && r.item.raridade !== "UNIQUE";
+  const criando = daParaCriar && aba === "criar";
+  const criar = useCriar(criando ? vez.texto : null);
   // enquanto esta tela está aberta, copiar no jogo já avalia; o motor e os preços carregam antes do primeiro item
   useEffect(() => {
     const aberta = new EventSource("/api/atalho/tela" + (build ? `?build=${encodeURIComponent(build)}` : ""));
@@ -107,9 +112,14 @@ export function TelaAvaliar({ vez, venda, setVenda }: { vez: AvaliacaoDaVez; ven
           </div>
           <h2>{(item.quantidade ?? 1) > 1 ? `${num(item.quantidade!)}x ` : ""}{item.nome_pt ?? item.nome}</h2>
           {(item.base_pt ?? item.base) !== (item.nome_pt ?? item.nome) && <p className="sub">{item.base_pt ?? item.base}</p>}
-          <ul className="mods">{item.mods.map((m, i) => <li key={i}><span>{m}</span></li>)}{item.corrompido && <li><span className="sit-erro">{tr("Corrompido")}</span></li>}</ul>
+          <ul className="mods">{criando && criar.r?.mods ? criar.r.mods.map((m, i) => <li key={i}><span>{m.mod}</span>{m.tier && <span className="ce-tier">T{m.tier}</span>}</li>) : item.mods.map((m, i) => <li key={i}><span>{m}</span></li>)}{item.corrompido && <li><span className="sit-erro">{tr("Corrompido")}</span></li>}</ul>
         </div>
         <div className="bloco resultado" aria-live="polite">
+          {daParaCriar && <div className="segmentos ce-abas" role="group" aria-label={tr("O que ver")}>
+            <button aria-pressed={!criando} onClick={() => setAba("build")}>{tr("Na sua build")}</button>
+            <button aria-pressed={criando} onClick={() => setAba("criar")}>{tr("Criar em cima")}</button>
+          </div>}
+          {criando ? <NotaDaBase estado={criar} /> : <>
           <h1 className={"placa entra" + (r.decisao === "arruma" || r.decisao === "vale" ? " media" : "") + (forte ? "" : " neutra")} key={vez.texto}>{r.decisao === "vale" ? tr("Vale {0}", emExalted(preco!.exalted)) : PLACA[r.decisao]}</h1>
           <p className="porque">{porque(r)}</p>
           <dl className="numeros">
@@ -133,8 +143,10 @@ export function TelaAvaliar({ vez, venda, setVenda }: { vez: AvaliacaoDaVez; ven
               <QuantoCadaModRende r={s} />
             </div>
           )}
+          </>}
         </div>
       </section>
+      {criando && criar.r && <Criar key={vez.texto} r={criar.r} />}
       <section className="par">
         <div className="bloco"><h2>{tr("Avaliar outro")}</h2><Colar key={vez.texto} rotulo={tr("Cole o próximo item")} acao={tr("Avaliar")} ocupado={ocupado} erro={erro} enviar={avaliar} regra={tr("O cálculo começa ao colar.")} /></div>
         <PraVender a={r} venda={venda} setVenda={setVenda} reavaliar={() => avaliar(vez.texto)} />

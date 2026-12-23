@@ -172,6 +172,12 @@ def _referencia(p: _Precos, linha: dict, quantidade: int, volume: float | None) 
             "atualizado_em": datetime.fromtimestamp(p.gerado_em).isoformat(timespec="seconds")}, None
 
 
+def quando_dos_precos(liga: str | None = None) -> str | None:
+    """De quando são os preços que estão valendo."""
+    gerado = _precos(liga).gerado_em
+    return datetime.fromtimestamp(gerado).astimezone().isoformat() if gerado else None
+
+
 def preco_avulso(nome: str, raridade: str, quantidade: int = 1, liga: str | None = None) -> tuple[dict | None, str | None]:
     """(preço da pilha, por que não tem), pelo nome em inglês."""
     p = _precos(liga)
