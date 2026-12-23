@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { buscar, enviar } from "./base";
 import { AtualizacaoAutomatica, useConta } from "./Conta";
+import type { ConfigDaJanelinha } from "./Janelinha";
 import type { AbrirBuild } from "./Menu";
 import { AvisoDeVersao } from "./Versao";
 import { IDIOMAS, idioma, mudarIdioma, tr } from "./idioma";
@@ -39,12 +40,19 @@ export function Ajustes({ escolha, abrirBuild }: { escolha: string; abrirBuild: 
   const caixa = useRef<HTMLDialogElement>(null);
   const [tema, setTema] = useState(temaGuardado);
   const [atalho, avisar] = useAtalho();
+  const [janelinha, setJanelinha] = useState<ConfigDaJanelinha | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const trocarTema = (id: string) => { localStorage.setItem("tema", id); aplicarTema(id); setTema(id); };
   const abrir = () => {
     setAberta(true);
     caixa.current?.showModal();
     buscar<ConfigDoAtalho>("/api/atalho").then(avisar).catch(() => {});  // "ocupada" só se sabe depois de abrir o jogo
+    buscar<ConfigDaJanelinha>("/api/janelinha").then(setJanelinha).catch(() => {});
+  };
+  const porJanelinha = async (muda: Partial<ConfigDaJanelinha>) => {
+    setErro(null);
+    try { setJanelinha(await enviar<ConfigDaJanelinha>("/api/janelinha", muda)); }
+    catch (e) { setErro(e instanceof Error ? e.message : tr("Não deu para salvar.")); }
   };
   const configurar = async (ligado: boolean, tecla: string, direto: boolean) => {
     setErro(null);
@@ -96,6 +104,24 @@ export function Ajustes({ escolha, abrirBuild }: { escolha: string; abrirBuild: 
               {tr("No jogo, passe o mouse na peça e aperte Ctrl+C. De outra tela do painel, aperte")} {atalho.tecla} {tr("em seguida. Só funciona com o jogo na frente. O UpaBuild lê uma vez o que você copiou e descarta o que não for item.")}
             </p>
             {atalho.ligado && atalho.ocupada && <p className="ultima-vez sit-atencao" role="status">{tr("Outro programa já usa")} {atalho.tecla}{tr(". Escolha outra tecla.")}</p>}
+          </>
+        )}
+        {janelinha?.disponivel && (
+          <>
+            <h3>{tr("Modo campanha")}<small className="rotulo">{tr("Atos 1 a 6")}</small></h3>
+            <div className="ajuste-linha">
+              <label className="aceite" style={{ margin: 0 }}>
+                <input type="checkbox" checked={janelinha.ligada} onChange={(e) => porJanelinha({ ligada: e.target.checked })} />
+                <span>{tr("Mostrar a janelinha por cima do jogo")}</span>
+              </label>
+              <select className="entrada" value={janelinha.lado} disabled={!janelinha.ligada} aria-label={tr("Lado da tela")} onChange={(e) => porJanelinha({ lado: e.target.value as ConfigDaJanelinha["lado"] })}>
+                <option value="esquerda">{tr("À esquerda")}</option>
+                <option value="direita">{tr("À direita")}</option>
+              </select>
+            </div>
+            <p className="regra" style={{ marginTop: 8 }}>
+              {tr("Uma linha com o próximo passo da campanha. Só aparece com o jogo na frente e você na campanha. O UpaBuild lê no log do jogo a área, o nível e as mortes; os passos é você que marca. Ele não aperta nada por você. O jogo precisa estar em janela, com ou sem borda.")}
+            </p>
           </>
         )}
         <AvisoDeVersao aberta={aberta} />
